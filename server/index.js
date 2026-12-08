@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { openDb } = require('./db');
 const { createApp } = require('./app');
+const { scheduleBackups } = require('./backup');
 
 const dataDir = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 fs.mkdirSync(dataDir, { recursive: true });
@@ -34,6 +35,9 @@ const { server } = createApp({
   publicUrl: process.env.PUBLIC_URL || '',
 });
 
+const backupDir = path.resolve(process.env.BACKUP_DIR || path.join(dataDir, 'backup'));
+scheduleBackups(db, backupDir, Number(process.env.BACKUP_KEEP_DAYS || 14));
+
 const port = Number(process.env.PORT || 3000);
 server.listen(port, () => {
   console.log(`Scan & Pesan berjalan di http://localhost:${port}`);
@@ -41,4 +45,6 @@ server.listen(port, () => {
   console.log(`  Dapur    : http://localhost:${port}/dapur`);
   console.log(`  Runner   : http://localhost:${port}/runner`);
   console.log(`  Admin    : http://localhost:${port}/admin`);
+  if (process.env.PUBLIC_URL) console.log(`  Alamat awam (QR): ${process.env.PUBLIC_URL}`);
+  else console.warn('AMARAN: PUBLIC_URL belum ditetapkan. QR akan guna alamat pelayar admin.');
 });

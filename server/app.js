@@ -223,6 +223,14 @@ function createApp(config) {
     res.json({ ok: true });
   }));
 
+  // Muat turun salinan pangkalan data semasa (untuk simpan di tempat lain).
+  admin.get('/backup.db', wrap(async (req, res) => {
+    const tmp = path.join(dataDir, `muat-turun-${Date.now()}.db`);
+    await db.backup(tmp);
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.download(tmp, `scan-pesan-${stamp}.db`, () => fs.rm(tmp, { force: true }, () => {}));
+  }));
+
   admin.get('/qr.svg', wrap(async (req, res) => {
     const url = config.publicUrl || `${req.protocol}://${req.get('host')}/`;
     const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1C0B10', light: '#FFFFFF' } });

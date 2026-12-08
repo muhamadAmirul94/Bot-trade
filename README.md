@@ -24,6 +24,10 @@ Buka `http://localhost:3000`.
 | `/admin` | Pengurus: laporan, import, menu, tetapan | "Admin sistem" + PIN admin |
 | `/poster` | Poster QR A4 untuk dicetak | Admin |
 
+## Pasang di laptop panggung
+
+Ikut [`pasang/PANDUAN_LAPTOP.md`](pasang/PANDUAN_LAPTOP.md): laptop Windows dan Tailscale Funnel, tanpa bil hosting.
+
 ## Tetapan (environment variables)
 
 | Nama | Default | Keterangan |
@@ -33,6 +37,8 @@ Buka `http://localhost:3000`.
 | `STAFF_PIN` | `1234` | PIN untuk semua staff dapur dan runner. **Tukar** |
 | `PUBLIC_URL` | URL pelayar | Alamat awam yang dimasukkan ke dalam QR, contoh `https://pesan.wayangku.my` |
 | `DATA_DIR` | `./data` | Pangkalan data SQLite, imej DuitNow dan kunci sesi |
+| `BACKUP_DIR` | `data/backup` | Backup automatik setiap jam, satu fail sehari |
+| `BACKUP_KEEP_DAYS` | `14` | Bilangan hari backup disimpan |
 | `SESSION_SECRET` | auto | Dijana sendiri dan disimpan dalam `data/session-secret` |
 
 ## Setup pertama kali

@@ -173,3 +173,18 @@ test('halaman staff perlukan log masuk', async (t) => {
   assert.match(r.headers.get('location'), /login/);
   assert.equal((await guest('GET', '/api/admin/overview')).status, 401);
 });
+
+test('backup harian dan muat turun backup', async (t) => {
+  const { runBackup } = require('../server/backup');
+  const env = await setup();
+  t.after(env.close);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-bk-'));
+  for (let d = 1; d <= 5; d++) await runBackup(env.db, dir, 3, new Date(2026, 11, d, 12));
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['app-2026-12-03.db', 'app-2026-12-04.db', 'app-2026-12-05.db']);
+
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  const r = await admin('GET', '/api/admin/backup.db');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition'), /scan-pesan-.*\.db/);
+});
