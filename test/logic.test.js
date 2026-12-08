@@ -30,7 +30,7 @@ test('rowSeatCount tolak kerusi yang tiada', () => {
 });
 
 test('isOrderable ikut masa buka dan tutup order', () => {
-  const s = { date: '2026-12-14', start: '20:30', end: '22:40' };
+  const s = { date: '2026-12-14', film: 'X', start: '20:30', end: '22:40' };
   const set = { preshow_minutes: 30, cutoff_minutes: 30 };
   const at = (h, m) => new Date(2026, 11, 14, h, m);
   assert.equal(L.isOrderable(s, at(19, 59), set), false);
@@ -40,7 +40,7 @@ test('isOrderable ikut masa buka dan tutup order', () => {
 });
 
 test('tayangan melepasi tengah malam', () => {
-  const s = { date: '2026-12-14', start: '23:30', end: '01:40' };
+  const s = { date: '2026-12-14', film: 'X', start: '23:30', end: '01:40' };
   const set = { preshow_minutes: 30, cutoff_minutes: 30 };
   assert.equal(L.isOrderable(s, new Date(2026, 11, 15, 0, 30), set), true);
   assert.equal(L.isOrderable(s, new Date(2026, 11, 15, 1, 15), set), false);
@@ -86,4 +86,15 @@ test('pilihan item: wajib pilih, varian berbeza dibenarkan', () => {
     { code: 'P', qty: 1, options: { Perisa: 'Caramel' } },
     { code: 'P', qty: 1, options: { Perisa: 'Caramel' } },
   ], menu), /berganda/);
+});
+
+test('waktu operasi tanpa jadual, termasuk lepas tengah malam', () => {
+  const set = { open_minutes: 600, close_minutes: 60 };
+  assert.equal(L.serviceWindow(new Date(2026, 11, 14, 9, 59), set), null);
+  assert.equal(L.serviceWindow(new Date(2026, 11, 14, 10, 0), set).date, '2026-12-14');
+  assert.equal(L.serviceWindow(new Date(2026, 11, 15, 0, 45), set).date, '2026-12-14');
+  assert.equal(L.serviceWindow(new Date(2026, 11, 15, 1, 0), set), null);
+  const implicit = { date: '2026-12-14', film: '' };
+  assert.equal(L.isOrderable(implicit, new Date(2026, 11, 14, 15, 0), { ...set, use_schedule: 0 }), true);
+  assert.equal(L.isOrderable(implicit, new Date(2026, 11, 14, 15, 0), { ...set, use_schedule: 1 }), false);
 });

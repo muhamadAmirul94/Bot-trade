@@ -38,9 +38,13 @@
       return;
     }
     if (!state.showings.length) {
-      $('halls').innerHTML = '<div class="empty">Tiada tayangan yang menerima pesanan sekarang.<br>Sila cuba semula nanti atau ke kaunter.</div>';
+      $('halls').innerHTML = '<div class="empty">Pesanan dari kerusi belum dibuka sekarang.<br>Sila cuba semula nanti atau ke kaunter.</div>';
       return;
     }
+    // Tanpa jadual: tiada nama filem, jadi dewan disusun 2 lajur supaya kotak kerusi kelihatan.
+    const noFilm = state.showings.every((s) => !s.film);
+    $('halls').classList.toggle('grid2', noFilm);
+    $('hallLabel').textContent = noFilm ? 'Dewan (lihat tiket anda)' : 'Dewan yang sedang tayang';
     const saved = store.get('sp_seat');
     const pre = saved && state.showings.find((s) => s.id === saved.showingId);
     renderHalls();
@@ -58,7 +62,7 @@
         const on = state.showing && state.showing.id === s.id;
         return `<button class="opt${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}">
           <b>${esc(s.hall_name)}</b><span class="radio"></span>
-          <small>${esc(s.film)}, ${esc(s.start)}</small></button>`;
+          ${s.film ? `<small>${esc(s.film)}, ${esc(s.start)}</small>` : ''}</button>`;
       })
       .join('');
   }
@@ -95,7 +99,9 @@
 
   $('halls').addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]');
-    if (b) pickShowing(Number(b.dataset.id));
+    if (!b) return;
+    pickShowing(Number(b.dataset.id));
+    $('seatBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   $('seatRow').addEventListener('change', () => { seatHint(); updateSeatCta(); $('seatErr').hidden = true; });
   $('seatNum').addEventListener('input', () => { updateSeatCta(); $('seatErr').hidden = true; });

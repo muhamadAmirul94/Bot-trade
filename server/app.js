@@ -160,7 +160,7 @@ function createApp(config) {
 
   api.post('/staff/orders/:id/cancel', requireRole('kitchen', 'runner'), wrap((req, res) => {
     const b = req.body || {};
-    const row = O.cancelOrder(db, req.params.id, user(req), b.reason, !!b.blockSeat);
+    const row = O.cancelOrder(db, req.params.id, user(req), b.reason, !!b.blockSeat, now());
     notify(row.id);
     res.json({ ok: true });
   }));
@@ -186,7 +186,7 @@ function createApp(config) {
     const today = L.localDateString(now());
     res.json({
       halls,
-      showings: db.prepare('SELECT * FROM showings WHERE date >= ? ORDER BY date, start LIMIT 300').all(today),
+      showings: db.prepare("SELECT * FROM showings WHERE date >= ? AND film != '' ORDER BY date, start LIMIT 300").all(today),
       menu: db.prepare('SELECT * FROM menu ORDER BY sort, name').all(),
       staff: db.prepare('SELECT * FROM staff ORDER BY role, name').all(),
       settings: getSettings(db),

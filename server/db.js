@@ -81,6 +81,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
 CREATE TABLE IF NOT EXISTS blocked_seats (
   showing_id INTEGER NOT NULL REFERENCES showings(id),
   seat TEXT NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (showing_id, seat)
 );
 `;
@@ -93,6 +94,10 @@ const DEFAULT_SETTINGS = {
   max_active_orders: 15, // had pesanan serentak di dapur
   one_order_per_seat: 1, // satu pesanan aktif setiap kerusi
   target_minutes: 10, // sasaran masa hantar
+  use_schedule: 0, // 0: semua dewan aktif dibuka dalam waktu operasi; 1: ikut jadual tayangan
+  open_minutes: 600, // waktu buka pesanan (minit selepas tengah malam), 10:00
+  close_minutes: 60, // waktu tutup pesanan, 01:00 (lepas tengah malam dikira hari esok)
+  seat_block_minutes: 150, // tempoh kerusi disekat selepas 'tiada orang' (mod tanpa jadual)
 };
 
 function openDb(file) {
@@ -104,6 +109,9 @@ function openDb(file) {
   // Migrasi: pangkalan data lama tanpa lajur pilihan menu.
   if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'options')) {
     db.exec("ALTER TABLE menu ADD COLUMN options TEXT NOT NULL DEFAULT ''");
+  }
+  if (!db.prepare('PRAGMA table_info(blocked_seats)').all().some((c) => c.name === 'created_at')) {
+    db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   }
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, String(v));

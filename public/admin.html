@@ -82,6 +82,11 @@
       <label class="field"><span class="small muted">Had nilai pesanan tunai (RM)</span><input class="input" type="number" min="0" name="cash_limit_rm"></label>
       <label class="field"><span class="small muted">Had pesanan serentak di dapur</span><input class="input" type="number" min="1" name="max_active_orders"></label>
       <label class="field"><span class="small muted">Sasaran masa hantar (minit)</span><input class="input" type="number" min="1" name="target_minutes"></label>
+      <label class="field"><span class="small muted">Guna jadual tayangan</span>
+        <select class="input" name="use_schedule"><option value="0">Tidak (ikut waktu operasi)</option><option value="1">Ya (ikut jadual diimport)</option></select></label>
+      <label class="field"><span class="small muted">Waktu buka pesanan (tanpa jadual)</span><input class="input" type="time" name="open_time"></label>
+      <label class="field"><span class="small muted">Waktu tutup pesanan (tanpa jadual)</span><input class="input" type="time" name="close_time"></label>
+      <label class="field"><span class="small muted">Sekat kerusi "tiada orang" selama (minit, tanpa jadual)</span><input class="input" type="number" min="0" name="seat_block_minutes"></label>
       <label class="field"><span class="small muted">Satu pesanan aktif setiap kerusi</span>
         <select class="input" name="one_order_per_seat"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
       <div><button class="btn primary" type="submit">Simpan tetapan</button></div>

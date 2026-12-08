@@ -21,12 +21,36 @@ function menuMap(db) {
 /** Tayangan yang boleh terima pesanan sekarang, untuk skrin pertama penonton. */
 function orderableShowings(db, now = new Date()) {
   const settings = getSettings(db);
+  const rowsOf = (code) => hallRows(db, code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing }));
+
+  // Mod tanpa jadual: setiap dewan aktif (yang ada susun atur) dibuka sepanjang waktu operasi.
+  if (!settings.use_schedule) {
+    const w = L.serviceWindow(now, settings);
+    if (!w) return [];
+    const halls = db
+      .prepare(
+        `SELECT h.code, h.name FROM halls h WHERE h.status = 'Aktif'
+         AND EXISTS (SELECT 1 FROM seat_rows r WHERE r.hall_code = h.code) ORDER BY h.rowid`
+      )
+      .all();
+    const find = db.prepare("SELECT id FROM showings WHERE date = ? AND hall_code = ? AND film = ''");
+    const ins = db.prepare("INSERT OR IGNORE INTO showings (date, hall_code, film, start, end) VALUES (?, ?, '', ?, ?)");
+    return halls.map((h) => {
+      let row = find.get(w.date, h.code);
+      if (!row) {
+        ins.run(w.date, h.code, w.start, w.end);
+        row = find.get(w.date, h.code);
+      }
+      return { id: row.id, hall_code: h.code, hall_name: h.name, film: '', start: '', end: '', cutoff: w.endsAt.getTime(), rows: rowsOf(h.code) };
+    }).filter((s) => s.id);
+  }
+
   const today = L.localDateString(now);
   const yesterday = L.localDateString(new Date(now.getTime() - 86400000));
   const rows = db
     .prepare(
       `SELECT s.*, h.name AS hall_name, h.door FROM showings s JOIN halls h ON h.code = s.hall_code
-       WHERE s.date IN (?, ?) AND h.status = 'Aktif' ORDER BY s.date, s.start`
+       WHERE s.date IN (?, ?) AND h.status = 'Aktif' AND s.film != '' ORDER BY s.date, s.start`
     )
     .all(yesterday, today);
   return rows
@@ -41,7 +65,7 @@ function orderableShowings(db, now = new Date()) {
         start: s.start,
         end: s.end,
         cutoff: t.cutoff.getTime(),
-        rows: hallRows(db, s.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing })),
+        rows: rowsOf(s.hall_code),
       };
     });
 }
@@ -59,7 +83,9 @@ function createOrder(db, input, now = new Date()) {
 
     const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
 
-    if (db.prepare('SELECT 1 FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat)) {
+    const block = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat);
+    // Tanpa jadual, satu "tayangan" meliputi sehari: sekatan hanya untuk tempoh satu filem.
+    if (block && (showing.film || now.getTime() - block.created_at < settings.seat_block_minutes * 60000)) {
       throw new RuleError('Kerusi ini tidak boleh membuat pesanan untuk tayangan ini. Sila hubungi kaunter.', 'blocked');
     }
 
@@ -229,13 +255,18 @@ function deliverOrder(db, id, user, method, now = new Date()) {
 }
 
 /** Batal pesanan. blockSeat = tandakan "tiada orang", sekat kerusi untuk tayangan itu. */
-function cancelOrder(db, id, user, reason, blockSeat) {
+function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
   const o = requireOrder(db, id);
   if (!L.ACTIVE_STATUSES.includes(o.status)) throw new RuleError('Pesanan ini sudah selesai.', 'state');
   const why = String(reason || '').trim().slice(0, 120) || (blockSeat ? 'Tiada orang di kerusi' : 'Dibatalkan oleh staff');
   db.transaction(() => {
     db.prepare(`UPDATE orders SET status = 'cancelled', cancel_reason = ? WHERE id = ?`).run(why, o.id);
-    if (blockSeat) db.prepare('INSERT OR IGNORE INTO blocked_seats (showing_id, seat) VALUES (?, ?)').run(o.showing_id, o.seat);
+    if (blockSeat) {
+      db.prepare(
+        `INSERT INTO blocked_seats (showing_id, seat, created_at) VALUES (?, ?, ?)
+         ON CONFLICT(showing_id, seat) DO UPDATE SET created_at = excluded.created_at`
+      ).run(o.showing_id, o.seat, now.getTime());
+    }
   })();
   return getOrderRow(db, o.id);
 }

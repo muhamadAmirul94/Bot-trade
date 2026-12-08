@@ -108,8 +108,32 @@ function showingTimes(showing, settings) {
   return { start, end, opensAt, cutoff };
 }
 
-/** Boleh terima pesanan untuk tayangan ini sekarang? */
+const hhmm = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+
+/**
+ * Waktu operasi (mod tanpa jadual). Pulangkan { date, start, end, endsAt } jika sekarang dalam waktu
+ * buka; date ialah hari operasi (waktu selepas tengah malam dikira hari sebelumnya).
+ */
+function serviceWindow(now, settings) {
+  const open = settings.open_minutes;
+  let close = settings.close_minutes;
+  if (close <= open) close += 1440;
+  for (const back of [0, 1]) {
+    const date = localDateString(new Date(now.getTime() - back * 86400000));
+    const startsAt = localDate(date, open);
+    const endsAt = localDate(date, close);
+    if (now >= startsAt && now < endsAt) return { date, start: hhmm(open), end: hhmm(close), endsAt };
+  }
+  return null;
+}
+
+/** Boleh terima pesanan untuk tayangan ini sekarang? Tayangan tanpa filem = mod tanpa jadual. */
 function isOrderable(showing, now, settings) {
+  if (!showing.film) {
+    const w = !settings.use_schedule && serviceWindow(now, settings);
+    return !!w && w.date === showing.date;
+  }
+  if (settings.use_schedule === 0) return false;
   const t = showingTimes(showing, settings);
   return now >= t.opensAt && now < t.cutoff;
 }
@@ -206,6 +230,7 @@ function entrySide(door, seatLabel, maxSeat) {
 
 module.exports = {
   entrySide,
+  serviceWindow,
   parseOptions,
   STATUS,
   STATUS_LABEL,

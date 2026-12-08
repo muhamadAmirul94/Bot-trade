@@ -61,6 +61,9 @@
       '<tr><td colspan="5" class="muted">Belum ada staff.</td></tr>';
     const f = $('setForm');
     for (const [k, v] of Object.entries(data.settings)) if (f.elements[k]) f.elements[k].value = v;
+    const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    f.elements.open_time.value = hm(data.settings.open_minutes);
+    f.elements.close_time.value = hm(data.settings.close_minutes);
     $('dnStatus').innerHTML = data.duitnow ? '<span class="tag qr">Sudah dimuat naik</span>' : '<span class="tag late">Belum dimuat naik</span>';
   }
 
@@ -102,6 +105,11 @@
   $('setForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
+    const mins = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : undefined; };
+    body.open_minutes = mins(body.open_time);
+    body.close_minutes = mins(body.close_time);
+    delete body.open_time;
+    delete body.close_time;
     try { await api('/api/admin/settings', { method: 'PUT', body }); toast('Tetapan disimpan.'); } catch (err) { toast(err.message); }
   });
 

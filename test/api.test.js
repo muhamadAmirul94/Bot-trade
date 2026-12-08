@@ -215,3 +215,36 @@ test('staff log masuk dengan nama sendiri tanpa didaftar', async (t) => {
   env.db.prepare('UPDATE staff SET active = 0').run();
   assert.equal((await env.client()('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: '1111' })).status, 403);
 });
+
+test('mod tanpa jadual: semua dewan aktif dibuka, sekatan kerusi tamat', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  let clock = new Date(2026, 11, 14, 14, 0);
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { importWorkbook } = require('../server/importExcel');
+  const r0 = await importWorkbook(db, fs.readFileSync(path.join(__dirname, '..', 'setup', 'Setup_Wayang.xlsx')));
+  assert.deepEqual(r0.errors, []);
+
+  const shows = await (await fetch(`${base}/api/public/showings`)).json();
+  assert.deepEqual(shows.map((s) => s.hall_name), ['Cinema 1', 'Cinema 2', 'Cinema 3', 'Cinema 4', 'Cinema 5', 'Cinema 6', 'Beanie']);
+  const c2 = shows.find((s) => s.hall_code === 'C2');
+
+  const order = (seat) => fetch(`${base}/api/public/orders`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ showingId: c2.id, seat, items: [{ code: 'MN02', qty: 1 }], payment: 'qr' }) }).then((r) => r.json());
+  const o = await order('G15');
+  assert.ok(o.id);
+
+  // Runner tanda tiada orang: kerusi disekat sementara sahaja.
+  const { cancelOrder } = require('../server/orders');
+  cancelOrder(db, o.id, { name: 'x', role: 'runner' }, '', true, clock);
+  assert.equal((await order('G15')).code, 'blocked');
+  clock = new Date(2026, 11, 14, 16, 40);
+  assert.ok((await order('G15')).id, 'selepas tempoh sekatan boleh pesan semula');
+
+  // Luar waktu operasi.
+  clock = new Date(2026, 11, 15, 2, 0);
+  assert.deepEqual(await (await fetch(`${base}/api/public/showings`)).json(), []);
+});

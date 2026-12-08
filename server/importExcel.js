@@ -110,6 +110,10 @@ const SETTING_KEYS = [
   ['satu pesanan aktif', 'one_order_per_seat'],
   ['sasaran masa hantar', 'target_minutes'],
   ['dewan muncul', 'preshow_minutes'],
+  ['guna jadual', 'use_schedule'],
+  ['waktu buka', 'open_minutes'],
+  ['waktu tutup', 'close_minutes'],
+  ['sekat kerusi', 'seat_block_minutes'],
 ];
 
 async function importWorkbook(db, buffer) {
@@ -248,6 +252,12 @@ async function importWorkbook(db, buffer) {
         const match = SETTING_KEYS.find(([p]) => label.startsWith(p));
         if (!match) continue;
         const raw = str(col(r, 'nilai'));
+        if (match[1] === 'open_minutes' || match[1] === 'close_minutes') {
+          const t = time(col(r, 'nilai'));
+          if (!t) { err('Tetapan', r._row, 'Masa tidak sah. Contoh: 10:00'); continue; }
+          values[match[1]] = toMinutes(t);
+          continue;
+        }
         values[match[1]] = /^ya$/i.test(raw) ? 1 : /^tidak$/i.test(raw) ? 0 : num(col(r, 'nilai'));
       }
       counts.settings = Object.keys(saveSettings(db, values)).length;
