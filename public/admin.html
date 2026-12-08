@@ -53,11 +53,13 @@
 
   <!-- Menu -->
   <section class="adm" data-pane="menu" hidden>
-    <h2>Menu</h2>
-    <p class="muted" style="margin:0">Tutup suis untuk sorok item yang habis. Untuk ubah harga atau tambah item, kemas kini tab Menu dalam Excel dan import semula.</p>
-    <p class="muted" style="margin:0">Gambar: item tanpa gambar guna ilustrasi automatik. Tekan <b>Upload gambar</b> untuk guna gambar sebenar (ambil gambar makanan dengan telefon, latar kosong, cahaya terang). Gambar dikecilkan sendiri sebelum dihantar.</p>
-    <input type="file" id="photoFile" accept="image/*" hidden>
-    <div class="table-wrap"><table><thead><tr><th>Gambar</th><th>Kod</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th></tr></thead><tbody id="menuTbl"></tbody></table></div>
+    <div class="row between" style="flex-wrap:wrap">
+      <h2>Menu</h2>
+      <button class="btn primary small" id="menuAdd">+ Tambah item</button>
+    </div>
+    <p class="muted" style="margin:0">Tekan <b>Sunting</b> untuk ubah nama, harga, pilihan dan gambar. Setiap item sudah ada ilustrasi automatik; boleh tukar ilustrasi atau upload gambar sebenar. Suis <b>Tersedia</b> untuk sorok item yang habis.</p>
+    <p class="small muted" style="margin:0">Import Excel akan menimpa nama, harga dan pilihan item yang ada dalam fail, tetapi gambar tidak berubah.</p>
+    <div class="table-wrap"><table><thead><tr><th>Gambar</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th><th></th></tr></thead><tbody id="menuTbl"></tbody></table></div>
   </section>
 
   <!-- Dewan -->
@@ -119,6 +121,63 @@
     </div>
   </section>
 </main>
+
+<!-- Penyunting item menu -->
+<div class="sheet-bg" id="ed" hidden>
+  <div class="sheet ed" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="sheet-inner">
+      <h2 id="edTitle">Sunting item</h2>
+      <div class="ed-grid">
+        <div class="ed-pic">
+          <div class="ed-prev" id="edPrev"></div>
+          <div class="seg" role="tablist">
+            <button type="button" data-mode="art" class="on">Ilustrasi</button>
+            <button type="button" data-mode="photo">Gambar sebenar</button>
+          </div>
+          <div id="edArt" class="stack">
+            <label class="field"><span class="small muted">Makanan 1</span><select class="input" id="edM1"></select></label>
+            <label class="field"><span class="small muted">Makanan 2</span><select class="input" id="edM2"></select></label>
+            <div class="seat-in" style="grid-template-columns:1fr 1fr">
+              <label class="field"><span class="small muted">Air 1</span><select class="input" id="edD1"></select></label>
+              <label class="field"><span class="small muted">Air 2</span><select class="input" id="edD2"></select></label>
+            </div>
+            <div><span class="small muted">Warna latar</span><div class="swatches" id="edBg"></div></div>
+            <button type="button" class="btn small ghost" id="edAuto">Kembali ke auto (ikut nama item)</button>
+          </div>
+          <div id="edPhoto" class="stack" hidden>
+            <p class="small muted" style="margin:0">Ambil gambar makanan dengan telefon: latar kosong, cahaya terang, dari sudut atas sedikit. Gambar dipotong segi empat dan dikecilkan sendiri.</p>
+            <button type="button" class="btn primary" id="edPick">Pilih / ambil gambar</button>
+            <input type="file" id="edFile" accept="image/*" hidden>
+          </div>
+        </div>
+        <form class="stack" id="edForm" autocomplete="off">
+          <div class="seat-in" style="grid-template-columns:1fr 2fr">
+            <label class="field"><span class="small muted">Kod</span><input class="input" name="code" maxlength="20" required placeholder="CB11"></label>
+            <label class="field"><span class="small muted">Nama item</span><input class="input" name="name" maxlength="80" required></label>
+          </div>
+          <div class="seat-in" style="grid-template-columns:1.4fr 1fr 1fr">
+            <label class="field"><span class="small muted">Kategori</span><input class="input" name="category" list="edCats" maxlength="40"></label>
+            <label class="field"><span class="small muted">Harga (RM)</span><input class="input" name="price" inputmode="decimal" required></label>
+            <label class="field"><span class="small muted">Saiz</span><input class="input" name="size" maxlength="40" placeholder="cth. Besar"></label>
+          </div>
+          <datalist id="edCats"></datalist>
+          <label class="field"><span class="small muted">Penerangan (tulis "Best seller" atau "New" untuk lencana)</span><input class="input" name="description" maxlength="300"></label>
+          <label class="field"><span class="small muted">Alahan</span><input class="input" name="allergens" maxlength="120" placeholder="cth. susu, kacang"></label>
+          <label class="field"><span class="small muted">Pilihan penonton (kosongkan jika tiada)</span>
+            <textarea class="input" name="options" rows="3" placeholder="Perisa: Caramel / Butter; Air: Coca-Cola / Sprite"></textarea></label>
+          <label class="row"><input type="checkbox" name="available" style="width:20px;height:20px"> <span>Tersedia (papar kepada penonton)</span></label>
+        </form>
+      </div>
+      <p class="error" id="edErr" hidden></p>
+      <div class="row" style="margin-top:16px;flex-wrap:wrap">
+        <button type="button" class="btn danger small" id="edDel">Padam item</button>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" id="edCancel">Batal</button>
+        <button type="button" class="btn primary" id="edSave">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script src="/js/common.js"></script>
 <script src="/js/art.js"></script>

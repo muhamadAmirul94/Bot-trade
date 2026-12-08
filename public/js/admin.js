@@ -46,12 +46,13 @@
   // ---------- data utama ----------
   async function loadOverview() {
     try { data = await api('/api/admin/overview'); } catch (e) { toast(e.message); return; }
-    $('menuTbl').innerHTML = data.menu.map((m) => `<tr><td><div class="row" style="gap:8px">
-        <div class="thumb sm">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : SP.art.food(m)}</div>
-        <div class="stack" style="gap:4px"><button class="btn small ghost" data-photo="${esc(m.code)}">Upload gambar</button>
-        ${m.photo ? `<button class="btn small danger" data-unphoto="${esc(m.code)}">Guna ilustrasi</button>` : ''}</div></div></td><td>${esc(m.code)}</td><td>${esc(m.name)}${m.size ? ` (${esc(m.size)})` : ''}</td><td>${esc(m.category)}</td>
-      <td class="num">${rm(m.price_cents)}</td><td>${sw(!!m.available, `data-menu="${esc(m.code)}" aria-label="Tersedia: ${esc(m.name)}"`)}</td></tr>`).join('') ||
-      '<tr><td colspan="6" class="muted">Belum ada menu. Import template Excel.</td></tr>';
+    $('menuTbl').innerHTML = data.menu.map((m) => `<tr>
+      <td><div class="thumb sm">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : SP.art.food(m)}</div></td>
+      <td class="menu-name"><b>${esc(m.name)}${m.size ? ` (${esc(m.size)})` : ''}</b><small>${esc(m.code)}${m.photo ? ' · gambar sebenar' : m.art ? ' · ilustrasi pilihan' : ''}</small></td>
+      <td>${esc(m.category)}</td><td class="num">${rm(m.price_cents)}</td>
+      <td>${sw(!!m.available, `data-menu="${esc(m.code)}" aria-label="Tersedia: ${esc(m.name)}"`)}</td>
+      <td><button class="btn small ghost" data-edit="${esc(m.code)}">Sunting</button></td></tr>`).join('') ||
+      '<tr><td colspan="6" class="muted">Belum ada menu. Tekan "Tambah item" atau import template Excel.</td></tr>';
     $('hallTbl').innerHTML = data.halls.map((h) => `<tr><td>${esc(h.code)}</td><td>${esc(h.name)}</td><td>${esc(h.door)}</td><td class="num">${h.rows}</td>
       <td class="num">${h.seats}${h.rows ? '' : ' <span class="tag late">Tiada susun atur</span>'}</td><td>${sw(h.status === 'Aktif', `data-hall="${esc(h.code)}" aria-label="Aktif: ${esc(h.name)}"`)}</td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">Belum ada dewan. Import template Excel.</td></tr>';
@@ -70,39 +71,153 @@
     $('dnStatus').innerHTML = data.duitnow ? '<span class="tag qr">Sudah dimuat naik</span>' : '<span class="tag late">Belum dimuat naik</span>';
   }
 
-  // ---------- gambar menu ----------
-  // Kecilkan gambar telefon (beberapa MB) ke 800px JPEG sebelum dihantar.
-  async function shrink(file) {
+  // ---------- penyunting menu ----------
+  // Potong tengah jadi segi empat dan kecilkan ke 800px JPEG (gambar telefon biasanya beberapa MB).
+  async function squareJpeg(file) {
     const img = await createImageBitmap(file);
-    const k = Math.min(1, 800 / Math.max(img.width, img.height));
+    const side = Math.min(img.width, img.height);
+    const out = Math.min(800, side);
     const c = document.createElement('canvas');
-    c.width = Math.round(img.width * k);
-    c.height = Math.round(img.height * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    c.width = c.height = out;
+    c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, out, out);
+    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
   }
-  let photoCode = null;
-  $('menuTbl').addEventListener('click', async (e) => {
-    const up = e.target.closest('[data-photo]');
-    const un = e.target.closest('[data-unphoto]');
-    if (up) { photoCode = up.dataset.photo; $('photoFile').value = ''; $('photoFile').click(); }
-    if (un) {
-      try {
-        await api(`/api/admin/menu/${encodeURIComponent(un.dataset.unphoto)}/photo`, { method: 'DELETE' });
-        toast('Gambar dibuang. Item guna ilustrasi.');
-        loadOverview();
-      } catch (err) { toast(err.message); }
-    }
+
+  const A = SP.art;
+  const ed = { code: null, mode: 'art', photoUrl: null, newPhoto: null, art: null };
+  const opt = (ids, none) => (none ? '<option value="">Tiada</option>' : '') + ids.map((id) => `<option value="${id}">${esc(A.ITEMS[id].label)}</option>`).join('');
+  $('edM1').innerHTML = opt(A.FOODS, false);
+  $('edM2').innerHTML = opt(A.FOODS, true);
+  $('edD1').innerHTML = opt(A.DRINKS, true);
+  $('edD2').innerHTML = opt(A.DRINKS, true);
+  $('edBg').innerHTML = `<button type="button" class="auto" data-bg="auto" title="Auto"></button>` +
+    Object.entries(A.COLORS).map(([k, [, c]]) => `<button type="button" data-bg="${k}" title="${k}" style="background:${c}"></button>`).join('');
+
+  const form = $('edForm');
+  const formItem = () => ({ name: form.elements.name.value, description: form.elements.description.value });
+
+  function setArtFields(a) {
+    $('edM1').value = a.m[0] || A.FOODS[0];
+    $('edM2').value = a.m[1] || '';
+    $('edD1').value = a.d[0] || '';
+    $('edD2').value = a.d[1] || '';
+    [...$('edBg').children].forEach((b) => b.classList.toggle('on', b.dataset.bg === (a.bg || 'auto')));
+  }
+  const readArt = () => ({
+    m: [$('edM1').value, $('edM2').value].filter(Boolean),
+    d: [$('edD1').value, $('edD2').value].filter(Boolean),
+    bg: ($('edBg').querySelector('.on') || {}).dataset?.bg || 'auto',
   });
-  $('photoFile').addEventListener('change', async () => {
-    const f = $('photoFile').files[0];
-    if (!f || !photoCode) return;
+
+  function preview() {
+    const photo = ed.newPhoto ? URL.createObjectURL(ed.newPhoto) : ed.photoUrl;
+    $('edPrev').innerHTML = ed.mode === 'photo' && photo
+      ? `<img src="${esc(photo)}" alt="">`
+      : A.food({ ...formItem(), art: ed.art || '' });
+  }
+  function setMode(mode) {
+    ed.mode = mode;
+    document.querySelectorAll('.seg [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    $('edArt').hidden = mode !== 'art';
+    $('edPhoto').hidden = mode !== 'photo';
+    $('edPick').textContent = ed.photoUrl || ed.newPhoto ? 'Tukar gambar' : 'Pilih / ambil gambar';
+    preview();
+  }
+
+  function openEditor(m) {
+    ed.code = m ? m.code : null;
+    ed.photoUrl = m ? m.photo : null;
+    ed.newPhoto = null;
+    ed.art = m && m.art ? m.art : null;
+    $('edTitle').textContent = m ? `Sunting: ${m.name}` : 'Tambah item baru';
+    form.reset();
+    const f = form.elements;
+    f.code.value = m ? m.code : '';
+    f.code.readOnly = !!m;
+    f.name.value = m ? m.name : '';
+    f.category.value = m ? m.category : (data.menu[0] && data.menu[0].category) || 'Combo';
+    f.price.value = m ? (m.price_cents / 100).toFixed(2) : '';
+    f.size.value = m ? m.size : '';
+    f.description.value = m ? m.description : '';
+    f.allergens.value = m ? m.allergens : '';
+    f.options.value = m ? m.options : '';
+    f.available.checked = m ? !!m.available : true;
+    $('edCats').innerHTML = [...new Set(data.menu.map((x) => x.category))].map((c) => `<option value="${esc(c)}">`).join('');
+    setArtFields(A.spec({ ...formItem(), art: ed.art || '' }));
+    $('edDel').hidden = !m;
+    $('edErr').hidden = true;
+    setMode(ed.photoUrl ? 'photo' : 'art');
+    $('ed').hidden = false;
+    (m ? f.name : f.code).focus();
+  }
+  const closeEditor = () => { $('ed').hidden = true; };
+
+  // Ubah ilustrasi: simpan pilihan sendiri (bukan auto lagi).
+  const artChanged = () => { ed.art = JSON.stringify(readArt()); preview(); };
+  ['edM1', 'edM2', 'edD1', 'edD2'].forEach((id) => $(id).addEventListener('change', artChanged));
+  $('edBg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bg]');
+    if (!b) return;
+    [...$('edBg').children].forEach((x) => x.classList.toggle('on', x === b));
+    artChanged();
+  });
+  $('edAuto').addEventListener('click', () => {
+    ed.art = null;
+    setArtFields(A.guess(formItem()));
+    preview();
+  });
+  // Nama/penerangan berubah: ilustrasi auto ikut sama.
+  form.addEventListener('input', (e) => {
+    if (!ed.art && ['name', 'description'].includes(e.target.name)) setArtFields(A.guess(formItem()));
+    preview();
+  });
+  document.querySelectorAll('.seg [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('edPick').addEventListener('click', () => { $('edFile').value = ''; $('edFile').click(); });
+  $('edFile').addEventListener('change', async () => {
+    const f = $('edFile').files[0];
+    if (!f) return;
+    try { ed.newPhoto = await squareJpeg(f); setMode('photo'); } catch { toast('Gambar tidak dapat dibaca. Cuba JPG atau PNG.'); }
+  });
+  $('edCancel').addEventListener('click', closeEditor);
+  $('ed').addEventListener('click', (e) => { if (e.target === $('ed')) closeEditor(); });
+
+  $('edSave').addEventListener('click', async () => {
+    const f = form.elements;
+    const body = {
+      code: f.code.value, name: f.name.value, category: f.category.value, price: String(f.price.value).replace(',', '.'),
+      size: f.size.value, description: f.description.value, allergens: f.allergens.value, options: f.options.value,
+      available: f.available.checked, art: ed.art ? JSON.parse(ed.art) : null,
+    };
+    const err = (m) => { $('edErr').textContent = m; $('edErr').hidden = false; };
+    if (ed.mode === 'photo' && !ed.photoUrl && !ed.newPhoto) return err('Pilih gambar dahulu, atau tukar ke Ilustrasi.');
+    $('edSave').disabled = true;
     try {
-      const blob = await shrink(f);
-      await api(`/api/admin/menu/${encodeURIComponent(photoCode)}/photo`, { method: 'POST', body: await blob.arrayBuffer(), raw: true, type: 'image/jpeg' });
-      toast('Gambar dikemas kini.');
+      let code = ed.code;
+      if (code) await api(`/api/admin/menu/${encodeURIComponent(code)}`, { method: 'PUT', body });
+      else code = (await api('/api/admin/menu', { method: 'POST', body })).code;
+      const path = `/api/admin/menu/${encodeURIComponent(code)}/photo`;
+      if (ed.mode === 'photo' && ed.newPhoto) await api(path, { method: 'POST', body: await ed.newPhoto.arrayBuffer(), raw: true, type: 'image/jpeg' });
+      if (ed.mode === 'art' && ed.photoUrl) await api(path, { method: 'DELETE' });
+      closeEditor();
+      toast(ed.code ? 'Item dikemas kini.' : 'Item ditambah.');
       loadOverview();
-    } catch (err) { toast(err.message || 'Gambar tidak dapat dibaca. Cuba JPG atau PNG.'); }
+    } catch (e) { err(e.message); } finally { $('edSave').disabled = false; }
+  });
+
+  $('edDel').addEventListener('click', async () => {
+    if (!confirm('Padam item ini terus dari menu? Pesanan lama tidak terjejas. Untuk sorok sementara, guna suis Tersedia.')) return;
+    try {
+      await api(`/api/admin/menu/${encodeURIComponent(ed.code)}`, { method: 'DELETE' });
+      closeEditor();
+      toast('Item dipadam.');
+      loadOverview();
+    } catch (e) { toast(e.message); }
+  });
+
+  $('menuAdd').addEventListener('click', () => openEditor(null));
+  $('menuTbl').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-edit]');
+    if (b) openEditor(data.menu.find((m) => m.code === b.dataset.edit));
   });
 
   document.body.addEventListener('click', async (e) => {

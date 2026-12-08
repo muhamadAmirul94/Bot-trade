@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS menu (
   allergens TEXT NOT NULL DEFAULT '',
   available INTEGER NOT NULL DEFAULT 1,
   sort INTEGER NOT NULL DEFAULT 0,
-  options TEXT NOT NULL DEFAULT ''
+  options TEXT NOT NULL DEFAULT '',
+  art TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS staff (
   id INTEGER PRIMARY KEY,
@@ -109,6 +110,10 @@ function openDb(file) {
   // Migrasi: pangkalan data lama tanpa lajur pilihan menu.
   if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'options')) {
     db.exec("ALTER TABLE menu ADD COLUMN options TEXT NOT NULL DEFAULT ''");
+  }
+  // Ilustrasi pilihan admin (JSON); kosong = ikut nama item.
+  if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'art')) {
+    db.exec("ALTER TABLE menu ADD COLUMN art TEXT NOT NULL DEFAULT ''");
   }
   if (!db.prepare('PRAGMA table_info(blocked_seats)').all().some((c) => c.name === 'created_at')) {
     db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');

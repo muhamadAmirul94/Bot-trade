@@ -291,3 +291,39 @@ test('gambar menu: upload, papar dalam menu, buang', async (t) => {
   assert.equal((await anon('GET', '/api/public/menu')).body.items[0].photo, null);
   assert.equal((await fetch(env.base + photo)).status, 404);
 });
+
+test('admin tambah, sunting dan padam item menu', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const anon = env.client();
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  const item = { code: 'pz01', name: 'Pizza Slice', category: 'Snek', price: '12.5', description: 'Cheesy pizza', options: 'Sos: Cili / Tomato' };
+
+  assert.equal((await anon('POST', '/api/admin/menu', item)).status, 401);
+  const add = await admin('POST', '/api/admin/menu', item);
+  assert.equal(add.status, 200);
+  assert.equal(add.body.code, 'PZ01');
+  assert.equal((await admin('POST', '/api/admin/menu', item)).status, 409);
+  assert.equal((await admin('POST', '/api/admin/menu', { ...item, code: 'X2', price: 'abc' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/menu', { ...item, code: 'X3', options: 'Sos tanpa titik dua' })).status, 400);
+
+  let m = (await anon('GET', '/api/public/menu')).body.items.find((x) => x.code === 'PZ01');
+  assert.equal(m.price_cents, 1250);
+  assert.deepEqual(m.options, [{ name: 'Sos', choices: ['Cili', 'Tomato'] }]);
+  assert.equal(m.art, '');
+
+  const art = { m: ['pizza', 'fries'], d: ['cup'], bg: 'oren', junk: 1 };
+  assert.equal((await admin('PUT', '/api/admin/menu/PZ01', { ...item, price: 13, art })).status, 200);
+  m = (await anon('GET', '/api/public/menu')).body.items.find((x) => x.code === 'PZ01');
+  assert.equal(m.price_cents, 1300);
+  assert.deepEqual(JSON.parse(m.art), { m: ['pizza', 'fries'], d: ['cup'], bg: 'oren' });
+
+  // Sorok: tidak dipaparkan kepada penonton.
+  await admin('PUT', '/api/admin/menu/PZ01', { ...item, available: false });
+  assert.ok(!(await anon('GET', '/api/public/menu')).body.items.some((x) => x.code === 'PZ01'));
+
+  assert.equal((await admin('PUT', '/api/admin/menu/TIADA', item)).status, 404);
+  assert.equal((await admin('DELETE', '/api/admin/menu/PZ01')).status, 200);
+  assert.equal((await admin('DELETE', '/api/admin/menu/PZ01')).status, 404);
+});

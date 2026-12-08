@@ -105,7 +105,7 @@ function createApp(config) {
   });
 
   api.get('/public/menu', wrap((req, res) => {
-    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options FROM menu WHERE available = 1 ORDER BY sort, name').all()
+    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options, art FROM menu WHERE available = 1 ORDER BY sort, name').all()
       .map((m) => {
         const v = photoVersion(m.code);
         return { ...m, options: L.parseOptions(m.options).filter(Boolean), photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
@@ -242,6 +242,57 @@ function createApp(config) {
   admin.post('/menu/:code/available', express.json(), wrap((req, res) => {
     const r = db.prepare('UPDATE menu SET available = ? WHERE code = ?').run(req.body && req.body.available ? 1 : 0, req.params.code);
     if (!r.changes) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    res.json({ ok: true });
+  }));
+
+  // ---------- sunting menu terus dari admin ----------
+  // Semak dan bersihkan satu item menu dari borang admin.
+  function menuInput(b) {
+    const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
+    const name = str(b.name, 80);
+    const price = Number(b.price);
+    if (!name) throw new L.RuleError('Nama item wajib diisi.', 'menu');
+    if (!Number.isFinite(price) || price < 0 || price > 9999) throw new L.RuleError('Harga tidak sah.', 'menu');
+    const options = str(b.options, 1000);
+    if (L.parseOptions(options).some((g) => !g)) throw new L.RuleError('Format Pilihan tidak sah. Contoh: Perisa: Caramel / Butter; Air: Coca-Cola / Sprite', 'menu');
+    let art = '';
+    if (b.art && typeof b.art === 'object') {
+      const ids = (a) => (Array.isArray(a) ? a.filter((x) => /^[a-z_]{1,30}$/.test(x)).slice(0, 2) : []);
+      const a = { m: ids(b.art.m), d: ids(b.art.d), bg: /^[a-z]{1,20}$/.test(b.art.bg) ? b.art.bg : 'auto' };
+      if (a.m.length || a.d.length) art = JSON.stringify(a);
+    }
+    return {
+      name, price_cents: Math.round(price * 100), category: str(b.category, 40) || 'Lain-lain', size: str(b.size, 40),
+      description: str(b.description, 300), allergens: str(b.allergens, 120), options, art, available: b.available === false ? 0 : 1,
+    };
+  }
+
+  admin.post('/menu', express.json(), wrap((req, res) => {
+    const b = req.body || {};
+    const code = String(b.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{1,20}$/.test(code)) throw new L.RuleError('Kod item hanya huruf dan nombor, cth. CB11.', 'menu');
+    if (db.prepare('SELECT 1 FROM menu WHERE code = ?').get(code)) return res.status(409).json({ error: `Kod ${code} sudah digunakan.` });
+    const m = menuInput(b);
+    const sort = (db.prepare('SELECT MAX(sort) AS s FROM menu').get().s || 0) + 1;
+    db.prepare(`INSERT INTO menu (code, name, category, price_cents, size, description, allergens, available, sort, options, art)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(code, m.name, m.category, m.price_cents, m.size, m.description, m.allergens, m.available, sort, m.options, m.art);
+    res.json({ ok: true, code });
+  }));
+
+  admin.put('/menu/:code', express.json(), wrap((req, res) => {
+    const m = menuInput(req.body || {});
+    const r = db.prepare(`UPDATE menu SET name = ?, category = ?, price_cents = ?, size = ?, description = ?, allergens = ?, available = ?, options = ?, art = ?
+      WHERE code = ?`).run(m.name, m.category, m.price_cents, m.size, m.description, m.allergens, m.available, m.options, m.art, req.params.code);
+    if (!r.changes) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    res.json({ ok: true });
+  }));
+
+  admin.delete('/menu/:code', wrap((req, res) => {
+    const r = db.prepare('DELETE FROM menu WHERE code = ?').run(req.params.code);
+    if (!r.changes) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    const f = photoFile(req.params.code);
+    fs.rmSync(f, { force: true });
+    fs.rmSync(`${f}.json`, { force: true });
     res.json({ ok: true });
   }));
 

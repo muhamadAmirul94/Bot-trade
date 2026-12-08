@@ -30,7 +30,8 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Gambar, poster dan animasi
 
-- **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, air dan lain-lain), jadi item baru dari Excel terus ada gambar. Untuk guna gambar sebenar, buka admin, tab **Menu**, dan tekan **Upload gambar**. Gambar telefon dikecilkan sendiri sebelum dihantar.
+- **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, pizza, kentang goreng, air dan lain-lain), jadi item baru terus ada gambar.
+- **Sunting menu di admin** (tab **Menu**, butang **Sunting** atau **+ Tambah item**): ubah nama, harga, kategori, penerangan, pilihan perisa/air dan gambar tanpa Excel. Untuk gambar, pilih **Ilustrasi** (tukar makanan, air dan warna latar) atau **Gambar sebenar** (ambil gambar dengan telefon; dipotong segi empat dan dikecilkan sendiri). Import Excel menimpa butiran item dalam fail, tetapi gambar kekal.
 - **Lencana**: tulis "Best seller" atau "New" dalam penerangan item untuk papar lencana *Paling laris* atau *Baru*.
 - **Poster** (`/poster`): lima reka bentuk dengan QR dan harga terkini. Boleh dicetak atau dimuat turun sebagai PNG.
 - **Animasi**: item terbang masuk troli, menu muncul berperingkat, panel pilihan meluncur naik. Halaman jejak ada ilustrasi bergerak ikut status dan konfeti bila makanan sampai. Animasi dimatikan sendiri jika telefon ditetapkan "kurangkan gerakan".

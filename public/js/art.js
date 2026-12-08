@@ -92,24 +92,74 @@
       <path d="M6 60c0 6 48 6 48 0" fill="#a8652a"/>`;
   }
 
-  const PARTS = { bucket, cup, coffee, bottle, chips, nachos, mandu, minis, nuggets, tofu, hotdog, bun };
+  function pizza() {
+    return `<path d="M30 70 6 18Q30 8 54 18Z" fill="#f2c14e"/><path d="M6 18Q30 8 54 18l-2.4 5.2Q30 14 8.4 23.2Z" fill="#c9822f"/>
+      <path d="M10 26Q30 18 50 26L30 66Z" fill="#ffd761"/><g fill="#c8372d"><circle cx="24" cy="32" r="4.5"/><circle cx="36" cy="34" r="4"/><circle cx="30" cy="46" r="4"/></g>
+      <g fill="#2b8a4b"><circle cx="31" cy="27" r="1.6"/><circle cx="22" cy="42" r="1.4"/><circle cx="38" cy="44" r="1.4"/></g>`;
+  }
+
+  function fries() {
+    const f = (x, h, r) => `<rect x="${x}" y="${50 - h}" width="5" height="${h + 6}" rx="1.5" fill="#ffd34d" transform="rotate(${r} ${x} 50)"/>`;
+    return `${f(15, 30, -10)}${f(21, 38, -4)}${f(27, 42, 0)}${f(33, 40, 4)}${f(39, 34, 8)}${f(24, 28, 2)}${f(35, 26, -3)}
+      <path d="M12 38h36l-4 32H16z" fill="#d8233f"/><path d="M12 38q18 10 36 0l-1 6q-17 9-34 0z" fill="#b51a33"/><circle cx="30" cy="56" r="5" fill="#ffcc33"/>`;
+  }
+
+  const PARTS = { pizza, fries, bucket, cup, coffee, bottle, chips, nachos, mandu, minis, nuggets, tofu, hotdog, bun };
+
+  // ---------- senarai ilustrasi yang boleh dipilih admin ----------
+  const ITEMS = {
+    popcorn_classic: { label: 'Popcorn classic', part: ['bucket', 'classic'] },
+    popcorn_caramel: { label: 'Popcorn caramel', part: ['bucket', 'caramel'] },
+    popcorn_butter: { label: 'Popcorn butter', part: ['bucket', 'butter'] },
+    chips: { label: 'Chips (paket)', part: ['chips'] },
+    nachos: { label: 'Nachos + dip', part: ['nachos'] },
+    mandu: { label: 'Mandu / dumpling', part: ['mandu'] },
+    mandu_pedas: { label: 'Mandu pedas', part: ['mandu', true] },
+    minis: { label: 'Sosej mini', part: ['minis'] },
+    nuggets: { label: 'Nugget', part: ['nuggets'] },
+    tofu: { label: 'Tofu / cucuk', part: ['tofu'] },
+    hotdog: { label: 'Hot dog', part: ['hotdog'] },
+    pizza: { label: 'Pizza', part: ['pizza'] },
+    fries: { label: 'Kentang goreng', part: ['fries'] },
+    bun: { label: 'Roti / bun', part: ['bun'] },
+    cup: { label: 'Cawan merah', part: ['cup', '#d8233f'] },
+    cup_blue: { label: 'Cawan biru', part: ['cup', '#1f6fb8'] },
+    cup_green: { label: 'Cawan hijau', part: ['cup', '#2b8a4b'] },
+    coffee: { label: 'Kopi / panas', part: ['coffee'] },
+    bottle: { label: 'Botol mineral', part: ['bottle'] },
+  };
+  const FOODS = Object.keys(ITEMS);
+  const DRINKS = ['cup', 'cup_blue', 'cup_green', 'coffee', 'bottle'];
+
+  // Warna latar: [terang, gelap]. "auto" ikut makanan pertama.
+  const COLORS = {
+    kuning: ['#ffe9a6', '#f6b93b'], oren: ['#ffe3a1', '#f08c2b'], merah: ['#ffd0d8', '#e2405c'], pic: ['#fde3d3', '#e38a6a'],
+    hijau: ['#d9f0c4', '#6fb35a'], biru: ['#d7efff', '#4aa3e8'], coklat: ['#ecdccb', '#9b6a45'], ungu: ['#e6dcf7', '#8a6bc9'],
+  };
+  const AUTO_BG = {
+    bucket: 'kuning', chips: 'oren', nachos: 'hijau', mandu: 'pic', minis: 'merah', nuggets: 'kuning', tofu: 'kuning',
+    hotdog: 'merah', pizza: 'oren', fries: 'kuning', bun: 'coklat', cup: 'merah', bottle: 'biru', coffee: 'coklat',
+  };
 
   // ---------- kenal pasti isi item dari teks ----------
   const MAINS = [
-    [/hot ?dog/, () => ['hotdog']],
-    [/mandu|dumpling/, (s) => ['mandu', /spicy|pedas/.test(s)]],
-    [/minis|sausage|sosej/, () => ['minis']],
-    [/nugget/, () => ['nuggets']],
-    [/tofu|fish ?ball|bebola/, () => ['tofu']],
-    [/dipper|nacho|\bdip\b/, () => ['nachos']],
-    [/golden stars|chips|kerepek/, () => ['chips']],
-    [/\bbuns?\b|roti|bites|pastry/, () => ['bun']],
-    [/royale|caramel/, () => ['bucket', 'caramel']],
-    [/butter/, () => ['bucket', 'butter']],
-    [/popcorn|bertih/, () => ['bucket', 'classic']],
+    [/hot ?dog/, () => 'hotdog'],
+    [/pizza/, () => 'pizza'],
+    [/fries|kentang/, () => 'fries'],
+    [/mandu|dumpling/, (s) => (/spicy|pedas/.test(s) ? 'mandu_pedas' : 'mandu')],
+    [/minis|sausage|sosej/, () => 'minis'],
+    [/nugget/, () => 'nuggets'],
+    [/tofu|fish ?ball|bebola/, () => 'tofu'],
+    [/dipper|nacho|\bdip\b/, () => 'nachos'],
+    [/golden stars|chips|kerepek/, () => 'chips'],
+    [/\bbuns?\b|roti|bites|pastry/, () => 'bun'],
+    [/royale|caramel/, () => 'popcorn_caramel'],
+    [/butter/, () => 'popcorn_butter'],
+    [/popcorn|bertih/, () => 'popcorn_classic'],
   ];
 
-  function recipe(item) {
+  // Teka ilustrasi dari nama dan penerangan: { m: [makanan], d: [air], bg }
+  function guess(item) {
     const name = String(item.name || '').toLowerCase();
     const desc = String(item.description || '').toLowerCase();
     const text = `${name} ${desc}`;
@@ -118,33 +168,40 @@
     for (const src of [desc, name]) {
       for (const [re, make] of MAINS) {
         const m = re.exec(src);
-        if (m) found.push({ at: m.index + (src === name ? 1000 : 0), part: make(src) });
+        if (m) found.push({ at: m.index, id: make(src) });
       }
       if (found.length) break;
     }
     found.sort((a, b) => a.at - b.at);
     const mains = [];
-    for (const f of found) if (!mains.some((x) => x[0] === f.part[0])) mains.push(f.part);
-    // Bucket "Royale" dan "Butter" sama-sama bucket: elak dua bucket.
-    const uniq = mains.filter((m, i) => m[0] !== 'bucket' || mains.findIndex((x) => x[0] === 'bucket') === i).slice(0, 2);
+    // Satu bucket popcorn sahaja walaupun teks sebut "Royale" dan "popcorn".
+    for (const f of found) if (!mains.some((x) => x === f.id || (x.startsWith('popcorn') && f.id.startsWith('popcorn')))) mains.push(f.id);
 
     const drinks = [];
-    if (/hot drink|kopi|coffee|teh tarik|minuman panas/.test(text)) drinks.push(['coffee']);
+    if (/hot drink|kopi|coffee|teh tarik|minuman panas/.test(text)) drinks.push('coffee');
     const n = /(\d+)\s*(soft )?drinks?/.exec(desc);
     const cold = n ? Number(n[1]) - (/hot drink/.test(desc) && !/soft drink/.test(desc) ? 1 : 0) : 0;
-    for (let i = 0; i < Math.min(2, Math.max(0, cold)); i++) drinks.push(['cup', i ? '#1f6fb8' : '#d8233f']);
-    if (/mineral|air kosong|water/.test(name)) return { mains: [['bottle']], drinks: [] };
-    if (!uniq.length && /drink|minuman|air|soda|coke|sprite|fanta|tea|teh|oren/.test(text)) return { mains: [['cup']], drinks: [] };
-    if (!uniq.length && !drinks.length) uniq.push(['bucket', 'classic']);
-    return { mains: uniq, drinks: drinks.slice(0, 2) };
+    for (let i = 0; i < Math.min(2, Math.max(0, cold)); i++) drinks.push(i ? 'cup_blue' : 'cup');
+    if (/mineral|air kosong|water/.test(name)) return { m: ['bottle'], d: [], bg: 'auto' };
+    if (!mains.length && /drink|minuman|air|soda|coke|sprite|fanta|tea|teh|oren/.test(text)) return { m: ['cup'], d: [], bg: 'auto' };
+    if (!mains.length && !drinks.length) mains.push('popcorn_classic');
+    return { m: mains.slice(0, 2), d: drinks.slice(0, 2), bg: 'auto' };
   }
 
-  // Warna latar ikut makanan utama.
-  const BG = {
-    bucket: ['#ffe9a6', '#f6b93b'], chips: ['#ffe3a1', '#f08c2b'], nachos: ['#d9f0c4', '#6fb35a'], mandu: ['#fde3d3', '#e38a6a'],
-    minis: ['#ffd9c7', '#e0603d'], nuggets: ['#ffe8b8', '#e9a23b'], tofu: ['#fff0c9', '#e6b450'], hotdog: ['#ffd6c2', '#e46a3f'],
-    bun: ['#f7dfc0', '#c98b4a'], cup: ['#ffd0d8', '#e2405c'], bottle: ['#d7efff', '#4aa3e8'], coffee: ['#ecdccb', '#9b6a45'],
-  };
+  // Ilustrasi yang dipilih admin (lajur "art"), jika tiada guna tekaan.
+  function spec(item) {
+    let a = item.art;
+    if (typeof a === 'string' && a) { try { a = JSON.parse(a); } catch { a = null; } }
+    if (!a || typeof a !== 'object') return guess(item);
+    const ok = (list, allowed) => (Array.isArray(list) ? list.filter((x) => allowed.includes(x)).slice(0, 2) : []);
+    const out = { m: ok(a.m, FOODS), d: ok(a.d, DRINKS), bg: COLORS[a.bg] ? a.bg : 'auto' };
+    return out.m.length || out.d.length ? out : guess(item);
+  }
+
+  function recipe(item) {
+    const s = spec(item);
+    return { mains: s.m.map((x) => ITEMS[x].part), drinks: s.d.map((x) => ITEMS[x].part), bg: s.bg };
+  }
 
   const place = (part, x, y, s) => {
     const [name, ...args] = part;
@@ -156,10 +213,12 @@
   function food(item, { bg = true, rounded = 22 } = {}) {
     const id = `fa${++uid}`;
     const r = recipe(item);
-    const [c1, c2] = BG[r.mains[0] ? r.mains[0][0] : 'cup'] || BG.cup;
+    let M = r.mains;
+    let D = r.drinks;
+    if (!M.length && D.length) { M = [D[0]]; D = D.slice(1); } // hanya air: letak di depan
+    const first = (M[0] || ['cup'])[0];
+    const [c1, c2] = COLORS[r.bg] || COLORS[AUTO_BG[first]] || COLORS.merah;
     let g = '';
-    const M = r.mains;
-    const D = r.drinks;
     // Air di belakang, makanan di depan.
     if (D.length === 1) g += place(D[0], 70, 80, M.length ? 0.78 : 1.05);
     if (D.length === 2) { g += place(D[0], 26, 78, 0.72); g += place(D[1], 74, 78, 0.72); }
@@ -186,5 +245,5 @@
   }
   const cleanDesc = (d) => String(d || '').replace(/[.,]?\s*\b(best ?seller|paling laris|new|baru)\b\.?/gi, '').trim();
 
-  SP.art = { food, part, recipe, badges, cleanDesc, PARTS };
+  SP.art = { food, part, recipe, guess, spec, badges, cleanDesc, PARTS, ITEMS, FOODS, DRINKS, COLORS };
 })();
