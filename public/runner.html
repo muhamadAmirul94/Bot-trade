@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
   <div class="row"><div class="brand-mark" id="logo"></div><h1>Runner</h1></div>
-  <div class="row"><span class="small muted" id="me"></span><button class="btn small ghost" id="logout">Log keluar</button></div>
+  <div class="row"><button class="btn small primary" id="sound">Hidupkan bunyi</button><span class="small muted" id="me"></span><button class="btn small ghost" id="logout">Log keluar</button></div>
 </header>
 <main class="wrap" style="padding-bottom:40px">
   <p class="error" id="err" hidden></p>
@@ -72,7 +72,14 @@
       </div></div>`;
   }
 
+  // Berbunyi dan bergetar bila pesanan siap di dapur, dan setiap 30 saat selagi belum diambil.
+  const alert = SP.alerter($('sound'), { every: 30000 });
+  let seenReady = null;
+
   function render(orders) {
+    const readyIds = orders.filter((o) => o.status === 'ready').map((o) => o.id);
+    alert.update(readyIds.length, !!seenReady && readyIds.some((id) => !seenReady.has(id)));
+    seenReady = new Set(readyIds);
     const mine = orders.filter((o) => o.status === 'on_the_way' && (me && (me.role === 'admin' || o.runner_id === me.staffId)));
     const ready = orders.filter((o) => o.status === 'ready');
     const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();

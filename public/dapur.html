@@ -30,14 +30,8 @@
   const { esc, rm, api, toast, PAY_LABEL } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
-  let soundOn = false;
-
-  $('sound').addEventListener('click', () => {
-    soundOn = !soundOn;
-    if (soundOn) { SP.unlockAudio(); SP.beep(); }
-    $('sound').textContent = soundOn ? 'Bunyi: hidup' : 'Hidupkan bunyi';
-    $('sound').className = `btn small ${soundOn ? 'ghost' : 'primary'}`;
-  });
+  // Berbunyi bila pesanan baru masuk, dan setiap 20 saat selagi ada pesanan belum dimula.
+  const alert = SP.alerter($('sound'), { every: 20000 });
 
   const mins = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
 
@@ -62,7 +56,7 @@
   function render(orders) {
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
     const fresh = seen ? [...ids].filter((x) => !seen.has(x)) : [];
-    if (fresh.length && soundOn) SP.beep();
+    alert.update(ids.size, fresh.length > 0);
     seen = ids;
     const by = (st) => orders.filter((o) => st.includes(o.status));
     const groups = { new: by(['new']), prep: by(['preparing']), out: by(['ready', 'on_the_way']) };
