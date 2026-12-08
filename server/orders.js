@@ -1,0 +1,295 @@
+const crypto = require('crypto');
+const { getSettings } = require('./db');
+const L = require('./logic');
+
+const { STATUS, RuleError } = L;
+
+function orderNumber(id) {
+  return `A${String(id).padStart(3, '0')}`;
+}
+
+function hallRows(db, hallCode) {
+  return db.prepare('SELECT row, seat_from, seat_to, missing, seat_type FROM seat_rows WHERE hall_code = ? ORDER BY sort, row').all(hallCode);
+}
+
+function menuMap(db) {
+  const map = new Map();
+  for (const m of db.prepare('SELECT * FROM menu').all()) map.set(m.code, m);
+  return map;
+}
+
+/** Tayangan yang boleh terima pesanan sekarang, untuk skrin pertama penonton. */
+function orderableShowings(db, now = new Date()) {
+  const settings = getSettings(db);
+  const today = L.localDateString(now);
+  const yesterday = L.localDateString(new Date(now.getTime() - 86400000));
+  const rows = db
+    .prepare(
+      `SELECT s.*, h.name AS hall_name, h.door FROM showings s JOIN halls h ON h.code = s.hall_code
+       WHERE s.date IN (?, ?) AND h.status = 'Aktif' ORDER BY s.date, s.start`
+    )
+    .all(yesterday, today);
+  return rows
+    .filter((s) => L.isOrderable(s, now, settings))
+    .map((s) => {
+      const t = L.showingTimes(s, settings);
+      return {
+        id: s.id,
+        hall_code: s.hall_code,
+        hall_name: s.hall_name,
+        film: s.film,
+        start: s.start,
+        end: s.end,
+        cutoff: t.cutoff.getTime(),
+        rows: hallRows(db, s.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing })),
+      };
+    });
+}
+
+function createOrder(db, input, now = new Date()) {
+  const settings = getSettings(db);
+  const tx = db.transaction(() => {
+    const showing = db
+      .prepare('SELECT s.*, h.status AS hall_status FROM showings s JOIN halls h ON h.code = s.hall_code WHERE s.id = ?')
+      .get(Number(input.showingId));
+    if (!showing || showing.hall_status !== 'Aktif') throw new RuleError('Tayangan tidak dijumpai.', 'showing');
+    if (!L.isOrderable(showing, now, settings)) {
+      throw new RuleError('Pesanan untuk tayangan ini sudah ditutup.', 'closed');
+    }
+
+    const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
+
+    if (db.prepare('SELECT 1 FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat)) {
+      throw new RuleError('Kerusi ini tidak boleh membuat pesanan untuk tayangan ini. Sila hubungi kaunter.', 'blocked');
+    }
+
+    const active = L.ACTIVE_STATUSES.map(() => '?').join(',');
+    if (settings.one_order_per_seat) {
+      const dup = db
+        .prepare(`SELECT id FROM orders WHERE showing_id = ? AND seat = ? AND status IN (${active})`)
+        .get(showing.id, seat, ...L.ACTIVE_STATUSES);
+      if (dup) throw new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
+    }
+
+    const kitchen = L.KITCHEN_STATUSES.map(() => '?').join(',');
+    const busy = db.prepare(`SELECT COUNT(*) AS n FROM orders WHERE status IN (${kitchen})`).get(...L.KITCHEN_STATUSES).n;
+    if (busy >= settings.max_active_orders) {
+      throw new RuleError('Dapur sedang penuh. Sila cuba lagi dalam beberapa minit.', 'busy');
+    }
+
+    const { lines, total_cents } = L.computeOrder(input.items, menuMap(db));
+
+    const payment = input.payment === 'cash' ? 'cash' : input.payment === 'qr' ? 'qr' : null;
+    if (!payment) throw new RuleError('Pilih cara bayar.', 'payment');
+    if (payment === 'cash' && total_cents > settings.cash_limit_rm * 100) {
+      throw new RuleError(`Pesanan tunai maksimum RM${settings.cash_limit_rm}. Sila pilih DuitNow QR.`, 'cash_limit');
+    }
+
+    const note = String(input.note || '').trim().slice(0, 120);
+    const token = crypto.randomBytes(12).toString('hex');
+    const info = db
+      .prepare(
+        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime());
+    return { id: Number(info.lastInsertRowid), token };
+  });
+  return tx();
+}
+
+function getOrderRow(db, id) {
+  return db
+    .prepare(
+      `SELECT o.*, s.film, s.start, s.end, s.date, h.name AS hall_name, h.door, r.name AS runner_name
+       FROM orders o JOIN showings s ON s.id = o.showing_id JOIN halls h ON h.code = o.hall_code
+       LEFT JOIN staff r ON r.id = o.runner_id WHERE o.id = ?`
+    )
+    .get(Number(id));
+}
+
+/** Paparan untuk penonton: tiada maklumat dalaman. */
+function publicView(db, order, now = new Date()) {
+  const settings = getSettings(db);
+  return {
+    id: order.id,
+    number: orderNumber(order.id),
+    hall_name: order.hall_name,
+    hall_code: order.hall_code,
+    door: order.door,
+    film: order.film,
+    seat: order.seat,
+    items: JSON.parse(order.items),
+    total_cents: order.total_cents,
+    payment_method: order.payment_method,
+    note: order.note,
+    status: order.status,
+    status_label: L.STATUS_LABEL[order.status],
+    eta_minutes: L.etaMinutes(order, now, settings),
+    runner_name: order.runner_name ? order.runner_name.replace(/\s*\(.*\)\s*$/, '') : null,
+    paid: !!order.paid,
+    cancel_reason: order.status === STATUS.CANCELLED ? order.cancel_reason : null,
+    times: {
+      created: order.created_at,
+      preparing: order.preparing_at,
+      ready: order.ready_at,
+      on_the_way: order.picked_at,
+      delivered: order.delivered_at,
+    },
+    rows: hallRows(db, order.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing })),
+  };
+}
+
+function staffView(order, now = new Date(), settings) {
+  return {
+    id: order.id,
+    number: orderNumber(order.id),
+    hall_code: order.hall_code,
+    hall_name: order.hall_name,
+    door: order.door,
+    film: order.film,
+    seat: order.seat,
+    items: JSON.parse(order.items),
+    total_cents: order.total_cents,
+    payment_method: order.payment_method,
+    note: order.note,
+    status: order.status,
+    runner_id: order.runner_id,
+    runner_name: order.runner_name,
+    created_at: order.created_at,
+    picked_at: order.picked_at,
+    ready_at: order.ready_at,
+    delivered_at: order.delivered_at,
+    paid: !!order.paid,
+    paid_method: order.paid_method,
+    cancel_reason: order.cancel_reason,
+    late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > settings.target_minutes * 60000,
+  };
+}
+
+/** Pesanan aktif + yang selesai dalam 30 minit terakhir (untuk skrin staff). */
+function staffOrders(db, now = new Date()) {
+  const settings = getSettings(db);
+  const since = now.getTime() - 30 * 60000;
+  const rows = db
+    .prepare(
+      `SELECT o.*, s.film, h.name AS hall_name, h.door, r.name AS runner_name
+       FROM orders o JOIN showings s ON s.id = o.showing_id JOIN halls h ON h.code = o.hall_code
+       LEFT JOIN staff r ON r.id = o.runner_id
+       WHERE o.status IN ('new','preparing','ready','on_the_way')
+          OR (o.status = 'delivered' AND o.delivered_at >= ?)
+          OR (o.status = 'cancelled' AND o.created_at >= ?)
+       ORDER BY o.created_at`
+    )
+    .all(since, since);
+  return rows.map((o) => staffView(o, now, settings));
+}
+
+function requireOrder(db, id) {
+  const o = getOrderRow(db, id);
+  if (!o) throw new RuleError('Pesanan tidak dijumpai.', 'not_found');
+  return o;
+}
+
+/** Dapur: new -> preparing -> ready. Runner: ready -> on_the_way (ambil pesanan). */
+function advanceOrder(db, id, user, now = new Date()) {
+  const o = requireOrder(db, id);
+  const next = L.NEXT_STATUS[o.status];
+  if (!next) throw new RuleError('Status pesanan ini tidak boleh diubah.', 'state');
+  const kitchenStep = next === STATUS.PREPARING || next === STATUS.READY;
+  if (kitchenStep && !['kitchen', 'admin'].includes(user.role)) throw new RuleError('Hanya dapur boleh ubah status ini.', 'role');
+  if (next === STATUS.ON_THE_WAY && !['runner', 'admin'].includes(user.role)) throw new RuleError('Hanya runner boleh ambil pesanan.', 'role');
+
+  const col = { preparing: 'preparing_at', ready: 'ready_at', on_the_way: 'picked_at' }[next];
+  const runner = next === STATUS.ON_THE_WAY ? user.staffId || null : o.runner_id;
+  const res = db
+    .prepare(`UPDATE orders SET status = ?, ${col} = ?, runner_id = ? WHERE id = ? AND status = ?`)
+    .run(next, now.getTime(), runner, o.id, o.status);
+  if (res.changes !== 1) throw new RuleError('Pesanan sudah dikemas kini oleh staff lain.', 'conflict');
+  return getOrderRow(db, o.id);
+}
+
+/** Runner tandakan sampai dan bayaran diterima. */
+function deliverOrder(db, id, user, method, now = new Date()) {
+  if (!['runner', 'admin'].includes(user.role)) throw new RuleError('Hanya runner boleh tandakan hantaran.', 'role');
+  if (!['qr', 'cash'].includes(method)) throw new RuleError('Pilih cara bayaran yang diterima.', 'payment');
+  const o = requireOrder(db, id);
+  if (o.status !== STATUS.ON_THE_WAY) throw new RuleError('Ambil pesanan dahulu sebelum tandakan sampai.', 'state');
+  if (user.role === 'runner' && o.runner_id && o.runner_id !== user.staffId) {
+    throw new RuleError('Pesanan ini dipegang oleh runner lain.', 'owner');
+  }
+  db.prepare(
+    `UPDATE orders SET status = 'delivered', delivered_at = ?, paid = 1, paid_method = ?, collected_by = ? WHERE id = ? AND status = 'on_the_way'`
+  ).run(now.getTime(), method, user.staffId || null, o.id);
+  return getOrderRow(db, o.id);
+}
+
+/** Batal pesanan. blockSeat = tandakan "tiada orang", sekat kerusi untuk tayangan itu. */
+function cancelOrder(db, id, user, reason, blockSeat) {
+  const o = requireOrder(db, id);
+  if (!L.ACTIVE_STATUSES.includes(o.status)) throw new RuleError('Pesanan ini sudah selesai.', 'state');
+  const why = String(reason || '').trim().slice(0, 120) || (blockSeat ? 'Tiada orang di kerusi' : 'Dibatalkan oleh staff');
+  db.transaction(() => {
+    db.prepare(`UPDATE orders SET status = 'cancelled', cancel_reason = ? WHERE id = ?`).run(why, o.id);
+    if (blockSeat) db.prepare('INSERT OR IGNORE INTO blocked_seats (showing_id, seat) VALUES (?, ?)').run(o.showing_id, o.seat);
+  })();
+  return getOrderRow(db, o.id);
+}
+
+/** Laporan harian untuk admin. */
+function dailyReport(db, dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const from = new Date(y, m - 1, d).getTime();
+  const to = new Date(y, m - 1, d + 1).getTime();
+  const rows = db
+    .prepare(
+      `SELECT o.*, r.name AS runner_name, c.name AS collector_name FROM orders o
+       LEFT JOIN staff r ON r.id = o.runner_id LEFT JOIN staff c ON c.id = o.collected_by
+       WHERE o.created_at >= ? AND o.created_at < ?`
+    )
+    .all(from, to);
+  const delivered = rows.filter((o) => o.status === STATUS.DELIVERED);
+  const sum = (arr) => arr.reduce((a, o) => a + o.total_cents, 0);
+  const byCollector = new Map();
+  for (const o of delivered.filter((x) => x.paid_method === 'cash')) {
+    const k = o.collector_name || 'Admin';
+    byCollector.set(k, (byCollector.get(k) || 0) + o.total_cents);
+  }
+  const items = new Map();
+  for (const o of delivered) {
+    for (const it of JSON.parse(o.items)) {
+      const cur = items.get(it.name) || { name: it.name, qty: 0, cents: 0 };
+      cur.qty += it.qty;
+      cur.cents += it.line_cents;
+      items.set(it.name, cur);
+    }
+  }
+  const durations = delivered.filter((o) => o.delivered_at).map((o) => (o.delivered_at - o.created_at) / 60000);
+  return {
+    date: dateStr,
+    orders: rows.length,
+    delivered: delivered.length,
+    cancelled: rows.filter((o) => o.status === STATUS.CANCELLED).length,
+    active: rows.filter((o) => L.ACTIVE_STATUSES.includes(o.status)).length,
+    sales_cents: sum(delivered),
+    qr_cents: sum(delivered.filter((o) => o.paid_method === 'qr')),
+    cash_cents: sum(delivered.filter((o) => o.paid_method === 'cash')),
+    avg_delivery_minutes: durations.length ? Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10 : null,
+    cash_by_runner: [...byCollector].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents),
+    top_items: [...items.values()].sort((a, b) => b.qty - a.qty).slice(0, 10),
+  };
+}
+
+module.exports = {
+  orderNumber,
+  hallRows,
+  orderableShowings,
+  createOrder,
+  getOrderRow,
+  publicView,
+  staffOrders,
+  advanceOrder,
+  deliverOrder,
+  cancelOrder,
+  dailyReport,
+};

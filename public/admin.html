@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0b0c">
+<title>Admin</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="row"><div class="brand-mark" id="logo"></div><h1>Admin</h1></div>
+  <div class="row">
+    <a class="btn small ghost" href="/dapur">Dapur</a>
+    <a class="btn small ghost" href="/runner">Runner</a>
+    <button class="btn small ghost" id="logout">Log keluar</button>
+  </div>
+</header>
+<nav class="adm-nav" id="nav">
+  <button data-tab="report" class="on">Hari ini</button>
+  <button data-tab="import">Import Excel</button>
+  <button data-tab="menu">Menu</button>
+  <button data-tab="halls">Dewan &amp; jadual</button>
+  <button data-tab="staff">Staff</button>
+  <button data-tab="settings">Tetapan</button>
+  <button data-tab="qr">QR &amp; DuitNow</button>
+</nav>
+
+<main class="wide" style="margin:0 auto">
+  <!-- Laporan -->
+  <section class="adm" data-pane="report">
+    <div class="row between" style="flex-wrap:wrap">
+      <h2>Laporan</h2>
+      <input class="input" type="date" id="repDate" style="width:auto">
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="form-grid">
+      <div><h3 style="margin-bottom:8px">Tunai dikutip setiap runner</h3><div class="table-wrap"><table><thead><tr><th>Runner</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
+      <div><h3 style="margin-bottom:8px">Item paling laris</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>
+    </div>
+  </section>
+
+  <!-- Import -->
+  <section class="adm" data-pane="import" hidden>
+    <h2>Import template Excel</h2>
+    <p class="muted" style="margin:0">Isi <a href="/api/admin/template">Template_Setup_Wayang.xlsx</a>, kemudian upload di sini. Dewan, menu dan staff dikemas kini ikut kod/nama; susun atur kerusi diganti untuk dewan dalam fail; jadual tayangan ditambah atau dikemas kini.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".xlsx" hidden>
+      <b>Pilih fail .xlsx</b><div class="muted small">atau seret fail ke sini</div>
+    </label>
+    <div id="importOut"></div>
+  </section>
+
+  <!-- Menu -->
+  <section class="adm" data-pane="menu" hidden>
+    <h2>Menu</h2>
+    <p class="muted" style="margin:0">Tutup suis untuk sorok item yang habis. Untuk ubah harga atau tambah item, kemas kini tab Menu dalam Excel dan import semula.</p>
+    <div class="table-wrap"><table><thead><tr><th>Kod</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th></tr></thead><tbody id="menuTbl"></tbody></table></div>
+  </section>
+
+  <!-- Dewan -->
+  <section class="adm" data-pane="halls" hidden>
+    <h2>Dewan</h2>
+    <div class="table-wrap"><table><thead><tr><th>Kod</th><th>Nama</th><th>Pintu</th><th class="num">Baris</th><th class="num">Kerusi</th><th>Aktif</th></tr></thead><tbody id="hallTbl"></tbody></table></div>
+    <h2>Jadual tayangan (hari ini dan akan datang)</h2>
+    <div class="table-wrap"><table><thead><tr><th>Tarikh</th><th>Dewan</th><th>Filem</th><th>Mula</th><th>Tamat</th><th>Terima order sekarang</th></tr></thead><tbody id="showTbl"></tbody></table></div>
+  </section>
+
+  <!-- Staff -->
+  <section class="adm" data-pane="staff" hidden>
+    <h2>Staff</h2>
+    <p class="muted" style="margin:0">Staff dapur dan runner log masuk dengan STAFF_PIN; admin dengan ADMIN_PIN. Tambah staff melalui tab Staff dalam Excel.</p>
+    <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Peranan</th><th>Telefon</th><th>Syif</th><th>Aktif</th></tr></thead><tbody id="staffTbl"></tbody></table></div>
+  </section>
+
+  <!-- Tetapan -->
+  <section class="adm" data-pane="settings" hidden>
+    <h2>Tetapan</h2>
+    <form id="setForm" class="form-grid">
+      <label class="field"><span class="small muted">Tutup order sebelum tayangan tamat (minit)</span><input class="input" type="number" min="0" name="cutoff_minutes"></label>
+      <label class="field"><span class="small muted">Dewan muncul sebelum tayangan mula (minit)</span><input class="input" type="number" min="0" name="preshow_minutes"></label>
+      <label class="field"><span class="small muted">Had nilai pesanan tunai (RM)</span><input class="input" type="number" min="0" name="cash_limit_rm"></label>
+      <label class="field"><span class="small muted">Had pesanan serentak di dapur</span><input class="input" type="number" min="1" name="max_active_orders"></label>
+      <label class="field"><span class="small muted">Sasaran masa hantar (minit)</span><input class="input" type="number" min="1" name="target_minutes"></label>
+      <label class="field"><span class="small muted">Satu pesanan aktif setiap kerusi</span>
+        <select class="input" name="one_order_per_seat"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
+      <div><button class="btn primary" type="submit">Simpan tetapan</button></div>
+    </form>
+  </section>
+
+  <!-- QR -->
+  <section class="adm" data-pane="qr" hidden>
+    <div class="form-grid">
+      <div class="card stack">
+        <h2>QR untuk penonton</h2>
+        <p class="muted" style="margin:0">Satu QR untuk semua dewan. Cetak dan tampal di pintu dewan, lobi dan kaunter.</p>
+        <div style="background:#fff;border-radius:12px;padding:12px;max-width:220px"><img src="/api/admin/qr.svg" alt="QR pesanan" style="width:100%;display:block"></div>
+        <p class="small muted" id="qrUrl" style="margin:0"></p>
+        <a class="btn primary" href="/poster" target="_blank" rel="noopener">Buka poster untuk dicetak</a>
+      </div>
+      <div class="card stack">
+        <h2>DuitNow QR perniagaan</h2>
+        <p class="muted" style="margin:0">Gambar QR ini dipaparkan pada telefon runner bila penonton pilih DuitNow QR.</p>
+        <p id="dnStatus" class="small"></p>
+        <label class="btn ghost" style="width:max-content">Muat naik gambar QR<input type="file" id="dnFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

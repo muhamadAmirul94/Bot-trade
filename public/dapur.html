@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0b0c">
+<title>Dapur</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="row"><div class="brand-mark" id="logo"></div><h1>Dapur</h1><span class="muted small" id="summary"></span></div>
+  <div class="row">
+    <button class="btn small primary" id="sound">Hidupkan bunyi</button>
+    <span class="small muted" id="me"></span>
+    <button class="btn small ghost" id="logout">Log keluar</button>
+  </div>
+</header>
+<p class="error" id="err" hidden style="margin:16px"></p>
+<div class="cols">
+  <section class="col"><h2 id="h-new">Baru</h2><div id="c-new"></div></section>
+  <section class="col"><h2 id="h-prep">Sedang sedia</h2><div id="c-prep"></div></section>
+  <section class="col"><h2 id="h-out">Sedia dihantar</h2><div id="c-out"></div></section>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/staff.js"></script>
+<script>
+(function () {
+  const { esc, rm, api, toast, PAY_LABEL } = window.SP;
+  const $ = (id) => document.getElementById(id);
+  $('logo').innerHTML = SP.LOGO;
+  let soundOn = false;
+
+  $('sound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    if (soundOn) { SP.unlockAudio(); SP.beep(); }
+    $('sound').textContent = soundOn ? 'Bunyi: hidup' : 'Hidupkan bunyi';
+    $('sound').className = `btn small ${soundOn ? 'ghost' : 'primary'}`;
+  });
+
+  const mins = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
+
+  function ticket(o, isNew) {
+    const items = o.items.map((i) => `<li>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''} <b>x${i.qty}</b></li>`).join('');
+    let acts = '';
+    if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">Mula sedia</button><button class="btn danger small" data-cancel="${o.id}">Batal</button>`;
+    if (o.status === 'preparing') acts = `<button class="btn go small" data-adv="${o.id}">Siap, panggil runner</button><button class="btn danger small" data-cancel="${o.id}">Batal</button>`;
+    if (o.status === 'ready') acts = '<span class="muted small">Menunggu runner</span>';
+    if (o.status === 'on_the_way') acts = `<span class="muted small">Dibawa oleh ${esc(o.runner_name || 'runner')}</span>`;
+    const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
+    return `<article class="ticket ${cls}">
+      <div class="row between"><b>#${esc(o.number)}</b><span class="small ${o.late ? '' : 'muted'}">${o.late ? '<span class="tag late">Lewat</span> ' : ''}${mins(o.created_at)} min</span></div>
+      <div><span class="seat">${esc(o.seat)}</span> <span class="muted">${esc(o.hall_name)}</span></div>
+      <ul>${items}</ul>
+      ${o.note ? `<div class="small" style="color:#ffd77a">Nota: ${esc(o.note)}</div>` : ''}
+      <div class="row between"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
+      <div class="acts">${acts}</div></article>`;
+  }
+
+  let seen = null;
+  function render(orders) {
+    const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
+    const fresh = seen ? [...ids].filter((x) => !seen.has(x)) : [];
+    if (fresh.length && soundOn) SP.beep();
+    seen = ids;
+    const by = (st) => orders.filter((o) => st.includes(o.status));
+    const groups = { new: by(['new']), prep: by(['preparing']), out: by(['ready', 'on_the_way']) };
+    $('c-new').innerHTML = groups.new.map((o) => ticket(o, fresh.includes(o.id))).join('') || '<div class="empty">Tiada pesanan baru</div>';
+    $('c-prep').innerHTML = groups.prep.map((o) => ticket(o)).join('') || '<div class="empty">Kosong</div>';
+    $('c-out').innerHTML = groups.out.map((o) => ticket(o)).join('') || '<div class="empty">Kosong</div>';
+    $('h-new').textContent = `Baru (${groups.new.length})`;
+    $('h-prep').textContent = `Sedang sedia (${groups.prep.length})`;
+    $('h-out').textContent = `Sedia dihantar (${groups.out.length})`;
+    $('summary').textContent = `${groups.new.length + groups.prep.length} di dapur`;
+  }
+
+  const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; } });
+
+  document.body.addEventListener('click', async (e) => {
+    const adv = e.target.closest('[data-adv]');
+    const can = e.target.closest('[data-cancel]');
+    try {
+      if (adv) { adv.disabled = true; await api(`/api/staff/orders/${adv.dataset.adv}/advance`, { method: 'POST', body: {} }); }
+      if (can) {
+        const reason = prompt('Sebab batal (cth. item habis):');
+        if (reason === null) return;
+        await api(`/api/staff/orders/${can.dataset.cancel}/cancel`, { method: 'POST', body: { reason } });
+        toast('Pesanan dibatalkan.');
+      }
+      if (adv || can) board.refresh();
+    } catch (err) { toast(err.message); board.refresh(); }
+  });
+  $('logout').addEventListener('click', SP.logout);
+  board.me().then((u) => { $('me').textContent = u ? u.name : ''; });
+})();
+</script>
+</body>
+</html>

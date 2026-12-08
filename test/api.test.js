@@ -1,0 +1,175 @@
+process.env.TZ = 'Asia/Kuala_Lumpur';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { openDb } = require('../server/db');
+const { createApp } = require('../server/app');
+
+const NOW = new Date(2026, 11, 14, 20, 50); // 14 Dis 2026, 8:50 PM
+
+async function setup() {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  // Klien ringkas yang simpan kuki sesi.
+  const client = () => {
+    let cookie = '';
+    return async (method, url, body, raw) => {
+      const headers = {};
+      if (cookie) headers.cookie = cookie;
+      let payload;
+      if (raw) { payload = body; headers['content-type'] = 'application/octet-stream'; }
+      else if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json'; }
+      const res = await fetch(base + url, { method, headers, body: payload, redirect: 'manual' });
+      const set = res.headers.getSetCookie();
+      if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch { /* bukan JSON */ }
+      return { status: res.status, body: json, headers: res.headers };
+    };
+  };
+  return { db, server, base, client, close: () => new Promise((r) => server.close(r)) };
+}
+
+async function login(c, who, pin) {
+  return c('POST', '/api/auth/login', { staffId: who, pin });
+}
+
+test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const kitchen = env.client();
+  const runner = env.client();
+  const guest = env.client();
+
+  // Admin import template.
+  assert.equal((await login(admin, 'admin', 'salah')).status, 401);
+  assert.equal((await login(admin, 'admin', '9999')).status, 200);
+  const xlsx = fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx'));
+  const imp = await admin('POST', '/api/admin/import', xlsx, true);
+  assert.equal(imp.status, 200, JSON.stringify(imp.body));
+  assert.deepEqual(imp.body.errors, []);
+  assert.equal(imp.body.counts.halls, 3);
+  assert.equal(imp.body.counts.seat_rows, 7);
+  assert.equal(imp.body.counts.showings, 3);
+  assert.equal(imp.body.counts.menu, 4);
+  assert.equal(imp.body.counts.staff, 3);
+
+  const ov = await admin('GET', '/api/admin/overview');
+  const d3 = ov.body.halls.find((h) => h.code === 'D3');
+  assert.equal(d3.seats, 104);
+
+  // Penonton nampak tayangan yang dibuka (template: 14/12/2026, D3 20:30–22:40).
+  const shows = await guest('GET', '/api/public/showings');
+  const s3 = shows.body.find((s) => s.hall_code === 'D3');
+  assert.ok(s3, 'D3 sepatutnya menerima order');
+
+  // Kerusi tidak wujud ditolak.
+  let r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F9', items: [{ code: 'C01', qty: 1 }], payment: 'qr' });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.code, 'seat_number');
+
+  // Had tunai RM80.
+  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F12', items: [{ code: 'C01', qty: 3 }], payment: 'cash' });
+  assert.equal(r.body.code, 'cash_limit');
+
+  // Pesanan sah.
+  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'f 12', items: [{ code: 'C01', qty: 1 }, { code: 'M01', qty: 1 }], payment: 'cash', note: 'tanpa ais' });
+  assert.equal(r.status, 201);
+  const { id, token } = r.body;
+
+  // Satu pesanan aktif setiap kerusi.
+  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F12', items: [{ code: 'P01', qty: 1 }], payment: 'qr' });
+  assert.equal(r.body.code, 'duplicate');
+
+  // Tracking perlukan token betul.
+  assert.equal((await guest('GET', `/api/public/orders/${id}?t=salah`)).status, 404);
+  let track = await guest('GET', `/api/public/orders/${id}?t=${token}`);
+  assert.equal(track.body.status, 'new');
+  assert.equal(track.body.seat, 'F12');
+  assert.equal(track.body.total_cents, 3290 + 650);
+
+  // Staff tanpa log masuk ditolak.
+  assert.equal((await guest('GET', '/api/staff/orders')).status, 401);
+
+  const staff = (await kitchen('GET', '/api/auth/staff')).body;
+  const siti = staff.find((s) => s.role === 'kitchen');
+  const aiman = staff.find((s) => s.role === 'runner');
+  assert.equal((await login(kitchen, siti.id, '1111')).status, 200);
+  assert.equal((await login(runner, aiman.id, '1111')).status, 200);
+
+  // Runner tidak boleh buat kerja dapur.
+  assert.equal((await runner('POST', `/api/staff/orders/${id}/advance`)).status, 400);
+  assert.equal((await kitchen('POST', `/api/staff/orders/${id}/advance`)).body.status, 'preparing');
+  assert.equal((await kitchen('POST', `/api/staff/orders/${id}/advance`)).body.status, 'ready');
+  // Dapur tidak boleh ambil pesanan runner.
+  assert.equal((await kitchen('POST', `/api/staff/orders/${id}/advance`)).status, 400);
+  assert.equal((await runner('POST', `/api/staff/orders/${id}/advance`)).body.status, 'on_the_way');
+
+  track = await guest('GET', `/api/public/orders/${id}?t=${token}`);
+  assert.equal(track.body.status, 'on_the_way');
+  assert.equal(track.body.runner_name, 'Aiman');
+
+  // Runner sahkan tunai diterima.
+  assert.equal((await runner('POST', `/api/staff/orders/${id}/deliver`, { method: 'cash' })).status, 200);
+  track = await guest('GET', `/api/public/orders/${id}?t=${token}`);
+  assert.equal(track.body.status, 'delivered');
+  assert.equal(track.body.paid, true);
+
+  // Laporan harian.
+  const rep = await admin('GET', '/api/admin/report?date=2026-12-14');
+  assert.equal(rep.body.delivered, 1);
+  assert.equal(rep.body.cash_cents, 3940);
+  assert.deepEqual(rep.body.cash_by_runner, [{ name: 'Aiman (contoh)', cents: 3940 }]);
+});
+
+test('tiada orang: batal dan sekat kerusi', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const runner = env.client();
+  const guest = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await guest('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+
+  const { id } = (await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A1', items: [{ code: 'P01', qty: 1 }], payment: 'qr' })).body;
+  const aiman = (await runner('GET', '/api/auth/staff')).body.find((s) => s.role === 'runner');
+  await login(runner, aiman.id, '1111');
+  assert.equal((await runner('POST', `/api/staff/orders/${id}/cancel`, { blockSeat: true })).status, 200);
+
+  const again = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A1', items: [{ code: 'P01', qty: 1 }], payment: 'qr' });
+  assert.equal(again.body.code, 'blocked');
+});
+
+test('dapur penuh menolak pesanan baru', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const guest = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  await admin('PUT', '/api/admin/settings', { max_active_orders: 2 });
+  const s3 = (await guest('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const order = (seat) => guest('POST', '/api/public/orders', { showingId: s3.id, seat, items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  assert.equal((await order('A1')).status, 201);
+  assert.equal((await order('A2')).status, 201);
+  assert.equal((await order('A3')).body.code, 'busy');
+});
+
+test('halaman staff perlukan log masuk', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const guest = env.client();
+  const r = await guest('GET', '/dapur');
+  assert.equal(r.status, 302);
+  assert.match(r.headers.get('location'), /login/);
+  assert.equal((await guest('GET', '/api/admin/overview')).status, 401);
+});

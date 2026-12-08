@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0c">
+<title>Jejak Pesanan</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main class="wrap" style="padding-bottom:32px">
+  <div class="brand"><div class="brand-mark" id="logo"></div><b>Menu Wayang</b></div>
+  <div id="loading" class="empty">Memuatkan pesanan…</div>
+  <p id="err" class="error" hidden></p>
+
+  <div id="view" hidden>
+    <p class="small muted" id="meta"></p>
+    <div class="eta">
+      <div><span class="small muted" id="etaLabel">Anggaran sampai</span><b id="eta"></b></div>
+      <span class="small muted" id="etaClock"></span>
+    </div>
+    <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+    <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner"></svg></div>
+
+    <div style="margin-top:14px">
+      <h2 id="statusTitle" style="font-size:20px"></h2>
+      <p class="muted" id="statusText" style="margin:4px 0 0"></p>
+    </div>
+
+    <div class="card" id="payBox" style="margin-top:14px" hidden></div>
+    <p class="error" id="cancelBox" hidden style="margin-top:14px"></p>
+
+    <div class="card row" id="runnerBox" style="margin-top:14px" hidden>
+      <div class="avatar" id="runnerInitial"></div>
+      <div class="grow"><b id="runnerName"></b><div class="small muted">Runner anda</div></div>
+      <span class="tag" id="payTag"></span>
+    </div>
+
+    <ol class="tl" id="tl"></ol>
+
+    <div class="card sum" id="summary" style="margin-top:16px"></div>
+    <a class="btn ghost block" href="/" style="margin-top:16px">Pesan lagi</a>
+  </div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/order.js"></script>
+</body>
+</html>

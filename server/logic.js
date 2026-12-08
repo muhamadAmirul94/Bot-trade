@@ -1,0 +1,184 @@
+// Peraturan perniagaan yang tidak bergantung pada pangkalan data.
+// Semua fungsi di sini "pure" supaya mudah diuji.
+
+const STATUS = {
+  NEW: 'new',
+  PREPARING: 'preparing',
+  READY: 'ready',
+  ON_THE_WAY: 'on_the_way',
+  DELIVERED: 'delivered',
+  CANCELLED: 'cancelled',
+};
+const ACTIVE_STATUSES = [STATUS.NEW, STATUS.PREPARING, STATUS.READY, STATUS.ON_THE_WAY];
+const KITCHEN_STATUSES = [STATUS.NEW, STATUS.PREPARING];
+
+const STATUS_LABEL = {
+  new: 'Pesanan diterima',
+  preparing: 'Dapur sedang sedia',
+  ready: 'Sedia untuk dihantar',
+  on_the_way: 'Runner dalam perjalanan',
+  delivered: 'Sampai di kerusi',
+  cancelled: 'Dibatalkan',
+};
+
+// Peralihan status yang dibenarkan untuk butang "seterusnya".
+const NEXT_STATUS = {
+  new: 'preparing',
+  preparing: 'ready',
+  ready: 'on_the_way',
+};
+
+class RuleError extends Error {
+  constructor(message, code = 'rule') {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** "f 12", "F-12", "f12" -> { row: 'F', num: 12, label: 'F12' }; null jika format salah. */
+function parseSeat(input) {
+  if (typeof input !== 'string') return null;
+  const m = input.trim().toUpperCase().match(/^([A-Z]{1,2})\s*-?\s*(\d{1,3})$/);
+  if (!m) return null;
+  const num = Number(m[2]);
+  if (num < 1) return null;
+  return { row: m[1], num, label: `${m[1]}${num}` };
+}
+
+/** "9, 10 ,11" -> Set {9,10,11}. Nilai bukan nombor diabaikan. */
+function parseMissing(str) {
+  const out = new Set();
+  for (const part of String(str || '').split(',')) {
+    const n = Number(part.trim());
+    if (part.trim() !== '' && Number.isInteger(n) && n > 0) out.add(n);
+  }
+  return out;
+}
+
+/** Bilangan kerusi sebenar dalam satu baris. */
+function rowSeatCount(row) {
+  const missing = parseMissing(row.missing);
+  let count = 0;
+  for (let n = row.seat_from; n <= row.seat_to; n++) if (!missing.has(n)) count++;
+  return count;
+}
+
+/** Semak kerusi wujud dalam susun atur dewan. Pulangkan label kerusi atau buang RuleError. */
+function validateSeat(rows, input) {
+  const seat = parseSeat(input);
+  if (!seat) throw new RuleError('Format kerusi tidak sah. Contoh: F12', 'seat_format');
+  const row = rows.find((r) => r.row.toUpperCase() === seat.row);
+  if (!row) throw new RuleError(`Baris ${seat.row} tiada dalam dewan ini.`, 'seat_row');
+  if (seat.num < row.seat_from || seat.num > row.seat_to || parseMissing(row.missing).has(seat.num)) {
+    throw new RuleError(`Kerusi ${seat.label} tiada dalam dewan ini.`, 'seat_number');
+  }
+  return seat.label;
+}
+
+/** "HH:MM" -> minit sejak tengah malam. */
+function toMinutes(hhmm) {
+  const m = String(hhmm).match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return NaN;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+/** Tarikh tempatan "YYYY-MM-DD" + minit -> Date (ikut zon waktu proses). */
+function localDate(dateStr, minutes) {
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  return new Date(y, mo - 1, d, 0, minutes, 0, 0);
+}
+
+function localDateString(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
+
+/**
+ * Masa penting satu tayangan.
+ * Tayangan yang tamat selepas tengah malam (tamat < mula) dikira tamat pada hari esok.
+ */
+function showingTimes(showing, settings) {
+  const startMin = toMinutes(showing.start);
+  let endMin = toMinutes(showing.end);
+  if (endMin <= startMin) endMin += 24 * 60;
+  const start = localDate(showing.date, startMin);
+  const end = localDate(showing.date, endMin);
+  const opensAt = new Date(start.getTime() - settings.preshow_minutes * 60000);
+  const cutoff = new Date(end.getTime() - settings.cutoff_minutes * 60000);
+  return { start, end, opensAt, cutoff };
+}
+
+/** Boleh terima pesanan untuk tayangan ini sekarang? */
+function isOrderable(showing, now, settings) {
+  const t = showingTimes(showing, settings);
+  return now >= t.opensAt && now < t.cutoff;
+}
+
+/**
+ * Kira jumlah pesanan daripada senarai item penonton.
+ * items: [{ code, qty }], menu: Map(code -> row menu)
+ */
+function computeOrder(items, menu) {
+  if (!Array.isArray(items) || items.length === 0) throw new RuleError('Pesanan kosong.', 'empty');
+  if (items.length > 30) throw new RuleError('Terlalu banyak item.', 'too_many');
+  const lines = [];
+  let total = 0;
+  const seen = new Set();
+  for (const it of items) {
+    const code = String(it && it.code);
+    const qty = Number(it && it.qty);
+    if (seen.has(code)) throw new RuleError('Item berganda dalam pesanan.', 'dup');
+    seen.add(code);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new RuleError('Kuantiti tidak sah.', 'qty');
+    const m = menu.get(code);
+    if (!m) throw new RuleError('Item tidak dijumpai.', 'item');
+    if (!m.available) throw new RuleError(`${m.name} sudah habis.`, 'sold_out');
+    const lineTotal = m.price_cents * qty;
+    total += lineTotal;
+    lines.push({ code, name: m.name, size: m.size || '', qty, price_cents: m.price_cents, line_cents: lineTotal });
+  }
+  return { lines, total_cents: total };
+}
+
+/** Anggaran minit sebelum sampai, untuk paparan penonton. */
+function etaMinutes(order, now, settings) {
+  const minsSince = (ts) => (now.getTime() - ts) / 60000;
+  const target = settings.target_minutes;
+  switch (order.status) {
+    case STATUS.NEW:
+      return Math.max(4, Math.round(target - minsSince(order.created_at)));
+    case STATUS.PREPARING:
+      return Math.max(3, Math.round(target - minsSince(order.created_at)));
+    case STATUS.READY:
+      return 2;
+    case STATUS.ON_THE_WAY:
+      return Math.max(1, Math.round(2 - minsSince(order.picked_at || now.getTime())));
+    default:
+      return 0;
+  }
+}
+
+function formatRM(cents) {
+  return `RM${(cents / 100).toFixed(2)}`;
+}
+
+module.exports = {
+  STATUS,
+  STATUS_LABEL,
+  NEXT_STATUS,
+  ACTIVE_STATUSES,
+  KITCHEN_STATUSES,
+  RuleError,
+  parseSeat,
+  parseMissing,
+  rowSeatCount,
+  validateSeat,
+  toMinutes,
+  localDate,
+  localDateString,
+  showingTimes,
+  isOrderable,
+  computeOrder,
+  etaMinutes,
+  formatRM,
+};

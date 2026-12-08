@@ -1,0 +1,279 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const http = require('http');
+const express = require('express');
+const cookieSession = require('cookie-session');
+const { Server } = require('socket.io');
+const QRCode = require('qrcode');
+
+const { getSettings, saveSettings } = require('./db');
+const O = require('./orders');
+const L = require('./logic');
+const { importWorkbook } = require('./importExcel');
+
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const TEMPLATE = path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx');
+
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+/**
+ * config: { db, dataDir, adminPin, staffPin, sessionSecret, publicUrl, now? }
+ * now() boleh diganti dalam ujian.
+ */
+function createApp(config) {
+  const { db, dataDir } = config;
+  const now = config.now || (() => new Date());
+  const app = express();
+  const server = http.createServer(app);
+  const io = new Server(server);
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  const session = cookieSession({
+    name: 'sp_sess',
+    keys: [config.sessionSecret],
+    maxAge: 14 * 3600 * 1000, // satu syif panjang
+    httpOnly: true,
+    sameSite: 'lax',
+  });
+  app.use(session);
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    next();
+  });
+
+  // ---------- helper ----------
+  const wrap = (fn) => async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (e) {
+      if (e instanceof L.RuleError) return res.status(400).json({ error: e.message, code: e.code });
+      console.error(e);
+      res.status(500).json({ error: 'Ralat sistem. Sila cuba lagi.' });
+    }
+  };
+  const user = (req) => (req.session && req.session.user) || null;
+  const requireRole = (...roles) => (req, res, next) => {
+    const u = user(req);
+    if (!u) return res.status(401).json({ error: 'Sila log masuk.' });
+    if (u.role !== 'admin' && !roles.includes(u.role)) return res.status(403).json({ error: 'Akses tidak dibenarkan.' });
+    next();
+  };
+  const pushToCustomer = (orderId) => {
+    const row = O.getOrderRow(db, orderId);
+    if (row) io.to(`order:${row.id}:${row.token}`).emit('order', O.publicView(db, row, now()));
+  };
+  const notify = (orderId) => {
+    io.to('staff').emit('orders:changed');
+    if (orderId) pushToCustomer(orderId);
+  };
+
+  // ---------- awam (penonton) ----------
+  const api = express.Router();
+  api.use(express.json({ limit: '50kb' }));
+
+  api.get('/public/showings', wrap((req, res) => res.json(O.orderableShowings(db, now()))));
+
+  api.get('/public/menu', wrap((req, res) => {
+    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens FROM menu WHERE available = 1 ORDER BY sort, name').all();
+    const s = getSettings(db);
+    res.json({ items, cash_limit_cents: s.cash_limit_rm * 100 });
+  }));
+
+  api.post('/public/orders', wrap((req, res) => {
+    const b = req.body || {};
+    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, items: b.items, payment: b.payment, note: b.note }, now());
+    notify(out.id);
+    res.status(201).json(out);
+  }));
+
+  api.get('/public/orders/:id', wrap((req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    if (!row || !safeEqual(row.token, req.query.t || '')) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    res.json(O.publicView(db, row, now()));
+  }));
+
+  // ---------- log masuk staff ----------
+  api.get('/auth/staff', wrap((req, res) => {
+    res.json(db.prepare(`SELECT id, name, role FROM staff WHERE active = 1 ORDER BY role, name`).all());
+  }));
+
+  api.post('/auth/login', wrap((req, res) => {
+    const { staffId, pin } = req.body || {};
+    if (staffId === 'admin') {
+      if (!safeEqual(pin || '', config.adminPin)) return res.status(401).json({ error: 'PIN salah.' });
+      req.session.user = { staffId: null, name: 'Admin', role: 'admin' };
+      return res.json(req.session.user);
+    }
+    const s = db.prepare('SELECT id, name, role FROM staff WHERE id = ? AND active = 1').get(Number(staffId));
+    if (!s) return res.status(401).json({ error: 'Staff tidak dijumpai.' });
+    const expected = s.role === 'admin' ? config.adminPin : config.staffPin;
+    if (!safeEqual(pin || '', expected)) return res.status(401).json({ error: 'PIN salah.' });
+    req.session.user = { staffId: s.id, name: s.name, role: s.role };
+    res.json(req.session.user);
+  }));
+
+  api.post('/auth/logout', (req, res) => {
+    req.session = null;
+    res.json({ ok: true });
+  });
+
+  api.get('/auth/me', (req, res) => res.json(user(req)));
+
+  // ---------- staff: dapur & runner ----------
+  api.get('/staff/orders', requireRole('kitchen', 'runner'), wrap((req, res) => res.json(O.staffOrders(db, now()))));
+
+  api.post('/staff/orders/:id/advance', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    const row = O.advanceOrder(db, req.params.id, user(req), now());
+    notify(row.id);
+    res.json({ ok: true, status: row.status });
+  }));
+
+  api.post('/staff/orders/:id/deliver', requireRole('runner'), wrap((req, res) => {
+    const row = O.deliverOrder(db, req.params.id, user(req), (req.body || {}).method, now());
+    notify(row.id);
+    res.json({ ok: true });
+  }));
+
+  api.post('/staff/orders/:id/cancel', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    const b = req.body || {};
+    const row = O.cancelOrder(db, req.params.id, user(req), b.reason, !!b.blockSeat);
+    notify(row.id);
+    res.json({ ok: true });
+  }));
+
+  const duitnowFile = path.join(dataDir, 'duitnow');
+  api.get('/staff/duitnow', requireRole('runner'), (req, res) => {
+    if (!fs.existsSync(duitnowFile)) return res.status(404).json({ error: 'QR DuitNow belum dimuat naik.' });
+    const meta = JSON.parse(fs.readFileSync(`${duitnowFile}.json`, 'utf8'));
+    res.setHeader('Content-Type', meta.type);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    fs.createReadStream(duitnowFile).pipe(res);
+  });
+
+  // ---------- admin ----------
+  const admin = express.Router();
+  admin.use(requireRole('admin'));
+
+  admin.get('/overview', wrap((req, res) => {
+    const halls = db.prepare('SELECT * FROM halls ORDER BY code').all().map((h) => {
+      const rows = O.hallRows(db, h.code);
+      return { ...h, rows: rows.length, seats: rows.reduce((a, r) => a + L.rowSeatCount(r), 0) };
+    });
+    const today = L.localDateString(now());
+    res.json({
+      halls,
+      showings: db.prepare('SELECT * FROM showings WHERE date >= ? ORDER BY date, start LIMIT 300').all(today),
+      menu: db.prepare('SELECT * FROM menu ORDER BY sort, name').all(),
+      staff: db.prepare('SELECT * FROM staff ORDER BY role, name').all(),
+      settings: getSettings(db),
+      duitnow: fs.existsSync(duitnowFile),
+      orderable: O.orderableShowings(db, now()).map((s) => s.id),
+    });
+  }));
+
+  admin.get('/report', wrap((req, res) => {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : L.localDateString(now());
+    res.json(O.dailyReport(db, d));
+  }));
+
+  admin.post('/import', express.raw({ type: '*/*', limit: '10mb' }), wrap(async (req, res) => {
+    if (!req.body || !req.body.length) return res.status(400).json({ error: 'Tiada fail.' });
+    const result = await importWorkbook(db, req.body);
+    notify();
+    res.status(result.ok ? 200 : 400).json(result);
+  }));
+
+  admin.get('/template', (req, res) => res.download(TEMPLATE, 'Template_Setup_Wayang.xlsx'));
+
+  admin.post('/menu/:code/available', express.json(), wrap((req, res) => {
+    const r = db.prepare('UPDATE menu SET available = ? WHERE code = ?').run(req.body && req.body.available ? 1 : 0, req.params.code);
+    if (!r.changes) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    res.json({ ok: true });
+  }));
+
+  admin.post('/halls/:code/status', express.json(), wrap((req, res) => {
+    const status = req.body && req.body.status === 'Tutup' ? 'Tutup' : 'Aktif';
+    const r = db.prepare('UPDATE halls SET status = ? WHERE code = ?').run(status, req.params.code);
+    if (!r.changes) return res.status(404).json({ error: 'Dewan tidak dijumpai.' });
+    res.json({ ok: true });
+  }));
+
+  admin.post('/staff/:id/active', express.json(), wrap((req, res) => {
+    db.prepare('UPDATE staff SET active = ? WHERE id = ?').run(req.body && req.body.active ? 1 : 0, Number(req.params.id));
+    res.json({ ok: true });
+  }));
+
+  admin.put('/settings', express.json(), wrap((req, res) => {
+    saveSettings(db, req.body);
+    res.json(getSettings(db));
+  }));
+
+  admin.post('/duitnow', express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '3mb' }), wrap((req, res) => {
+    const type = req.headers['content-type'];
+    if (!req.body || !req.body.length) return res.status(400).json({ error: 'Pilih gambar PNG atau JPG.' });
+    fs.writeFileSync(duitnowFile, req.body);
+    fs.writeFileSync(`${duitnowFile}.json`, JSON.stringify({ type }));
+    res.json({ ok: true });
+  }));
+
+  admin.get('/qr.svg', wrap(async (req, res) => {
+    const url = config.publicUrl || `${req.protocol}://${req.get('host')}/`;
+    const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1C0B10', light: '#FFFFFF' } });
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('X-Order-Url', url);
+    res.send(svg);
+  }));
+
+  api.use('/admin', admin);
+  app.use('/api', api);
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
+
+  // Halaman staff: hantar ke log masuk jika belum.
+  const page = (file, roles) => (req, res) => {
+    const u = user(req);
+    if (roles && (!u || (u.role !== 'admin' && !roles.includes(u.role)))) {
+      return res.redirect(`/login.html?next=${encodeURIComponent(req.path)}`);
+    }
+    res.sendFile(path.join(PUBLIC_DIR, file));
+  };
+  app.get('/dapur', page('dapur.html', ['kitchen']));
+  app.get('/runner', page('runner.html', ['runner']));
+  app.get('/admin', page('admin.html', ['admin']));
+  app.get('/poster', page('poster.html', ['admin']));
+  app.get('/pesanan', page('order.html'));
+  app.use(express.static(PUBLIC_DIR, { extensions: ['html'], maxAge: '5m' }));
+
+  // ---------- masa nyata ----------
+  io.engine.use(session);
+  io.on('connection', (socket) => {
+    const u = socket.request.session && socket.request.session.user;
+    if (u) socket.join('staff');
+    socket.on('watch', (msg) => {
+      const row = msg && O.getOrderRow(db, msg.id);
+      if (row && safeEqual(row.token, msg.t || '')) {
+        socket.join(`order:${row.id}:${row.token}`);
+        socket.emit('order', O.publicView(db, row, now()));
+      }
+    });
+  });
+
+  // Kemas kini anggaran masa penonton setiap minit.
+  const ticker = setInterval(() => {
+    const active = db.prepare(`SELECT id FROM orders WHERE status IN ('new','preparing','ready','on_the_way')`).all();
+    for (const { id } of active) pushToCustomer(id);
+    if (active.length) io.to('staff').emit('orders:tick');
+  }, 60000);
+  ticker.unref();
+  server.on('close', () => clearInterval(ticker));
+
+  return { app, server, io };
+}
+
+module.exports = { createApp };

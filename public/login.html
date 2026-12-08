@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0c">
+<title>Log Masuk Staff</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main class="wrap" style="max-width:420px;padding-top:48px">
+  <div class="brand"><div class="brand-mark" id="logo"></div><b>Scan &amp; Pesan: Staff</b></div>
+  <h1 style="font-size:26px;margin-bottom:6px">Log masuk</h1>
+  <p class="muted" style="margin:0 0 18px">Pilih nama anda dan masukkan PIN.</p>
+  <form id="f" class="stack">
+    <label class="field"><span class="small muted">Nama</span>
+      <select class="input" id="who" required><option value="">Memuatkan…</option></select></label>
+    <label class="field"><span class="small muted">PIN</span>
+      <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+    <p class="error" id="err" hidden></p>
+    <button class="btn primary block" type="submit">Log masuk</button>
+  </form>
+</main>
+<script src="/js/common.js"></script>
+<script>
+(function () {
+  const { api, esc } = window.SP;
+  const $ = (id) => document.getElementById(id);
+  $('logo').innerHTML = SP.LOGO;
+  const ROLE = { kitchen: 'Dapur', runner: 'Runner', admin: 'Admin' };
+  const HOME = { kitchen: '/dapur', runner: '/runner', admin: '/admin' };
+
+  api('/api/auth/staff', { redirectOnAuth: false }).then((list) => {
+    $('who').innerHTML = '<option value="">Pilih nama</option>' +
+      list.map((s) => `<option value="${s.id}">${esc(s.name)} (${ROLE[s.role]})</option>`).join('') +
+      '<option value="admin">Admin sistem</option>';
+  }).catch((e) => { $('err').textContent = e.message; $('err').hidden = false; });
+
+  $('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('err').hidden = true;
+    try {
+      const u = await api('/api/auth/login', { method: 'POST', body: { staffId: $('who').value, pin: $('pin').value }, redirectOnAuth: false });
+      const next = new URLSearchParams(location.search).get('next');
+      const safe = next && /^\/(dapur|runner|admin|poster)$/.test(next) ? next : HOME[u.role];
+      location.href = safe;
+    } catch (err) {
+      $('err').textContent = err.message;
+      $('err').hidden = false;
+      $('pin').value = '';
+      $('pin').focus();
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+# Scan & Pesan Wayang (Fasa 1)
+
+Sistem pesan makanan dari kerusi wayang. Penonton imbas **satu QR**, pilih dewan, masukkan nombor kerusi dan pesan dari menu. Mereka boleh jejak pesanan secara langsung macam Grab. Dapur sediakan pesanan, kemudian runner hantar ke kerusi. Bayaran **DuitNow QR atau tunai** semasa makanan sampai.
+
+## Cara jalankan
+
+Perlu Node.js 20 atau lebih baharu.
+
+```bash
+npm install
+npm run demo     # data contoh + tayangan "sekarang", terus boleh cuba
+npm start        # mod biasa (guna data dalam folder data/)
+npm test         # ujian automatik
+```
+
+Buka `http://localhost:3000`.
+
+| Halaman | Untuk | Log masuk |
+|---|---|---|
+| `/` | Penonton pesan (link dalam QR) | Tidak perlu |
+| `/pesanan?id=..&t=..` | Jejak pesanan | Token dalam link |
+| `/dapur` | Staff dapur (tablet) | Nama staff + PIN staff |
+| `/runner` | Runner (telefon) | Nama staff + PIN staff |
+| `/admin` | Pengurus: laporan, import, menu, tetapan | "Admin sistem" + PIN admin |
+| `/poster` | Poster QR A4 untuk dicetak | Admin |
+
+## Tetapan (environment variables)
+
+| Nama | Default | Keterangan |
+|---|---|---|
+| `PORT` | `3000` | Port server |
+| `ADMIN_PIN` | `0000` | **Tukar sebelum guna sebenar** |
+| `STAFF_PIN` | `1234` | PIN untuk semua staff dapur dan runner. **Tukar** |
+| `PUBLIC_URL` | URL pelayar | Alamat awam yang dimasukkan ke dalam QR, contoh `https://pesan.wayangku.my` |
+| `DATA_DIR` | `./data` | Pangkalan data SQLite, imej DuitNow dan kunci sesi |
+| `SESSION_SECRET` | auto | Dijana sendiri dan disimpan dalam `data/session-secret` |
+
+## Setup pertama kali
+
+1. Isi `Template_Setup_Wayang.xlsx`: Dewan, Susun_Atur_Kerusi, Jadual_Tayangan, Menu, Staff dan Tetapan. Baris kuning ialah contoh.
+2. Log masuk ke `/admin`, kemudian buka tab **Import Excel** dan seret fail tersebut. Ralat akan dipaparkan ikut tab dan baris.
+3. Buka tab **QR & DuitNow** dan muat naik gambar QR DuitNow kedai. Runner akan tunjukkan gambar ini kepada penonton.
+4. Buka `/poster`, cetak, dan tampal di kerusi, lobi atau skrin iklan.
+5. Jadual tayangan boleh diimport semula setiap minggu. Tayangan yang sama dikemas kini, tidak berganda.
+
+## Peraturan yang sudah ada
+
+- Kerusi disemak ikut susun atur dewan. Kerusi yang tiada (contoh F9) akan ditolak.
+- Pesanan dibuka 30 minit sebelum tayangan dan ditutup 30 minit sebelum tamat. Kedua-dua tempoh boleh diubah.
+- Setiap kerusi hanya boleh ada satu pesanan aktif. Ada juga had pesanan serentak di dapur.
+- Tunai hanya dibenarkan sehingga RM80. Pesanan melebihi had mesti guna QR.
+- Jika runner tekan "Tiada orang di kerusi", pesanan dibatalkan dan kerusi itu disekat untuk tayangan tersebut.
+- Laporan harian merangkumi jualan, pecahan QR dan tunai, tunai ikut runner, item terlaris dan purata masa hantar.
+
+## Had Fasa 1
+
+- Lokasi runner di peta ditunjukkan ikut status, bukan GPS.
+- DuitNow QR ialah gambar statik. Runner sahkan bayaran secara manual dengan melihat notifikasi bank.
+- Semua staff guna satu PIN bersama.
+
+## Struktur
+
+```
+server/   index.js (mula), app.js (API + socket), orders.js, logic.js, db.js, importExcel.js
+public/   halaman penonton, dapur, runner, admin, poster
+scripts/  demo.js
+test/     ujian logik dan API
+```

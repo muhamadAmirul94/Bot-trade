@@ -1,0 +1,132 @@
+const fs = require('fs');
+const path = require('path');
+const Database = require('better-sqlite3');
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS halls (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  door TEXT NOT NULL DEFAULT 'Kiri',
+  type TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Aktif',
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS seat_rows (
+  hall_code TEXT NOT NULL REFERENCES halls(code) ON DELETE CASCADE,
+  row TEXT NOT NULL,
+  seat_from INTEGER NOT NULL,
+  seat_to INTEGER NOT NULL,
+  missing TEXT NOT NULL DEFAULT '',
+  seat_type TEXT NOT NULL DEFAULT 'Biasa',
+  sort INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hall_code, row)
+);
+CREATE TABLE IF NOT EXISTS showings (
+  id INTEGER PRIMARY KEY,
+  date TEXT NOT NULL,
+  hall_code TEXT NOT NULL REFERENCES halls(code) ON DELETE CASCADE,
+  film TEXT NOT NULL,
+  start TEXT NOT NULL,
+  end TEXT NOT NULL,
+  UNIQUE (date, hall_code, start)
+);
+CREATE TABLE IF NOT EXISTS menu (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price_cents INTEGER NOT NULL,
+  size TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  allergens TEXT NOT NULL DEFAULT '',
+  available INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS staff (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  role TEXT NOT NULL CHECK (role IN ('kitchen','runner','admin')),
+  phone TEXT NOT NULL DEFAULT '',
+  shift TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY,
+  token TEXT NOT NULL,
+  showing_id INTEGER NOT NULL REFERENCES showings(id),
+  hall_code TEXT NOT NULL,
+  seat TEXT NOT NULL,
+  items TEXT NOT NULL,
+  total_cents INTEGER NOT NULL,
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('qr','cash')),
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL,
+  runner_id INTEGER REFERENCES staff(id),
+  created_at INTEGER NOT NULL,
+  preparing_at INTEGER,
+  ready_at INTEGER,
+  picked_at INTEGER,
+  delivered_at INTEGER,
+  paid INTEGER NOT NULL DEFAULT 0,
+  paid_method TEXT,
+  collected_by INTEGER REFERENCES staff(id),
+  cancel_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+CREATE TABLE IF NOT EXISTS blocked_seats (
+  showing_id INTEGER NOT NULL REFERENCES showings(id),
+  seat TEXT NOT NULL,
+  PRIMARY KEY (showing_id, seat)
+);
+`;
+
+// Nilai lalai tetapan (sama seperti tab Tetapan dalam template Excel).
+const DEFAULT_SETTINGS = {
+  cutoff_minutes: 30, // tutup order N minit sebelum tayangan tamat
+  preshow_minutes: 30, // dewan muncul dalam senarai N minit sebelum tayangan mula
+  cash_limit_rm: 80, // had nilai pesanan tunai
+  max_active_orders: 15, // had pesanan serentak di dapur
+  one_order_per_seat: 1, // satu pesanan aktif setiap kerusi
+  target_minutes: 10, // sasaran masa hantar
+};
+
+function openDb(file) {
+  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new Database(file);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  db.exec(SCHEMA);
+  const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
+  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, String(v));
+  return db;
+}
+
+function getSettings(db) {
+  const out = { ...DEFAULT_SETTINGS };
+  for (const { key, value } of db.prepare('SELECT key, value FROM settings').all()) {
+    if (key in DEFAULT_SETTINGS) {
+      const n = Number(value);
+      if (Number.isFinite(n)) out[key] = n;
+    }
+  }
+  return out;
+}
+
+function saveSettings(db, values) {
+  const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  const saved = {};
+  for (const [k, v] of Object.entries(values || {})) {
+    if (!(k in DEFAULT_SETTINGS)) continue;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 100000) continue;
+    up.run(k, String(n));
+    saved[k] = n;
+  }
+  return saved;
+}
+
+module.exports = { openDb, getSettings, saveSettings, DEFAULT_SETTINGS };
