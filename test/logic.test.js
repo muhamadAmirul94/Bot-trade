@@ -57,3 +57,12 @@ test('computeOrder kira jumlah dan tolak item habis', () => {
   assert.throws(() => L.computeOrder([{ code: 'C01', qty: 0 }], menu), /Kuantiti/);
   assert.throws(() => L.computeOrder([], menu), /kosong/);
 });
+
+test('entrySide pilih pintu paling dekat untuk dewan berpintu dua', () => {
+  assert.equal(L.entrySide('Kiri & Kanan', 'K3', 22), 'Kiri');
+  assert.equal(L.entrySide('Kiri & Kanan', 'K11', 22), 'Kiri');
+  assert.equal(L.entrySide('Kiri & Kanan', 'K12', 22), 'Kanan');
+  assert.equal(L.entrySide('Kiri & Kanan', 'N22', 22), 'Kanan');
+  assert.equal(L.entrySide('Kanan', 'A1', 22), 'Kanan');
+  assert.equal(L.entrySide('Kiri', 'A22', 22), 'Kiri');
+});

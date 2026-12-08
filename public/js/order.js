@@ -32,7 +32,7 @@
 
   // ---------- pelan dewan ----------
   function drawMap(o) {
-    const key = JSON.stringify([o.rows, o.seat, o.door]);
+    const key = JSON.stringify([o.rows, o.seat, o.entry]);
     if (key === layoutKey) return;
     layoutKey = key;
     const rows = o.rows.length ? o.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
@@ -44,7 +44,7 @@
     const rh = Math.min(22, Math.max(12, 220 / rows.length));
     const sh = rh * 0.6;
     const H = top + rows.length * rh + 46;
-    const left = o.door !== 'Kanan';
+    const left = (o.entry || o.door) !== 'Kanan';
     const aisleX = left ? side / 2 : W - side / 2;
     let seats = '';
     let target = null;
@@ -64,7 +64,7 @@
     const ky = H - 18;
     const d = `M${kx} ${ky} V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
     const kBox = left ? `<rect x="4" y="${H - 30}" width="70" height="24" rx="6" fill="#f4f1f2"/>` : `<rect x="${W - 74}" y="${H - 30}" width="70" height="24" rx="6" fill="#f4f1f2"/>`;
-    const kLabelX = left ? 46 : W - 32;
+    const kLabelX = left ? 46 : W - 46;
     $('map').setAttribute('viewBox', `0 0 ${W} ${H}`);
     $('map').innerHTML = `
       <defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>

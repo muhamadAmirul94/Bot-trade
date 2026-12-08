@@ -101,7 +101,8 @@ function createOrder(db, input, now = new Date()) {
 function getOrderRow(db, id) {
   return db
     .prepare(
-      `SELECT o.*, s.film, s.start, s.end, s.date, h.name AS hall_name, h.door, r.name AS runner_name
+      `SELECT o.*, s.film, s.start, s.end, s.date, h.name AS hall_name, h.door,
+       (SELECT MAX(seat_to) FROM seat_rows sr WHERE sr.hall_code = o.hall_code) AS max_seat, r.name AS runner_name
        FROM orders o JOIN showings s ON s.id = o.showing_id JOIN halls h ON h.code = o.hall_code
        LEFT JOIN staff r ON r.id = o.runner_id WHERE o.id = ?`
     )
@@ -117,6 +118,7 @@ function publicView(db, order, now = new Date()) {
     hall_name: order.hall_name,
     hall_code: order.hall_code,
     door: order.door,
+    entry: L.entrySide(order.door, order.seat, order.max_seat),
     film: order.film,
     seat: order.seat,
     items: JSON.parse(order.items),
@@ -147,6 +149,7 @@ function staffView(order, now = new Date(), settings) {
     hall_code: order.hall_code,
     hall_name: order.hall_name,
     door: order.door,
+    entry: L.entrySide(order.door, order.seat, order.max_seat),
     film: order.film,
     seat: order.seat,
     items: JSON.parse(order.items),
@@ -173,7 +176,8 @@ function staffOrders(db, now = new Date()) {
   const since = now.getTime() - 30 * 60000;
   const rows = db
     .prepare(
-      `SELECT o.*, s.film, h.name AS hall_name, h.door, r.name AS runner_name
+      `SELECT o.*, s.film, h.name AS hall_name, h.door,
+       (SELECT MAX(seat_to) FROM seat_rows sr WHERE sr.hall_code = o.hall_code) AS max_seat, r.name AS runner_name
        FROM orders o JOIN showings s ON s.id = o.showing_id JOIN halls h ON h.code = o.hall_code
        LEFT JOIN staff r ON r.id = o.runner_id
        WHERE o.status IN ('new','preparing','ready','on_the_way')

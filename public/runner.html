@@ -48,7 +48,10 @@
   let me = null;
 
   const items = (o) => o.items.map((i) => `${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}`).join(', ');
-  const door = (o) => `Masuk pintu ${esc((o.door || 'Kiri').toLowerCase())}`;
+  const door = (o) => {
+    const two = /kiri/i.test(o.door || '') && /kanan/i.test(o.door || '');
+    return `Masuk pintu ${esc(String(o.entry || o.door || 'Kiri').toLowerCase())}${two ? ' (paling dekat)' : ''}`;
+  };
 
   function mineCard(o) {
     const qr = o.payment_method === 'qr';

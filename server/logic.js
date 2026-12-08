@@ -162,7 +162,26 @@ function formatRM(cents) {
   return `RM${(cents / 100).toFixed(2)}`;
 }
 
+/**
+ * Pintu yang runner patut guna. Untuk dewan berpintu dua ("Kiri & Kanan"), pilih yang paling dekat:
+ * kerusi bernombor kecil di belah kiri (menghadap skrin), sama seperti peta tracking.
+ */
+function entrySide(door, seatLabel, maxSeat) {
+  const d = String(door || '').toLowerCase();
+  const kiri = d.includes('kiri');
+  const kanan = d.includes('kanan');
+  if (kiri && kanan) {
+    const seat = parseSeat(seatLabel);
+    if (!seat || !maxSeat) return 'Kiri';
+    return seat.num <= (maxSeat + 1) / 2 ? 'Kiri' : 'Kanan';
+  }
+  if (kanan) return 'Kanan';
+  if (kiri) return 'Kiri';
+  return door || 'Kiri';
+}
+
 module.exports = {
+  entrySide,
   STATUS,
   STATUS_LABEL,
   NEXT_STATUS,

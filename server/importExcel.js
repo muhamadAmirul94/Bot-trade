@@ -62,6 +62,15 @@ function date(v) {
   return null;
 }
 
+/** "kiri dan kanan", "Kiri/Kanan", "kanan" -> nilai seragam. */
+function normDoor(v) {
+  const d = v.toLowerCase();
+  if (d.includes('kiri') && d.includes('kanan')) return 'Kiri & Kanan';
+  if (d.includes('kanan')) return 'Kanan';
+  if (d.includes('kiri') || !d) return 'Kiri';
+  return v.charAt(0).toUpperCase() + v.slice(1);
+}
+
 /** Baca satu tab sebagai senarai objek {headerText: cellValue, _row}. */
 function readSheet(wb, name) {
   const ws = wb.getWorksheet(name);
@@ -136,7 +145,7 @@ async function importWorkbook(db, buffer) {
         const name = str(col(r, 'nama dewan'));
         if (!code || !name) { err('Dewan', r._row, 'Kod Dewan dan Nama Dewan wajib diisi.'); continue; }
         const status = str(col(r, 'status')) === 'Tutup' ? 'Tutup' : 'Aktif';
-        up.run(code, name, str(col(r, 'pintu')) || 'Kiri', str(col(r, 'jenis')), status, str(col(r, 'nota')));
+        up.run(code, name, normDoor(str(col(r, 'pintu'))), str(col(r, 'jenis')), status, str(col(r, 'nota')));
         counts.halls++;
       }
     }
