@@ -11,37 +11,59 @@
 <main class="wrap" style="max-width:420px;padding-top:48px">
   <div class="brand"><div class="brand-mark" id="logo"></div><b>Scan &amp; Pesan: Staff</b></div>
   <h1 style="font-size:26px;margin-bottom:6px">Log masuk</h1>
-  <p class="muted" style="margin:0 0 18px">Pilih nama anda dan masukkan PIN.</p>
+  <p class="muted" style="margin:0 0 18px">Pilih tugas anda hari ini.</p>
   <form id="f" class="stack">
-    <label class="field"><span class="small muted">Nama</span>
-      <select class="input" id="who" required><option value="">Memuatkan…</option></select></label>
-    <label class="field"><span class="small muted">PIN</span>
+    <div class="stack" id="roles" role="radiogroup" aria-label="Tugas">
+      <button type="button" class="opt" data-role="kitchen" aria-pressed="false"><b>Dapur</b><span class="radio"></span><small>Sediakan pesanan</small></button>
+      <button type="button" class="opt" data-role="runner" aria-pressed="false"><b>Runner</b><span class="radio"></span><small>Hantar ke kerusi dan terima bayaran</small></button>
+      <button type="button" class="opt" data-role="admin" aria-pressed="false"><b>Admin</b><span class="radio"></span><small>Pengurus: laporan dan tetapan</small></button>
+    </div>
+    <label class="field" id="nameBox" hidden><span class="small muted">Nama anda</span>
+      <input class="input" id="name" maxlength="30" autocomplete="name" placeholder="cth. Aiman">
+      <span class="small muted" style="margin-top:4px">Nama ini dipaparkan kepada penonton dan dalam laporan tunai. Guna nama yang sama setiap kali.</span></label>
+    <label class="field" id="pinBox" hidden><span class="small muted" id="pinLabel">PIN</span>
       <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <p class="error" id="err" hidden></p>
-    <button class="btn primary block" type="submit">Log masuk</button>
+    <button class="btn primary block" type="submit" id="go" disabled>Log masuk</button>
   </form>
 </main>
 <script src="/js/common.js"></script>
 <script>
 (function () {
-  const { api, esc } = window.SP;
+  const { api, store } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
-  const ROLE = { kitchen: 'Dapur', runner: 'Runner', admin: 'Admin' };
   const HOME = { kitchen: '/dapur', runner: '/runner', admin: '/admin' };
+  const next = new URLSearchParams(location.search).get('next');
+  const saved = store.get('sp_staff') || {};
+  let role = null;
 
-  api('/api/auth/staff', { redirectOnAuth: false }).then((list) => {
-    $('who').innerHTML = '<option value="">Pilih nama</option>' +
-      list.map((s) => `<option value="${s.id}">${esc(s.name)} (${ROLE[s.role]})</option>`).join('') +
-      '<option value="admin">Admin sistem</option>';
-  }).catch((e) => { $('err').textContent = e.message; $('err').hidden = false; });
+  function setRole(r) {
+    role = r;
+    document.querySelectorAll('[data-role]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.role === r);
+      b.setAttribute('aria-pressed', b.dataset.role === r);
+    });
+    $('nameBox').hidden = r === 'admin';
+    $('pinBox').hidden = false;
+    $('pinLabel').textContent = r === 'admin' ? 'PIN admin' : 'PIN staff';
+    $('go').disabled = false;
+    (r !== 'admin' && !$('name').value ? $('name') : $('pin')).focus();
+  }
+  $('roles').addEventListener('click', (e) => { const b = e.target.closest('[data-role]'); if (b) setRole(b.dataset.role); });
+
+  $('name').value = saved.name || '';
+  const fromNext = { '/dapur': 'kitchen', '/runner': 'runner', '/admin': 'admin', '/poster': 'admin' }[next];
+  if (fromNext || saved.role) setRole(fromNext || saved.role);
 
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!role) return;
     $('err').hidden = true;
+    const body = role === 'admin' ? { staffId: 'admin', pin: $('pin').value } : { role, name: $('name').value, pin: $('pin').value };
     try {
-      const u = await api('/api/auth/login', { method: 'POST', body: { staffId: $('who').value, pin: $('pin').value }, redirectOnAuth: false });
-      const next = new URLSearchParams(location.search).get('next');
+      const u = await api('/api/auth/login', { method: 'POST', body, redirectOnAuth: false });
+      store.set('sp_staff', { role, name: role === 'admin' ? saved.name : u.name });
       const safe = next && /^\/(dapur|runner|admin|poster)$/.test(next) ? next : HOME[u.role];
       location.href = safe;
     } catch (err) {

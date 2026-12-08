@@ -192,3 +192,26 @@ test('backup harian dan muat turun backup', async (t) => {
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-disposition'), /scan-pesan-.*\.db/);
 });
+
+test('staff log masuk dengan nama sendiri tanpa didaftar', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const a = env.client();
+  assert.equal((await a('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: 'salah' })).status, 401);
+  assert.equal((await a('POST', '/api/auth/login', { role: 'runner', name: ' ', pin: '1111' })).status, 400);
+  let r = await a('POST', '/api/auth/login', { role: 'runner', name: '  Amir  ', pin: '1111' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.name, 'Amir');
+  assert.equal(r.body.role, 'runner');
+  assert.equal((await a('GET', '/api/staff/orders')).status, 200);
+
+  // Nama sama (huruf besar/kecil berbeza) guna akaun yang sama, peranan bertukar.
+  const b = env.client();
+  r = await b('POST', '/api/auth/login', { role: 'kitchen', name: 'amir', pin: '1111' });
+  assert.equal(r.body.name, 'Amir');
+  assert.equal(env.db.prepare('SELECT COUNT(*) n FROM staff').get().n, 1);
+
+  // Admin boleh sekat nama.
+  env.db.prepare('UPDATE staff SET active = 0').run();
+  assert.equal((await env.client()('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: '1111' })).status, 403);
+});

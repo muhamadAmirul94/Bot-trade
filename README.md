@@ -19,8 +19,8 @@ Buka `http://localhost:3000`.
 |---|---|---|
 | `/` | Penonton pesan (link dalam QR) | Tidak perlu |
 | `/pesanan?id=..&t=..` | Jejak pesanan | Token dalam link |
-| `/dapur` | Staff dapur (tablet) | Nama staff + PIN staff |
-| `/runner` | Runner (telefon) | Nama staff + PIN staff |
+| `/dapur` | Staff dapur (tablet) | Pilih Dapur, taip nama sendiri + PIN staff |
+| `/runner` | Runner (telefon) | Pilih Runner, taip nama sendiri + PIN staff |
 | `/admin` | Pengurus: laporan, import, menu, tetapan | "Admin sistem" + PIN admin |
 | `/poster` | Poster QR A4 untuk dicetak | Admin |
 

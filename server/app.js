@@ -106,7 +106,23 @@ function createApp(config) {
   }));
 
   api.post('/auth/login', wrap((req, res) => {
-    const { staffId, pin } = req.body || {};
+    const { staffId, pin, role } = req.body || {};
+    // Staff dapur/runner: taip nama sendiri + PIN staff. Akaun dicipta bila log masuk kali pertama.
+    if (role === 'kitchen' || role === 'runner') {
+      const name = String(req.body.name || '').replace(/\s+/g, ' ').trim();
+      if (name.length < 2 || name.length > 30) return res.status(400).json({ error: 'Masukkan nama anda (2 hingga 30 huruf).' });
+      if (!safeEqual(pin || '', config.staffPin)) return res.status(401).json({ error: 'PIN salah.' });
+      let s = db.prepare('SELECT id, name, role, active FROM staff WHERE name = ? COLLATE NOCASE').get(name);
+      if (s && !s.active) return res.status(403).json({ error: 'Nama ini telah dinyahaktifkan oleh admin.' });
+      if (!s) {
+        const id = db.prepare("INSERT INTO staff (name, role, phone, shift, active) VALUES (?, ?, '', '', 1)").run(name, role).lastInsertRowid;
+        s = { id, name };
+      } else if (s.role !== role && s.role !== 'admin') {
+        db.prepare('UPDATE staff SET role = ? WHERE id = ?').run(role, s.id);
+      }
+      req.session.user = { staffId: Number(s.id), name: s.name, role };
+      return res.json(req.session.user);
+    }
     if (staffId === 'admin') {
       if (!safeEqual(pin || '', config.adminPin)) return res.status(401).json({ error: 'PIN salah.' });
       req.session.user = { staffId: null, name: 'Admin', role: 'admin' };
