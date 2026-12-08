@@ -55,7 +55,9 @@
   <section class="adm" data-pane="menu" hidden>
     <h2>Menu</h2>
     <p class="muted" style="margin:0">Tutup suis untuk sorok item yang habis. Untuk ubah harga atau tambah item, kemas kini tab Menu dalam Excel dan import semula.</p>
-    <div class="table-wrap"><table><thead><tr><th>Kod</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th></tr></thead><tbody id="menuTbl"></tbody></table></div>
+    <p class="muted" style="margin:0">Gambar: item tanpa gambar guna ilustrasi automatik. Tekan <b>Upload gambar</b> untuk guna gambar sebenar (ambil gambar makanan dengan telefon, latar kosong, cahaya terang). Gambar dikecilkan sendiri sebelum dihantar.</p>
+    <input type="file" id="photoFile" accept="image/*" hidden>
+    <div class="table-wrap"><table><thead><tr><th>Gambar</th><th>Kod</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th></tr></thead><tbody id="menuTbl"></tbody></table></div>
   </section>
 
   <!-- Dewan -->
@@ -119,6 +121,7 @@
 </main>
 
 <script src="/js/common.js"></script>
+<script src="/js/art.js"></script>
 <script src="/js/admin.js"></script>
 </body>
 </html>

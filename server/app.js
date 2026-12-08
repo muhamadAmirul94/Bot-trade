@@ -89,9 +89,27 @@ function createApp(config) {
 
   api.get('/public/showings', wrap((req, res) => res.json(O.orderableShowings(db, now()))));
 
+  // Gambar sebenar item menu (pilihan). Tanpa gambar, halaman guna ilustrasi.
+  const photoDir = path.join(dataDir, 'menu-photo');
+  const photoFile = (code) => path.join(photoDir, String(code).replace(/[^A-Za-z0-9_-]/g, '_'));
+  const photoVersion = (code) => {
+    try { return Math.round(fs.statSync(photoFile(code)).mtimeMs); } catch { return 0; }
+  };
+  api.get('/public/menu-photo/:code', (req, res) => {
+    const f = photoFile(req.params.code);
+    if (!fs.existsSync(f)) return res.status(404).json({ error: 'Tiada gambar.' });
+    const meta = JSON.parse(fs.readFileSync(`${f}.json`, 'utf8'));
+    res.setHeader('Content-Type', meta.type);
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    fs.createReadStream(f).pipe(res);
+  });
+
   api.get('/public/menu', wrap((req, res) => {
     const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options FROM menu WHERE available = 1 ORDER BY sort, name').all()
-      .map((m) => ({ ...m, options: L.parseOptions(m.options).filter(Boolean) }));
+      .map((m) => {
+        const v = photoVersion(m.code);
+        return { ...m, options: L.parseOptions(m.options).filter(Boolean), photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
+      });
     const s = getSettings(db);
     res.json({ items, cash_limit_cents: s.cash_limit_rm * 100 });
   }));
@@ -196,7 +214,10 @@ function createApp(config) {
     res.json({
       halls,
       showings: db.prepare("SELECT * FROM showings WHERE date >= ? AND film != '' ORDER BY date, start LIMIT 300").all(today),
-      menu: db.prepare('SELECT * FROM menu ORDER BY sort, name').all(),
+      menu: db.prepare('SELECT * FROM menu ORDER BY sort, name').all().map((m) => {
+        const v = photoVersion(m.code);
+        return { ...m, photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
+      }),
       staff: db.prepare('SELECT * FROM staff ORDER BY role, name').all(),
       settings: getSettings(db),
       duitnow: fs.existsSync(duitnowFile),
@@ -221,6 +242,23 @@ function createApp(config) {
   admin.post('/menu/:code/available', express.json(), wrap((req, res) => {
     const r = db.prepare('UPDATE menu SET available = ? WHERE code = ?').run(req.body && req.body.available ? 1 : 0, req.params.code);
     if (!r.changes) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    res.json({ ok: true });
+  }));
+
+  admin.post('/menu/:code/photo', express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '4mb' }), wrap((req, res) => {
+    if (!db.prepare('SELECT 1 FROM menu WHERE code = ?').get(req.params.code)) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    if (!req.body || !req.body.length) return res.status(400).json({ error: 'Pilih gambar PNG, JPG atau WebP.' });
+    fs.mkdirSync(photoDir, { recursive: true });
+    const f = photoFile(req.params.code);
+    fs.writeFileSync(f, req.body);
+    fs.writeFileSync(`${f}.json`, JSON.stringify({ type: req.headers['content-type'] }));
+    res.json({ ok: true });
+  }));
+
+  admin.delete('/menu/:code/photo', wrap((req, res) => {
+    const f = photoFile(req.params.code);
+    fs.rmSync(f, { force: true });
+    fs.rmSync(`${f}.json`, { force: true });
     res.json({ ok: true });
   }));
 

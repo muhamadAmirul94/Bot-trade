@@ -53,6 +53,7 @@ window.SP_EN = {
   'Tiada item dalam kategori ini.': 'No items in this category.',
   '{n} item': '{n} item(s)',
   'Pilih item': 'Choose items',
+  'Paling laris': 'Best seller',
   'Semak {amt}': 'Review {amt}',
 
   // Penonton: langkah 3

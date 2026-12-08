@@ -24,7 +24,7 @@ async function setup() {
       const headers = {};
       if (cookie) headers.cookie = cookie;
       let payload;
-      if (raw) { payload = body; headers['content-type'] = 'application/octet-stream'; }
+      if (raw) { payload = body; headers['content-type'] = raw === true ? 'application/octet-stream' : raw; }
       else if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json'; }
       const res = await fetch(base + url, { method, headers, body: payload, redirect: 'manual' });
       const set = res.headers.getSetCookie();
@@ -264,4 +264,30 @@ test('mesej ralat dalam bahasa Inggeris bila X-Lang: en', async (t) => {
   assert.equal((await post({ ...base, seat: 'F9' })).error, 'Kerusi F9 tiada dalam dewan ini.');
   assert.equal((await post({ ...base, seat: 'F12', items: [{ code: 'C01', qty: 1 }] }, 'en')).error, 'Please choose a flavour for Combo Couple.');
   assert.equal((await post({ ...base, seat: 'F12', payment: 'x' }, 'en')).error, 'Please choose a payment method.');
+});
+
+test('gambar menu: upload, papar dalam menu, buang', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  env.db.prepare("INSERT INTO menu (code, name, category, price_cents) VALUES ('P1', 'Popcorn', 'Snek', 900)").run();
+  const anon = env.client();
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+
+  assert.equal((await anon('GET', '/api/public/menu')).body.items[0].photo, null);
+  assert.equal((await anon('POST', '/api/admin/menu/P1/photo', jpg, 'image/jpeg')).status, 401);
+  assert.equal((await admin('POST', '/api/admin/menu/P1/photo', jpg, true)).status, 400); // bukan gambar
+  assert.equal((await admin('POST', '/api/admin/menu/TIADA/photo', jpg, 'image/jpeg')).status, 404);
+  assert.equal((await admin('POST', '/api/admin/menu/P1/photo', jpg, 'image/jpeg')).status, 200);
+
+  const photo = (await anon('GET', '/api/public/menu')).body.items[0].photo;
+  assert.match(photo, /^\/api\/public\/menu-photo\/P1\?v=\d+$/);
+  const img = await fetch(env.base + photo);
+  assert.equal(img.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await img.arrayBuffer()), jpg);
+
+  assert.equal((await admin('DELETE', '/api/admin/menu/P1/photo')).status, 200);
+  assert.equal((await anon('GET', '/api/public/menu')).body.items[0].photo, null);
+  assert.equal((await fetch(env.base + photo)).status, 404);
 });

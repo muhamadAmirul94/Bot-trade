@@ -1,5 +1,8 @@
 (function () {
-  const { esc, rm, api, store, thumb, t, groupLabel } = window.SP;
+  const { esc, rm, api, store, t, groupLabel } = window.SP;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pic = (m) => (m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m));
+  const BADGE = { hot: () => `<span class="badge hot">${t('Paling laris')}</span>`, new: () => `<span class="badge new">${t('Baru')}</span>` };
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
 
@@ -142,20 +145,42 @@
     const list = state.menu.filter((m) => m.category === state.category);
     $('items').innerHTML = list.length
       ? list
-          .map((m) => {
+          .map((m, i) => {
             const q = qtyOf(m.code);
-            const desc = [m.size && `${t('Saiz')} ${m.size}`, m.description].filter(Boolean).join(', ');
-            return `<div class="item">
-              <div class="thumb" style="background:${thumb(m.category)}"></div>
-              <div><b>${esc(m.name)}</b><small>${esc(desc)}</small><small style="color:var(--ink);font-weight:700">${rm(m.price_cents)}</small>
+            const desc = [m.size && `${t('Saiz')} ${m.size}`, SP.art.cleanDesc(m.description)].filter(Boolean).join(', ');
+            const badges = SP.art.badges(m).map((b) => BADGE[b]()).join('');
+            return `<div class="item${q ? ' in' : ''}" style="--i:${i}">
+              <div class="thumb" data-thumb="${esc(m.code)}">${pic(m)}</div>
+              <div>${badges ? `<div class="badges">${badges}</div>` : ''}<b>${esc(m.name)}</b><small>${esc(desc)}</small>
               ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
-              ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}</div>
-              <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span>${q}</span>` : ''}
+              ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}
+              <span class="price">${rm(m.price_cents)}</span></div>
+              <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span class="n">${q}</span>` : ''}
               <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div>`;
           })
           .join('')
       : `<div class="empty">${t('Tiada item dalam kategori ini.')}</div>`;
     updateMenuCta();
+  }
+
+  // Animasi: gambar item terbang masuk ke butang troli, kemudian butang melantun.
+  function flyToCart(fromEl) {
+    const cta = $('cta');
+    const bump = () => { cta.classList.remove('bump'); void cta.offsetWidth; cta.classList.add('bump'); };
+    if (still || !fromEl || !fromEl.animate) return bump();
+    const a = fromEl.getBoundingClientRect();
+    const b = cta.getBoundingClientRect();
+    const ghost = fromEl.cloneNode(true);
+    ghost.className = 'fly';
+    Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+    document.body.appendChild(ghost);
+    const dx = b.left + 36 - a.left - a.width / 2;
+    const dy = b.top + b.height / 2 - a.top - a.height / 2;
+    ghost.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${Math.min(dy * 0.2, -40)}px) scale(.8) rotate(-12deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(8deg)`, opacity: 0.6 },
+    ], { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => { ghost.remove(); bump(); };
   }
 
   const qtyOf = (code) => [...state.cart.values()].filter((l) => l.code === code).reduce((a, l) => a + l.qty, 0);
@@ -191,6 +216,7 @@
   function openSheet(m) {
     sheetItem = m;
     sheetPick = {};
+    $('optArt').innerHTML = pic(m);
     $('optTitle').textContent = m.name;
     $('optPrice').textContent = rm(m.price_cents);
     $('optGroups').innerHTML = m.options
@@ -211,9 +237,11 @@
     $('optAdd').disabled = !sheetItem.options.every((x) => sheetPick[x.name]);
   });
   $('optAdd').addEventListener('click', () => {
-    addToCart(sheetItem.code, { ...sheetPick });
+    const code = sheetItem.code;
+    addToCart(code, { ...sheetPick });
     closeSheet();
     renderItems();
+    flyToCart(document.querySelector(`[data-thumb="${CSS.escape(code)}"]`));
   });
   $('optCancel').addEventListener('click', closeSheet);
   $('optSheet').addEventListener('click', (e) => { if (e.target === $('optSheet')) closeSheet(); });
@@ -232,6 +260,7 @@
     const b = e.target.closest('[data-cat]');
     if (!b) return;
     state.category = b.dataset.cat;
+    $('items').classList.remove('calm');
     [...$('tabs').children].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     renderItems();
   });
@@ -244,7 +273,13 @@
       addToCart(inc.dataset.inc);
     }
     if (dec) removeFromCart(dec.dataset.dec);
-    if (inc || dec) renderItems();
+    if (inc || dec) {
+      const y = window.scrollY;
+      $('items').classList.add('calm'); // tiada animasi masuk bila hanya kuantiti berubah
+      renderItems();
+      window.scrollTo(0, y);
+      if (inc) flyToCart(document.querySelector(`[data-thumb="${CSS.escape(inc.dataset.inc)}"]`));
+    }
   });
   $('changeSeat').addEventListener('click', () => go('seat'));
 
@@ -253,7 +288,7 @@
     $('confirmSeat').textContent = t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
     const lines = cartLines();
     $('summary').innerHTML =
-      lines.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
+      lines.map((l) => `<div class="line"><span class="row" style="gap:10px;align-items:flex-start"><span class="thumb xs">${pic(l.m)}</span><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span></span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
       `<div class="line tot"><span>${t('Jumlah')}</span><span class="nowrap">${rm(cartTotal())}</span></div>`;
     const cashOk = cartTotal() <= state.cashLimit;
     const cashBtn = document.querySelector('[data-pay="cash"]');
@@ -313,6 +348,9 @@
     $('stepSeat').hidden = step !== 'seat';
     $('stepMenu').hidden = step !== 'menu';
     $('stepConfirm').hidden = step !== 'confirm';
+    $('items').classList.remove('calm');
+    const shown = { seat: 'stepSeat', menu: 'stepMenu', confirm: 'stepConfirm' }[step];
+    $(shown).classList.remove('enter'); void $(shown).offsetWidth; $(shown).classList.add('enter');
     window.scrollTo(0, 0);
     if (step === 'seat') { await loadShowings(); updateSeatCta(); }
     if (step === 'menu') {

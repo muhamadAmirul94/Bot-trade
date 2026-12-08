@@ -46,9 +46,12 @@
   // ---------- data utama ----------
   async function loadOverview() {
     try { data = await api('/api/admin/overview'); } catch (e) { toast(e.message); return; }
-    $('menuTbl').innerHTML = data.menu.map((m) => `<tr><td>${esc(m.code)}</td><td>${esc(m.name)}${m.size ? ` (${esc(m.size)})` : ''}</td><td>${esc(m.category)}</td>
+    $('menuTbl').innerHTML = data.menu.map((m) => `<tr><td><div class="row" style="gap:8px">
+        <div class="thumb sm">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : SP.art.food(m)}</div>
+        <div class="stack" style="gap:4px"><button class="btn small ghost" data-photo="${esc(m.code)}">Upload gambar</button>
+        ${m.photo ? `<button class="btn small danger" data-unphoto="${esc(m.code)}">Guna ilustrasi</button>` : ''}</div></div></td><td>${esc(m.code)}</td><td>${esc(m.name)}${m.size ? ` (${esc(m.size)})` : ''}</td><td>${esc(m.category)}</td>
       <td class="num">${rm(m.price_cents)}</td><td>${sw(!!m.available, `data-menu="${esc(m.code)}" aria-label="Tersedia: ${esc(m.name)}"`)}</td></tr>`).join('') ||
-      '<tr><td colspan="5" class="muted">Belum ada menu. Import template Excel.</td></tr>';
+      '<tr><td colspan="6" class="muted">Belum ada menu. Import template Excel.</td></tr>';
     $('hallTbl').innerHTML = data.halls.map((h) => `<tr><td>${esc(h.code)}</td><td>${esc(h.name)}</td><td>${esc(h.door)}</td><td class="num">${h.rows}</td>
       <td class="num">${h.seats}${h.rows ? '' : ' <span class="tag late">Tiada susun atur</span>'}</td><td>${sw(h.status === 'Aktif', `data-hall="${esc(h.code)}" aria-label="Aktif: ${esc(h.name)}"`)}</td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">Belum ada dewan. Import template Excel.</td></tr>';
@@ -66,6 +69,41 @@
     f.elements.close_time.value = hm(data.settings.close_minutes);
     $('dnStatus').innerHTML = data.duitnow ? '<span class="tag qr">Sudah dimuat naik</span>' : '<span class="tag late">Belum dimuat naik</span>';
   }
+
+  // ---------- gambar menu ----------
+  // Kecilkan gambar telefon (beberapa MB) ke 800px JPEG sebelum dihantar.
+  async function shrink(file) {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  }
+  let photoCode = null;
+  $('menuTbl').addEventListener('click', async (e) => {
+    const up = e.target.closest('[data-photo]');
+    const un = e.target.closest('[data-unphoto]');
+    if (up) { photoCode = up.dataset.photo; $('photoFile').value = ''; $('photoFile').click(); }
+    if (un) {
+      try {
+        await api(`/api/admin/menu/${encodeURIComponent(un.dataset.unphoto)}/photo`, { method: 'DELETE' });
+        toast('Gambar dibuang. Item guna ilustrasi.');
+        loadOverview();
+      } catch (err) { toast(err.message); }
+    }
+  });
+  $('photoFile').addEventListener('change', async () => {
+    const f = $('photoFile').files[0];
+    if (!f || !photoCode) return;
+    try {
+      const blob = await shrink(f);
+      await api(`/api/admin/menu/${encodeURIComponent(photoCode)}/photo`, { method: 'POST', body: await blob.arrayBuffer(), raw: true, type: 'image/jpeg' });
+      toast('Gambar dikemas kini.');
+      loadOverview();
+    } catch (err) { toast(err.message || 'Gambar tidak dapat dibaca. Cuba JPG atau PNG.'); }
+  });
 
   document.body.addEventListener('click', async (e) => {
     const s = e.target.closest('.switch');

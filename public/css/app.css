@@ -81,8 +81,17 @@ button { cursor: pointer; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
 .tabs button { flex: none; background: var(--panel); border: 0; border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
 .tabs button.on { background: var(--ink); color: #111; }
-.item { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 10px 2px; border-bottom: 1px solid #1d1a1f; }
-.thumb { width: 52px; height: 52px; border-radius: 14px; }
+.item { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; padding: 12px 2px; border-bottom: 1px solid #1d1a1f; }
+.thumb { width: 84px; height: 84px; border-radius: 20px; overflow: hidden; flex: none; background: var(--panel2); }
+.thumb svg, .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb.sm { width: 56px; height: 56px; border-radius: 14px; }
+.thumb.xs { width: 40px; height: 40px; border-radius: 11px; }
+.item.in .thumb { box-shadow: 0 0 0 2.5px var(--pop); }
+.item .price { display: block; margin-top: 4px; font-weight: 800; color: var(--ink); }
+.badges { display: flex; gap: 6px; margin-bottom: 3px; }
+.badge { font-size: 11px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; border-radius: 6px; padding: 2px 7px; }
+.badge.hot { background: #e2405c; color: #fff; }
+.badge.new { background: var(--go); color: var(--go-ink); }
 .item b { display: block; font-size: 15px; }
 .item small { color: var(--mute); display: block; font-size: 13px; }
 .qty { display: flex; align-items: center; gap: 8px; font-weight: 800; }
@@ -166,3 +175,56 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 #halls.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lang { min-height: 34px; padding: 6px 12px; font-size: 13px; }
 .brand .lang { margin-left: auto; }
+
+/* ---------- animasi ---------- */
+.btn, .qty button, .opt, .tabs button, .choices button { transition: transform .12s ease, background-color .15s, border-color .15s; }
+.btn:active:not(:disabled), .qty button:active, .opt:active, .tabs button:active, .choices button:active { transform: scale(.95); }
+.enter { animation: enter .35s ease-out both; }
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+#items:not(.calm) .item { animation: rise .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+.item .thumb svg { transition: transform .25s; }
+.item:hover .thumb svg { transform: scale(1.06) rotate(-2deg); }
+.qty .n { animation: pop .3s ease-out; }
+@keyframes pop { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.fly { position: fixed; z-index: 60; pointer-events: none; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.fly svg, .fly img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.bump { animation: bump .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.06, .92); } 70% { transform: scale(.97, 1.04); } 100% { transform: scale(1); } }
+.sheet-bg:not([hidden]) { animation: fade .2s ease-out; }
+.sheet-bg:not([hidden]) .sheet { animation: up .32s cubic-bezier(.2,.9,.25,1); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(100%); } }
+.sheet-art { width: 120px; height: 120px; margin: -64px auto 10px; border-radius: 28px; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.sheet-art svg, .sheet-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.sheet { overflow: visible; }
+.sheet-inner { max-height: 78vh; overflow: auto; }
+.choices button.on { animation: pop .25s ease-out; }
+
+/* Status pesanan: ilustrasi beranimasi */
+.hero { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center; }
+.hero-art { width: 76px; height: 76px; border-radius: 22px; background: radial-gradient(circle at 35% 30%, #3b2a20, #1d1517); display: grid; place-items: center; overflow: hidden; }
+.hero-art svg { width: 62px; height: 62px; overflow: visible; }
+.pop { animation: kernel 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.pop1 { animation-delay: .4s; } .pop2 { animation-delay: .8s; } .pop3 { animation-delay: 1.2s; }
+@keyframes kernel { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-9px) rotate(20deg); } 90% { transform: translateY(-3px); } }
+.steam path { animation: steam 2s ease-in-out infinite; }
+.steam path + path { animation-delay: .6s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(4px); } 50% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px); } }
+.ring { animation: ring 1.4s ease-in-out infinite; transform-origin: 50% 10%; transform-box: fill-box; }
+@keyframes ring { 0%, 50%, 100% { transform: rotate(0); } 10% { transform: rotate(14deg); } 20% { transform: rotate(-12deg); } 30% { transform: rotate(8deg); } 40% { transform: rotate(-4deg); } }
+.walk { animation: walk .5s ease-in-out infinite alternate; }
+@keyframes walk { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.speed line { animation: speed .7s linear infinite; }
+@keyframes speed { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 24; } }
+.tick { stroke-dasharray: 60; stroke-dashoffset: 60; animation: tick .6s .15s ease-out forwards; }
+@keyframes tick { to { stroke-dashoffset: 0; } }
+.burst { animation: burst .6s cubic-bezier(.3,1.6,.5,1) both; transform-origin: center; transform-box: fill-box; }
+@keyframes burst { from { transform: scale(0); } }
+.change { animation: pop .45s ease-out; }
+#dot { filter: drop-shadow(0 0 6px rgba(47,191,113,.8)); }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

@@ -100,15 +100,6 @@
     del(k) { try { localStorage.removeItem(k); } catch { /* abaikan */ } },
   };
 
-  // Warna "gambar" item ikut kategori (tiada gambar sebenar dalam Fasa 1).
-  const THUMB = {
-    combo: 'radial-gradient(circle at 35% 35%,#ffe7a0,#e2405c 65%,#7d0d22)',
-    popcorn: 'radial-gradient(circle at 35% 35%,#fff1c2,#f3c24a 60%,#c98a12)',
-    minuman: 'radial-gradient(circle at 35% 35%,#e2c2a0,#9b6236 60%,#5a3218)',
-    snek: 'radial-gradient(circle at 35% 35%,#ffe08a,#e98a15 60%,#b2470f)',
-  };
-  const thumb = (cat) => THUMB[String(cat).toLowerCase()] || 'radial-gradient(circle at 35% 35%,#d9cfe0,#6d6080 60%,#3a3044)';
-
   async function logout() {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     location.href = '/login.html';
@@ -200,6 +191,6 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, thumb, logout, beep, unlockAudio, alerter, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { esc, rm, clock, api, toast, store, logout, beep, unlockAudio, alerter, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
 })();

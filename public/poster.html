@@ -4,37 +4,246 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Poster QR</title>
+<style id="pageSize">@page { size: A4 portrait; margin: 0; }</style>
 <style>
-  @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #7d0d22; color: #fbf1f2; }
-  .poster { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 18mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8mm; }
-  h1 { font-size: 56pt; line-height: 1; margin: 0; letter-spacing: -0.01em; }
-  .sub { font-size: 20pt; color: #ffd3db; margin: 0; }
-  .qr { background: #fff; border-radius: 8mm; padding: 8mm; width: 110mm; }
-  .qr img { width: 100%; display: block; }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; width: 100%; font-size: 14pt; }
-  .steps b { display: block; width: 12mm; height: 12mm; line-height: 12mm; border-radius: 50%; background: #ffcc33; color: #2a1300; margin: 0 auto 3mm; }
-  .pay { font-size: 15pt; color: #ffd3db; margin: 0; }
-  .en { display: block; font-size: 0.55em; font-weight: 600; color: #ffd3db; margin-top: 2mm; letter-spacing: 0; }
-  .steps .en { font-size: 11pt; margin-top: 1mm; }
-  .sub .en, .pay .en { font-size: 0.8em; color: #f3b6c2; margin-top: 1mm; }
-  .print { position: fixed; right: 16px; top: 16px; padding: 10px 16px; border-radius: 10px; border: 0; background: #ffcc33; font-weight: 800; cursor: pointer; }
-  @media print { .print { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  body { margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; background: #17131a; color: #f4f1f2; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; background: #0d0b0c; border-bottom: 1px solid #2e2830; }
+  .bar b { margin-right: 8px; }
+  .bar button { border: 1.5px solid #2e2830; background: #1b181c; color: inherit; border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+  .bar button.on { border-color: #ffcc33; color: #ffcc33; }
+  .bar .act { background: #ffcc33; color: #2a1300; border-color: #ffcc33; }
+  .bar .grow { flex: 1; }
+  .hint { padding: 10px 16px 0; color: #a39aa0; font-size: 14px; max-width: 900px; }
+  .stage { padding: 20px 16px 40px; display: grid; place-items: center; }
+  .stage > svg { width: 100%; height: auto; max-width: 760px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #fff; }
+  .stage.wide > svg { max-width: 1200px; }
+  @media print {
+    .bar, .hint { display: none; }
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .stage { padding: 0; display: block; }
+    .stage > svg, .stage.wide > svg { max-width: none; width: 100vw; height: 100vh; box-shadow: none; display: block; }
+  }
 </style>
 </head>
 <body>
-<button class="print" onclick="window.print()">Cetak</button>
-<div class="poster">
-  <p class="sub">Lapar semasa tayangan?<span class="en">Hungry during the movie?</span></p>
-  <h1>Scan &amp; pesan.<br>Kami hantar ke kerusi.<span class="en">Scan &amp; order. We deliver to your seat.</span></h1>
-  <div class="qr"><img src="/api/admin/qr.svg" alt="QR untuk pesan makanan"></div>
-  <div class="steps">
-    <div><b>1</b>Scan QR<span class="en">Scan the QR</span></div>
-    <div><b>2</b>Pilih dewan &amp; kerusi<span class="en">Choose hall &amp; seat</span></div>
-    <div><b>3</b>Pilih menu<span class="en">Choose your food</span></div>
-  </div>
-  <p class="pay">Bayar bila makanan sampai: DuitNow QR atau tunai<span class="en">Pay when your food arrives: DuitNow QR or cash</span></p>
+<div class="bar">
+  <b>Poster</b>
+  <button data-d="a4" class="on">Poster A4</button>
+  <button data-d="seat">Kad kerusi (4 setiap A4)</button>
+  <button data-d="menu">Poster menu A4</button>
+  <button data-d="screen">Skrin iklan 16:9</button>
+  <button data-d="story">Story IG / TikTok</button>
+  <span class="grow"></span>
+  <button class="act" id="png">Muat turun PNG</button>
+  <button class="act" id="print">Cetak</button>
 </div>
+<p class="hint" id="hint"></p>
+<div class="stage" id="stage"></div>
+
+<script src="/js/common.js"></script>
+<script src="/js/art.js"></script>
+<script>
+(async function () {
+  const { esc, rm } = window.SP;
+  const FONT = "Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif";
+  const C = { velvet: '#7d0d22', deep: '#2a0610', pop: '#ffcc33', popInk: '#2a1300', ink: '#ffffff', pink: '#ffd3db', soft: '#f3b6c2' };
+
+  const qrRaw = await fetch('/api/admin/qr.svg').then((r) => r.text());
+  const menu = await fetch('/api/public/menu').then((r) => r.json()).then((d) => d.items).catch(() => []);
+
+  // ---------- alat lukis ----------
+  const txt = (x, y, size, s, { w = 800, fill = C.ink, anchor = 'middle', ls = 0, op = 1 } = {}) =>
+    `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${w}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}" opacity="${op}">${esc(s)}</text>`;
+  const qr = (x, y, size) => qrRaw.replace(/<\?xml[^>]*>/, '').replace('<svg ', `<svg x="${x}" y="${y}" width="${size}" height="${size}" `);
+  const art = (item, x, y, size) => SP.art.food(item).replace('<svg ', `<svg x="${x}" y="${y}" width="${size}" height="${size}" `);
+  const partArt = (name, args, x, y, w) => SP.art.part(name, args).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.2}" `);
+  const LOGO = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect width="24" height="24" rx="6" fill="${C.velvet}"/><path d="M5 9h14l-1.6 12H6.6z" fill="#fff"/><path d="M5 9h3l1 12H6.6zM10.5 9h3v12h-3zM16 9h3l-1.6 12H15z" fill="#e2405c"/><g fill="#ffe7a0"><circle cx="7.5" cy="7.5" r="2.4"/><circle cx="11" cy="6" r="2.6"/><circle cx="14.5" cy="6.4" r="2.6"/><circle cx="17" cy="8" r="2.2"/></g></g>`;
+  const byCode = (code) => menu.find((m) => m.code === code);
+  const hero = byCode('CB01') || menu.find((m) => /popcorn/i.test(`${m.name} ${m.description}`)) || { name: 'Popcorn Combo', description: 'popcorn + 1 drink' };
+
+  // Latar baldu dengan lampu sorot dan bijian popcorn bertaburan.
+  function backdrop(W, H, id) {
+    let kernels = '';
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * W, y = rnd() * H, r = (8 + rnd() * 14) * (W / 2100);
+      kernels += `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe7a0" opacity="${0.05 + rnd() * 0.08}"/>`;
+    }
+    return `<defs>
+      <radialGradient id="${id}bg" cx="50%" cy="0%" r="110%"><stop offset="0" stop-color="#b3132f"/><stop offset=".45" stop-color="${C.velvet}"/><stop offset="1" stop-color="${C.deep}"/></radialGradient>
+      <linearGradient id="${id}beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#${id}bg)"/>
+    <path d="M${W * 0.5} -20 L${W * 0.08} ${H * 0.62} L${W * 0.92} ${H * 0.62} Z" fill="url(#${id}beam)"/>
+    ${kernels}`;
+  }
+  // Jalur filem di tepi
+  function filmStrip(x, y, w, h, vertical) {
+    let holes = '';
+    const n = Math.floor((vertical ? h : w) / 70);
+    for (let i = 0; i < n; i++) {
+      holes += vertical
+        ? `<rect x="${x + w * 0.3}" y="${y + 20 + i * 70}" width="${w * 0.4}" height="36" rx="8" fill="${C.deep}"/>`
+        : `<rect x="${x + 20 + i * 70}" y="${y + h * 0.3}" width="36" height="${h * 0.4}" rx="8" fill="${C.deep}"/>`;
+    }
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#140308"/>${holes}`;
+  }
+  function stepDots(cx, y, gap, size, s) {
+    const steps = [['Scan QR', 'Scan the QR'], ['Pilih dewan & kerusi', 'Choose hall & seat'], ['Pilih menu', 'Choose your food']];
+    return steps.map(([bm, en], i) => {
+      const x = cx + (i - 1) * gap;
+      return `<circle cx="${x}" cy="${y}" r="${size}" fill="${C.pop}"/>${txt(x, y + size * 0.36, size, i + 1, { fill: C.popInk })}
+        ${txt(x, y + size * 2.3, size * 0.62, bm, { w: 700 })}${s ? txt(x, y + size * 3.15, size * 0.5, en, { w: 500, fill: C.soft }) : ''}`;
+    }).join('');
+  }
+  const qrCard = (x, y, size, pad) => `<rect x="${x - 10}" y="${y + 24}" width="${size + pad * 2 + 20}" height="${size + pad * 2}" rx="${pad * 1.2}" fill="#000" opacity=".25"/>
+    <rect x="${x}" y="${y}" width="${size + pad * 2}" height="${size + pad * 2}" rx="${pad * 1.2}" fill="#fff"/>${qr(x + pad, y + pad, size)}`;
+
+  // ---------- reka bentuk ----------
+  const D = {};
+
+  D.a4 = { w: 2100, h: 2970, page: 'A4 portrait', hint: 'Poster utama untuk lobi, pintu masuk dewan dan kaunter. Cetak A4 (atau A3 untuk lebih besar).', draw() {
+    const W = 2100, H = 2970;
+    return `${backdrop(W, H, 'a')}${filmStrip(0, 0, W, 110)}${filmStrip(0, H - 110, W, 110)}
+      ${txt(W / 2, 300, 76, 'LAPAR SEMASA TAYANGAN?', { fill: C.pop, ls: 6 })}
+      ${txt(W / 2, 372, 46, 'Hungry during the movie?', { w: 600, fill: C.soft })}
+      ${txt(W / 2, 560, 170, 'Scan & pesan.')}
+      ${txt(W / 2, 740, 170, 'Kami hantar', { fill: C.pop })}
+      ${txt(W / 2, 920, 170, 'ke kerusi anda.')}
+      ${txt(W / 2, 1020, 58, 'Scan & order. We deliver to your seat.', { w: 600, fill: C.pink })}
+      ${partArt('cup', [], 170, 1330, 380)}
+      ${partArt('bucket', ['caramel'], 1490, 1250, 470)}
+      ${qrCard(560, 1160, 860, 60)}
+      ${txt(W / 2, 2210, 44, 'Halakan kamera telefon ke QR', { w: 600, fill: C.pink })}
+      ${stepDots(W / 2, 2370, 620, 56, true)}
+      <rect x="140" y="2650" width="${W - 280}" height="170" rx="85" fill="${C.pop}"/>
+      ${txt(W / 2, 2728, 54, 'Bayar bila makanan sampai: DuitNow QR atau tunai', { fill: C.popInk })}
+      ${txt(W / 2, 2790, 40, 'Pay when your food arrives: DuitNow QR or cash', { w: 600, fill: C.popInk, op: 0.75 })}`;
+  } };
+
+  D.seat = { w: 2100, h: 2970, page: 'A4 portrait', hint: 'Empat kad A6 setiap helai A4. Potong ikut garisan putus-putus. Sesuai untuk belakang kerusi, tempat letak cawan atau meja kaunter.', draw() {
+    const card = (ox, oy) => {
+      const w = 1050, h = 1485;
+      return `<g transform="translate(${ox} ${oy})">
+        <clipPath id="sc${ox}${oy}"><rect width="${w}" height="${h}"/></clipPath>
+        <g clip-path="url(#sc${ox}${oy})">${backdrop(w, h, `s${ox}${oy}`)}</g>
+        ${LOGO(70, 70, 3.4)}${txt(170, 140, 44, 'Menu Wayang', { anchor: 'start' })}
+        ${txt(w / 2, 300, 120, 'Lapar?', { fill: C.pop })}
+        ${txt(w / 2, 380, 50, 'Scan, pesan, kami hantar', { w: 700 })}
+        ${txt(w / 2, 440, 50, 'terus ke kerusi anda.', { w: 700 })}
+        ${txt(w / 2, 500, 34, 'Scan, order, delivered to your seat.', { w: 500, fill: C.soft })}
+        ${partArt('bucket', ['classic'], 14, 1238, 140)}${partArt('cup', [], 906, 1262, 120)}
+        ${qrCard(285, 570, 400, 40)}
+        ${txt(w / 2, 1140, 36, 'Bayar bila sampai: DuitNow QR / tunai', { w: 700, fill: C.pink })}
+        ${txt(w / 2, 1190, 30, 'Pay on delivery: DuitNow QR / cash', { w: 500, fill: C.soft })}
+        <rect x="170" y="1300" width="${w - 340}" height="90" rx="45" fill="${C.pop}"/>
+        ${txt(w / 2, 1358, 40, 'Pilih dewan  ›  kerusi  ›  menu', { fill: C.popInk })}
+      </g>`;
+    };
+    return `<rect width="2100" height="2970" fill="#fff"/>${card(0, 0)}${card(1050, 0)}${card(0, 1485)}${card(1050, 1485)}
+      <path d="M1050 0V2970M0 1485H2100" stroke="#fff" stroke-width="6" stroke-dasharray="24 18"/>`;
+  } };
+
+  D.menu = { w: 2100, h: 2970, page: 'A4 portrait', hint: 'Poster menu dengan harga terkini dari sistem. Item yang ditutup (habis) tidak dipaparkan. Cetak semula bila harga berubah.', draw() {
+    const W = 2100;
+    const list = menu.filter((m) => !/^minuman$/i.test(m.category)).slice(0, 12);
+    const cols = 3, cw = 600, ch = 470, gx = 45, x0 = (W - cols * cw - (cols - 1) * gx) / 2, y0 = 470;
+    const cards = list.map((m, i) => {
+      const x = x0 + (i % cols) * (cw + gx), y = y0 + Math.floor(i / cols) * (ch + 34);
+      const name = m.name.length > 24 ? `${m.name.slice(0, 23)}…` : m.name;
+      const badge = SP.art.badges(m)[0];
+      return `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="40" fill="#fff" opacity=".07"/>
+        ${art(m, x + 30, y + 30, 270)}
+        ${badge ? `<rect x="${x + 320}" y="${y + 40}" width="${badge === 'hot' ? 230 : 120}" height="54" rx="14" fill="${badge === 'hot' ? '#e2405c' : '#2fbf71'}"/>${txt(x + 320 + (badge === 'hot' ? 115 : 60), y + 78, 28, badge === 'hot' ? 'PALING LARIS' : 'BARU', { fill: badge === 'hot' ? '#fff' : '#062b14' })}` : ''}
+        ${txt(x + 320, y + 230, 76, rm(m.price_cents).replace('.00', ''), { anchor: 'start', fill: C.pop })}
+        ${txt(x + 36, y + 370, 44, name, { anchor: 'start', w: 800 })}
+        ${txt(x + 36, y + 420, 30, (SP.art.cleanDesc(m.description) || '').slice(0, 38), { anchor: 'start', w: 500, fill: C.soft })}`;
+    }).join('');
+    const rowsUsed = Math.ceil(list.length / cols);
+    const by = Math.max(y0 + rowsUsed * (ch + 34) + 20, 2400);
+    return `${backdrop(W, 2970, 'm')}
+      ${LOGO(140, 120, 5)}${txt(290, 215, 96, 'Menu Wayang', { anchor: 'start' })}
+      ${txt(W - 140, 175, 44, 'Pesan dari kerusi', { anchor: 'end', fill: C.pop })}
+      ${txt(W - 140, 232, 34, 'Order from your seat', { anchor: 'end', w: 500, fill: C.soft })}
+      <rect x="140" y="300" width="${W - 280}" height="8" rx="4" fill="${C.pop}"/>
+      ${txt(140, 410, 46, 'Combo, bundle & duo', { anchor: 'start', w: 700, fill: C.pink })}
+      ${cards}
+      <rect x="140" y="${by}" width="${W - 280}" height="460" rx="50" fill="#000" opacity=".28"/>
+      ${qrCard(190, by + 40, 300, 40)}
+      ${txt(640, by + 150, 80, 'Scan untuk pesan', { anchor: 'start' })}
+      ${txt(640, by + 220, 44, 'Scan to order', { anchor: 'start', w: 600, fill: C.soft })}
+      ${txt(640, by + 320, 40, 'Kami hantar ke kerusi. Bayar bila sampai:', { anchor: 'start', w: 600, fill: C.pink })}
+      ${txt(640, by + 380, 40, 'DuitNow QR atau tunai.', { anchor: 'start', w: 800, fill: C.pop })}`;
+  } };
+
+  D.screen = { w: 1920, h: 1080, page: 'A4 landscape', hint: 'Untuk TV di lobi, skrin iklan sebelum filem atau slide iklan. Tekan "Muat turun PNG" untuk dapat gambar 1920×1080.', draw() {
+    const W = 1920, H = 1080;
+    return `${backdrop(W, H, 'w')}${filmStrip(0, 0, 90, H, true)}
+      ${txt(190, 200, 40, 'LAPAR SEMASA TAYANGAN?', { anchor: 'start', fill: C.pop, ls: 4 })}
+      ${txt(190, 330, 112, 'Scan & pesan.', { anchor: 'start' })}
+      ${txt(190, 450, 112, 'Kami hantar', { anchor: 'start', fill: C.pop })}
+      ${txt(190, 570, 112, 'ke kerusi anda.', { anchor: 'start' })}
+      ${txt(190, 640, 38, 'Scan & order. We deliver to your seat.', { anchor: 'start', w: 600, fill: C.pink })}
+      ${[['1', 'Scan QR', 222], ['2', 'Pilih dewan & kerusi', 470], ['3', 'Pilih menu', 860]].map(([n, s, x]) => `<circle cx="${x}" cy="${770}" r="32" fill="${C.pop}"/>${txt(x, 783, 34, n, { fill: C.popInk })}${txt(x + 46, 782, 30, s, { anchor: 'start', w: 700 })}`).join('')}
+      <rect x="190" y="880" width="900" height="96" rx="48" fill="${C.pop}"/>
+      ${txt(640, 940, 34, 'Bayar bila sampai: DuitNow QR atau tunai', { fill: C.popInk })}
+      ${partArt('bucket', ['caramel'], 1110, 690, 250)}${partArt('cup', [], 1715, 770, 180)}
+      ${qrCard(1290, 170, 460, 44)}
+      ${txt(1564, 780, 30, 'Halakan kamera ke QR', { w: 600, fill: C.pink })}`;
+  } };
+
+  D.story = { w: 1080, h: 1920, page: 'A4 portrait', hint: 'Saiz 1080×1920 untuk Instagram Story, TikTok atau status WhatsApp. Tekan "Muat turun PNG".', draw() {
+    const W = 1080, H = 1920;
+    const picks = menu.filter((m) => /combo|bundle|duo/i.test(m.category)).slice(0, 3);
+    return `${backdrop(W, H, 'st')}
+      ${LOGO(80, 110, 3.6)}${txt(186, 182, 50, 'Menu Wayang', { anchor: 'start' })}
+      ${txt(W / 2, 400, 64, 'LAPAR?', { fill: C.pop, ls: 8 })}
+      ${txt(W / 2, 530, 120, 'Jangan')}
+      ${txt(W / 2, 660, 120, 'terlepas babak.', { fill: C.pop })}
+      ${txt(W / 2, 760, 46, 'Pesan dari kerusi, kami hantar.', { w: 600, fill: C.pink })}
+      ${picks.map((m, i) => `${art(m, 90 + i * 315, 850, 270)}${txt(225 + i * 315, 1170, 50, rm(m.price_cents).replace('.00', ''), { fill: C.pop })}`).join('')}
+      ${qrCard(340, 1260, 320, 40)}
+      ${txt(W / 2, 1720, 44, 'Scan QR di kerusi atau lobi', { w: 700 })}
+      ${txt(W / 2, 1790, 36, 'Bayar bila sampai: DuitNow QR / tunai', { w: 500, fill: C.soft })}`;
+  } };
+
+  // ---------- paparan ----------
+  let cur = 'a4';
+  function show() {
+    const d = D[cur];
+    document.getElementById('pageSize').textContent = `@page { size: ${d.page}; margin: 0; }`;
+    document.getElementById('hint').textContent = d.hint;
+    const st = document.getElementById('stage');
+    st.className = `stage${d.w > d.h ? ' wide' : ''}`;
+    st.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet">${d.draw()}</svg>`;
+    document.querySelectorAll('[data-d]').forEach((b) => b.classList.toggle('on', b.dataset.d === cur));
+  }
+  document.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.d; show(); }));
+  document.getElementById('print').addEventListener('click', () => window.print());
+
+  // Tukar SVG ke PNG (resolusi cetak untuk A4, saiz sebenar untuk skrin dan story).
+  document.getElementById('png').addEventListener('click', async () => {
+    const d = D[cur];
+    const svg = document.querySelector('#stage > svg').outerHTML;
+    const k = d.w === 2100 ? 2480 / 2100 : 1;
+    const img = new Image();
+    img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = Math.round(d.w * k);
+    c.height = Math.round(d.h * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Poster_${cur}.png`;
+      a.click();
+    }, 'image/png');
+  });
+  show();
+})();
+</script>
 </body>
 </html>

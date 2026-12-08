@@ -22,11 +22,18 @@ Buka `http://localhost:3000`.
 | `/dapur` | Staff dapur (tablet) | Pilih Dapur, taip nama sendiri + PIN staff |
 | `/runner` | Runner (telefon) | Pilih Runner, taip nama sendiri + PIN staff |
 | `/admin` | Pengurus: laporan, import, menu, tetapan | "Admin sistem" + PIN admin |
-| `/poster` | Poster QR A4 untuk dicetak | Admin |
+| `/poster` | Poster QR: A4, kad kerusi, poster menu, skrin iklan 16:9, story IG | Admin |
 
 ## Bahasa
 
 Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa dipilih ikut tetapan telefon, dan butang **EN / BM** di bahagian atas boleh menukarnya. Poster dicetak dalam kedua-dua bahasa. Teks Inggeris ada dalam `public/js/i18n.js` (halaman) dan `server/i18n.js` (mesej ralat). Panel admin kekal dalam BM.
+
+## Gambar, poster dan animasi
+
+- **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, air dan lain-lain), jadi item baru dari Excel terus ada gambar. Untuk guna gambar sebenar, buka admin, tab **Menu**, dan tekan **Upload gambar**. Gambar telefon dikecilkan sendiri sebelum dihantar.
+- **Lencana**: tulis "Best seller" atau "New" dalam penerangan item untuk papar lencana *Paling laris* atau *Baru*.
+- **Poster** (`/poster`): lima reka bentuk dengan QR dan harga terkini. Boleh dicetak atau dimuat turun sebagai PNG.
+- **Animasi**: item terbang masuk troli, menu muncul berperingkat, panel pilihan meluncur naik. Halaman jejak ada ilustrasi bergerak ikut status dan konfeti bila makanan sampai. Animasi dimatikan sendiri jika telefon ditetapkan "kurangkan gerakan".
 
 ## Pasang di laptop panggung
 
@@ -72,7 +79,7 @@ Ikut [`pasang/PANDUAN_LAPTOP.md`](pasang/PANDUAN_LAPTOP.md): laptop Windows dan 
 
 ```
 server/   index.js (mula), app.js (API + socket), orders.js, logic.js, db.js, importExcel.js
-public/   halaman penonton, dapur, runner, admin, poster
+public/   halaman penonton, dapur, runner, admin, poster (js/art.js: ilustrasi makanan)
 scripts/  demo.js
 test/     ujian logik dan API
 ```

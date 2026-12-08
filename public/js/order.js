@@ -24,6 +24,54 @@
     cancelled: '',
   };
 
+  // Ilustrasi beranimasi ikut status.
+  const HERO = {
+    new: () => `<svg viewBox="0 0 60 72"><g class="ring"><path d="M30 10c-10 0-16 8-16 18v12l-5 8h42l-5-8V28c0-10-6-18-16-18z" fill="#ffcc33"/><rect x="27" y="5" width="6" height="7" rx="3" fill="#ffcc33"/><circle cx="30" cy="54" r="5" fill="#e9a91a"/><path d="M20 26c1-5 4-8 8-9" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/></g></svg>`,
+    preparing: () => SP.art.part('bucket', ['butter', true]),
+    ready: () => `<svg viewBox="0 0 60 72"><g class="burst">${SP.art.PARTS.bucket('caramel')}</g><g fill="#ffcc33" class="burst" style="animation-delay:.2s"><path d="M6 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M54 8l1.5 3.5 3.5 1.5-3.5 1.5L54 18l-1.5-3.5L49 13l3.5-1.5z"/></g></svg>`,
+    on_the_way: () => `<svg viewBox="0 0 60 72"><g class="speed" stroke="#ffcc33" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 4"><line x1="0" y1="30" x2="12" y2="30"/><line x1="2" y1="40" x2="14" y2="40"/><line x1="0" y1="50" x2="10" y2="50"/></g>
+      <g class="walk"><circle cx="34" cy="14" r="7" fill="#f4c8a0"/><path d="M27 12c1-6 13-7 14 0z" fill="#3a2a2f"/><path d="M26 24h16l2 22H24z" fill="#2fbf71"/><path d="M28 46l-4 20M40 46l4 20" stroke="#3a2a2f" stroke-width="5" stroke-linecap="round"/>
+      <path d="M42 28l10 2" stroke="#f4c8a0" stroke-width="4" stroke-linecap="round"/><rect x="44" y="24" width="16" height="4" rx="2" fill="#f4f1f2"/><g transform="translate(46 4) scale(.3)">${SP.art.PARTS.bucket('classic')}</g></g></svg>`,
+    delivered: () => `<svg viewBox="0 0 60 72"><circle class="burst" cx="30" cy="36" r="26" fill="#2fbf71"/><path class="tick" d="M17 37l9 9 18-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    cancelled: () => `<svg viewBox="0 0 60 72"><circle cx="30" cy="36" r="26" fill="#4a444c"/><path d="M20 26l20 20M40 26L20 46" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
+  };
+  let heroStatus = '';
+
+  // Konfeti bila pesanan sampai (sekali sahaja untuk setiap pesanan).
+  function confetti() {
+    if (still) return;
+    const key = `sp_party_${id}`;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* abaikan */ }
+    const c = document.createElement('canvas');
+    c.id = 'confetti';
+    document.body.appendChild(c);
+    const dpr = window.devicePixelRatio || 1;
+    c.width = innerWidth * dpr;
+    c.height = innerHeight * dpr;
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    const colors = ['#ffcc33', '#e2405c', '#2fbf71', '#ffffff', '#4aa3e8', '#ff8a3d'];
+    const bits = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 80, y: innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 15 - 4,
+      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, c: colors[Math.floor(Math.random() * colors.length)],
+      round: Math.random() < 0.3,
+    }));
+    const t0 = performance.now();
+    (function frame(now) {
+      const k = (now - t0) / 1000;
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      for (const b of bits) {
+        b.vy += 0.42; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.max(0, 1 - Math.max(0, k - 2) / 1.2); g.fillStyle = b.c;
+        if (b.round) { g.beginPath(); g.arc(0, 0, b.h, 0, 7); g.fill(); } else g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2)) + 1);
+        g.restore();
+      }
+      if (k < 3.3) requestAnimationFrame(frame); else c.remove();
+    })(t0);
+  }
+
   let order = null;
   let layoutKey = '';
   let route = null;
@@ -132,6 +180,13 @@
       s.className = step < 0 ? '' : i < step || done ? 'done' : i === step ? 'now' : '';
     });
 
+    if (o.status !== heroStatus) {
+      const first = !heroStatus;
+      heroStatus = o.status;
+      $('heroArt').innerHTML = (HERO[o.status] || HERO.new)();
+      if (!first) { $('statusTitle').classList.remove('change'); void $('statusTitle').offsetWidth; $('statusTitle').classList.add('change'); }
+      if (o.status === 'delivered' && (!first || Date.now() - o.times.delivered < 10 * 60000)) confetti();
+    }
     $('statusTitle').textContent = t(o.status_label);
     $('statusText').textContent = TEXT[o.status] || '';
 
