@@ -1,0 +1,9 @@
+node_modules
+data
+config.env
+.env
+.git
+docs
+test
+setup
+pasang

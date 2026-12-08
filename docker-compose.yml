@@ -1,0 +1,33 @@
+# Scan & Pesan dengan Docker. Lihat pasang/PANDUAN_SEMUA_CARA.md (Cara F).
+#   cp pasang/docker/config.env.contoh config.env   # kemudian tukar PIN
+#   docker compose up -d --build                    # sistem sahaja, port 3000
+#   DOMAIN=pesan.wayangku.my docker compose --profile https up -d --build   # dengan HTTPS
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: config.env
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - data:/app/data
+    ports:
+      - "3000:3000"
+
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./pasang/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  data:
+  caddy:

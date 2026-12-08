@@ -36,9 +36,13 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 - **Poster** (`/poster`): lima reka bentuk dengan QR dan harga terkini. Boleh dicetak atau dimuat turun sebagai PNG.
 - **Animasi**: item terbang masuk troli, menu muncul berperingkat, panel pilihan meluncur naik. Halaman jejak ada ilustrasi bergerak ikut status dan konfeti bila makanan sampai. Animasi dimatikan sendiri jika telefon ditetapkan "kurangkan gerakan".
 
-## Pasang di laptop panggung
+## Pasang
 
-Ikut [`pasang/PANDUAN_LAPTOP.md`](pasang/PANDUAN_LAPTOP.md): laptop Windows dan Tailscale Funnel, tanpa bil hosting.
+Lihat [`pasang/PANDUAN_SEMUA_CARA.md`](pasang/PANDUAN_SEMUA_CARA.md) untuk perbandingan semua cara: laptop Windows, mini PC / Raspberry Pi (Ubuntu), VPS dengan atau tanpa domain, Oracle Cloud percuma, dan Docker.
+
+- Laptop Windows: [`pasang/PANDUAN_LAPTOP.md`](pasang/PANDUAN_LAPTOP.md) (skrip dalam `pasang/windows`)
+- Linux (VPS, mini PC, Raspberry Pi): `sudo bash pasang/linux/pasang.sh`
+- Docker: `docker compose up -d --build` (lihat `docker-compose.yml`)
 
 ## Tetapan (environment variables)
 
