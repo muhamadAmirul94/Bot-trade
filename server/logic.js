@@ -29,9 +29,10 @@ const NEXT_STATUS = {
 };
 
 class RuleError extends Error {
-  constructor(message, code = 'rule') {
+  constructor(message, code = 'rule', params = null) {
     super(message);
     this.code = code;
+    this.params = params;
   }
 }
 
@@ -68,9 +69,9 @@ function validateSeat(rows, input) {
   const seat = parseSeat(input);
   if (!seat) throw new RuleError('Format kerusi tidak sah. Contoh: F12', 'seat_format');
   const row = rows.find((r) => r.row.toUpperCase() === seat.row);
-  if (!row) throw new RuleError(`Baris ${seat.row} tiada dalam dewan ini.`, 'seat_row');
+  if (!row) throw new RuleError(`Baris ${seat.row} tiada dalam dewan ini.`, 'seat_row', { row: seat.row });
   if (seat.num < row.seat_from || seat.num > row.seat_to || parseMissing(row.missing).has(seat.num)) {
-    throw new RuleError(`Kerusi ${seat.label} tiada dalam dewan ini.`, 'seat_number');
+    throw new RuleError(`Kerusi ${seat.label} tiada dalam dewan ini.`, 'seat_number', { seat: seat.label });
   }
   return seat.label;
 }
@@ -171,11 +172,11 @@ function computeOrder(items, menu) {
     if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new RuleError('Kuantiti tidak sah.', 'qty');
     const m = menu.get(code);
     if (!m) throw new RuleError('Item tidak dijumpai.', 'item');
-    if (!m.available) throw new RuleError(`${m.name} sudah habis.`, 'sold_out');
+    if (!m.available) throw new RuleError(`${m.name} sudah habis.`, 'sold_out', { item: m.name });
     const chosen = (it && typeof it.options === 'object' && it.options) || {};
     const picks = parseOptions(m.options).filter(Boolean).map((g) => {
       const c = chosen[g.name];
-      if (!g.choices.includes(c)) throw new RuleError(`Sila pilih ${g.name.toLowerCase()} untuk ${m.name}.`, 'option');
+      if (!g.choices.includes(c)) throw new RuleError(`Sila pilih ${g.name.toLowerCase()} untuk ${m.name}.`, 'option', { group: g.name, item: m.name });
       return c;
     });
     const key = [code, ...picks].join('|');

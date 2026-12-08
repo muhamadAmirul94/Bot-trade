@@ -164,3 +164,5 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .choices button.on { border-color: var(--pop); background: #2b2416; color: var(--pop); }
 .sheet-bg[hidden] { display: none; }
 #halls.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lang { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.brand .lang { margin-left: auto; }

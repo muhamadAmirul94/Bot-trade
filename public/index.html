@@ -9,24 +9,24 @@
 </head>
 <body>
 <main class="wrap">
-  <div class="brand"><div class="brand-mark" id="logo"></div><b>Menu Wayang</b></div>
+  <div class="brand"><div class="brand-mark" id="logo"></div><b data-i18n>Menu Wayang</b><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
 
   <div id="activeOrder" class="card row between" hidden style="margin-bottom:14px;border-color:var(--go)">
-    <div><b>Pesanan anda sedang diproses</b><div class="small muted" id="activeOrderText"></div></div>
-    <a class="btn go small" id="activeOrderLink" href="#">Jejak</a>
+    <div><b data-i18n>Pesanan anda sedang diproses</b><div class="small muted" id="activeOrderText"></div></div>
+    <a class="btn go small" id="activeOrderLink" href="#" data-i18n>Jejak</a>
   </div>
 
   <!-- Langkah 1: dewan & kerusi -->
   <section id="stepSeat">
-    <p class="small muted">Langkah 1 daripada 3</p>
-    <h1 style="font-size:24px">Hantar ke kerusi mana?</h1>
+    <p class="small muted" data-i18n>Langkah 1 daripada 3</p>
+    <h1 style="font-size:24px" data-i18n>Hantar ke kerusi mana?</h1>
     <div class="label" id="hallLabel">Dewan yang sedang tayang</div>
-    <div id="halls" class="stack"><div class="empty">Memuatkan…</div></div>
+    <div id="halls" class="stack"><div class="empty" data-i18n>Memuatkan…</div></div>
     <div id="seatBox" hidden>
-      <div class="label">Nombor kerusi (lihat tiket anda)</div>
+      <div class="label" data-i18n>Nombor kerusi (lihat tiket anda)</div>
       <div class="seat-in">
-        <label class="field"><span class="small muted">Baris</span><select class="input" id="seatRow" aria-label="Baris"></select></label>
-        <label class="field"><span class="small muted">Nombor</span><input class="input" id="seatNum" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="12" aria-label="Nombor kerusi"></label>
+        <label class="field"><span class="small muted" data-i18n>Baris</span><select class="input" id="seatRow" aria-label="Baris" data-i18n-label></select></label>
+        <label class="field"><span class="small muted" data-i18n>Nombor</span><input class="input" id="seatNum" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="12" aria-label="Nombor kerusi" data-i18n-label></label>
       </div>
       <p class="small muted" id="seatHint" style="margin:8px 2px 0"></p>
     </div>
@@ -36,7 +36,7 @@
   <!-- Langkah 2: menu -->
   <section id="stepMenu" hidden>
     <div class="row between" style="margin-bottom:10px">
-      <h1 style="font-size:24px">Menu</h1>
+      <h1 style="font-size:24px" data-i18n>Menu</h1>
       <button class="chip" id="changeSeat" style="border:0" aria-label="Tukar kerusi"></button>
     </div>
     <div class="tabs" id="tabs" role="tablist"></div>
@@ -45,19 +45,19 @@
 
   <!-- Langkah 3: sahkan -->
   <section id="stepConfirm" hidden>
-    <button class="btn ghost small" id="backToMenu" style="margin-bottom:12px">← Menu</button>
-    <p class="small muted">Langkah 3 daripada 3</p>
-    <h1 style="font-size:24px">Sahkan pesanan</h1>
+    <button class="btn ghost small" id="backToMenu" style="margin-bottom:12px" data-i18n>← Menu</button>
+    <p class="small muted" data-i18n>Langkah 3 daripada 3</p>
+    <h1 style="font-size:24px" data-i18n>Sahkan pesanan</h1>
     <div style="margin-top:8px"><span class="chip" id="confirmSeat"></span></div>
     <div class="card sum" id="summary" style="margin-top:14px"></div>
-    <div class="label">Cara bayar (bila makanan sampai)</div>
+    <div class="label" data-i18n>Cara bayar (bila makanan sampai)</div>
     <div class="stack" id="payOpts">
-      <button class="opt on" data-pay="qr" aria-pressed="true"><b>DuitNow QR</b><span class="radio"></span><small>Imbas QR di telefon runner</small></button>
-      <button class="opt" data-pay="cash" aria-pressed="false"><b>Tunai</b><span class="radio"></span><small id="cashNote">Sediakan duit kecil jika boleh</small></button>
+      <button class="opt on" data-pay="qr" aria-pressed="true"><b>DuitNow QR</b><span class="radio"></span><small data-i18n>Imbas QR di telefon runner</small></button>
+      <button class="opt" data-pay="cash" aria-pressed="false"><b data-i18n>Tunai</b><span class="radio"></span><small id="cashNote">Sediakan duit kecil jika boleh</small></button>
     </div>
-    <label class="field" style="margin-top:14px"><span class="small muted">Nota (pilihan)</span>
-      <input class="input" id="note" maxlength="120" placeholder="cth. tanpa ais"></label>
-    <p class="ok" style="margin-top:14px">Tiada bayaran sekarang. Bayar terus kepada runner di kerusi anda.</p>
+    <label class="field" style="margin-top:14px"><span class="small muted" data-i18n>Nota (pilihan)</span>
+      <input class="input" id="note" maxlength="120" placeholder="cth. tanpa ais" data-i18n-ph></label>
+    <p class="ok" style="margin-top:14px" data-i18n>Tiada bayaran sekarang. Bayar terus kepada runner di kerusi anda.</p>
     <p class="error" id="orderErr" hidden></p>
   </section>
 </main>
@@ -68,14 +68,15 @@
     <p class="small muted" id="optPrice" style="margin:0 0 6px"></p>
     <div id="optGroups"></div>
     <div class="row" style="gap:10px;margin-top:20px">
-      <button class="btn ghost" id="optCancel">Batal</button>
-      <button class="btn primary" id="optAdd" style="flex:1" disabled>Tambah</button>
+      <button class="btn ghost" id="optCancel" data-i18n>Batal</button>
+      <button class="btn primary" id="optAdd" style="flex:1" disabled data-i18n>Tambah</button>
     </div>
   </div>
 </div>
 
-<div class="bar"><div class="inner"><button class="btn primary" id="cta" disabled><span id="ctaL">Teruskan ke menu</span><span id="ctaR"></span></button></div></div>
+<div class="bar"><div class="inner"><button class="btn primary" id="cta" disabled><span id="ctaL" data-i18n>Teruskan ke menu</span><span id="ctaR"></span></button></div></div>
 
+<script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/customer.js"></script>
 </body>

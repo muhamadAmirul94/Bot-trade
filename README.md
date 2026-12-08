@@ -24,6 +24,10 @@ Buka `http://localhost:3000`.
 | `/admin` | Pengurus: laporan, import, menu, tetapan | "Admin sistem" + PIN admin |
 | `/poster` | Poster QR A4 untuk dicetak | Admin |
 
+## Bahasa
+
+Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa dipilih ikut tetapan telefon, dan butang **EN / BM** di bahagian atas boleh menukarnya. Poster dicetak dalam kedua-dua bahasa. Teks Inggeris ada dalam `public/js/i18n.js` (halaman) dan `server/i18n.js` (mesej ralat). Panel admin kekal dalam BM.
+
 ## Pasang di laptop panggung
 
 Ikut [`pasang/PANDUAN_LAPTOP.md`](pasang/PANDUAN_LAPTOP.md): laptop Windows dan Tailscale Funnel, tanpa bil hosting.

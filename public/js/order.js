@@ -1,26 +1,26 @@
 (function () {
-  const { esc, rm, clock, api, PAY_LABEL } = window.SP;
+  const { esc, rm, clock, api, PAY_LABEL, t } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
 
   const q = new URLSearchParams(location.search);
   const id = q.get('id');
-  const t = q.get('t');
+  const tok = q.get('t');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const STEPS = [
-    { key: 'created', label: 'Pesanan diterima' },
-    { key: 'preparing', label: 'Dapur sedang sedia' },
-    { key: 'on_the_way', label: 'Runner dalam perjalanan' },
-    { key: 'delivered', label: 'Sampai di kerusi' },
+    { key: 'created', label: t('Pesanan diterima') },
+    { key: 'preparing', label: t('Dapur sedang sedia') },
+    { key: 'on_the_way', label: t('Runner dalam perjalanan') },
+    { key: 'delivered', label: t('Sampai di kerusi') },
   ];
   const STEP_OF = { new: 0, preparing: 1, ready: 1, on_the_way: 2, delivered: 3, cancelled: -1 };
   const TEXT = {
-    new: 'Dapur dah terima pesanan anda.',
-    preparing: 'Makanan anda sedang disediakan.',
-    ready: 'Pesanan siap. Runner akan ambil sebentar lagi.',
-    on_the_way: 'Runner sedang menuju ke kerusi anda.',
-    delivered: 'Terima kasih. Selamat menonton!',
+    new: t('Dapur dah terima pesanan anda.'),
+    preparing: t('Makanan anda sedang disediakan.'),
+    ready: t('Pesanan siap. Runner akan ambil sebentar lagi.'),
+    on_the_way: t('Runner sedang menuju ke kerusi anda.'),
+    delivered: t('Terima kasih. Selamat menonton!'),
     cancelled: '',
   };
 
@@ -63,15 +63,18 @@
     const kx = aisleX;
     const ky = H - 18;
     const d = `M${kx} ${ky} V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
-    const kBox = left ? `<rect x="4" y="${H - 30}" width="70" height="24" rx="6" fill="#f4f1f2"/>` : `<rect x="${W - 74}" y="${H - 30}" width="70" height="24" rx="6" fill="#f4f1f2"/>`;
-    const kLabelX = left ? 46 : W - 46;
+    // Kotak label dapur: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
+    const kText = t('DAPUR');
+    const kW = 30 + kText.length * 8;
+    const kBox = `<rect x="${left ? 4 : W - 4 - kW}" y="${H - 30}" width="${kW}" height="24" rx="6" fill="#f4f1f2"/>`;
+    const kLabelX = left ? 4 + 22 + (kW - 22) / 2 : W - 4 - 22 - (kW - 22) / 2;
     $('map').setAttribute('viewBox', `0 0 ${W} ${H}`);
     $('map').innerHTML = `
       <defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
       <polygon points="${W * 0.2},12 ${W * 0.8},12 ${W * 0.92},${top - 4} ${W * 0.08},${top - 4}" fill="url(#glow)"/>
       <rect x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       ${seats}
-      ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">DAPUR</text>
+      ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
       <circle id="dot" r="7" fill="#2fbf71" stroke="#fff" stroke-width="2.5" cx="${kx}" cy="${ky}"/>`;
     route = $('route');
@@ -106,21 +109,21 @@
     order = o;
     $('loading').hidden = true;
     $('view').hidden = false;
-    document.title = `${o.number}: ${o.status_label}`;
-    $('meta').textContent = `Pesanan ${o.number}, ${o.hall_name}, kerusi ${o.seat}`;
+    document.title = `${o.number}: ${t(o.status_label)}`;
+    $('meta').textContent = t('Pesanan {num}, {hall}, kerusi {seat}', { num: o.number, hall: o.hall_name, seat: o.seat });
 
     const step = STEP_OF[o.status];
     const done = o.status === 'delivered';
     if (o.status === 'cancelled') {
-      $('etaLabel').textContent = 'Status';
-      $('eta').textContent = 'Dibatalkan';
+      $('etaLabel').textContent = t('Status');
+      $('eta').textContent = t('Dibatalkan');
       $('etaClock').textContent = '';
     } else if (done) {
-      $('etaLabel').textContent = 'Sampai pada';
+      $('etaLabel').textContent = t('Sampai pada');
       $('eta').textContent = clock(o.times.delivered);
       $('etaClock').textContent = '';
     } else {
-      $('etaLabel').textContent = 'Anggaran sampai';
+      $('etaLabel').textContent = t('Anggaran sampai');
       $('eta').textContent = `${o.eta_minutes} min`;
       $('etaClock').textContent = clock(Date.now() + o.eta_minutes * 60000);
     }
@@ -129,7 +132,7 @@
       s.className = step < 0 ? '' : i < step || done ? 'done' : i === step ? 'now' : '';
     });
 
-    $('statusTitle').textContent = o.status_label;
+    $('statusTitle').textContent = t(o.status_label);
     $('statusText').textContent = TEXT[o.status] || '';
 
     drawMap(o);
@@ -141,15 +144,15 @@
     if (['on_the_way', 'ready'].includes(o.status)) {
       pay.hidden = false;
       pay.innerHTML = o.payment_method === 'qr'
-        ? `<b>Sediakan telefon untuk imbas DuitNow QR</b><div class="muted">Runner akan tunjuk QR untuk ${rm(o.total_cents)}.</div>`
-        : `<b>Sediakan ${rm(o.total_cents)} tunai</b><div class="muted">Bayar kepada runner bila sampai.</div>`;
+        ? `<b>${t('Sediakan telefon untuk imbas DuitNow QR')}</b><div class="muted">${t('Runner akan tunjuk QR untuk {amt}.', { amt: rm(o.total_cents) })}</div>`
+        : `<b>${t('Sediakan {amt} tunai', { amt: rm(o.total_cents) })}</b><div class="muted">${t('Bayar kepada runner bila sampai.')}</div>`;
     } else if (done && o.paid) {
       pay.hidden = false;
-      pay.innerHTML = `<b>Bayaran diterima</b><div class="muted">${rm(o.total_cents)}, terima kasih.</div>`;
+      pay.innerHTML = `<b>${t('Bayaran diterima')}</b><div class="muted">${t('{amt}, terima kasih.', { amt: rm(o.total_cents) })}</div>`;
     } else pay.hidden = true;
 
     $('cancelBox').hidden = o.status !== 'cancelled';
-    if (o.status === 'cancelled') $('cancelBox').textContent = `Pesanan dibatalkan: ${o.cancel_reason || 'sila hubungi kaunter'}.`;
+    if (o.status === 'cancelled') $('cancelBox').textContent = t('Pesanan dibatalkan: {why}.', { why: o.cancel_reason ? t(o.cancel_reason) : t('sila hubungi kaunter') });
 
     $('runnerBox').hidden = !o.runner_name;
     if (o.runner_name) {
@@ -167,8 +170,8 @@
 
     $('summary').innerHTML =
       o.items.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</span><span class="nowrap">${rm(l.line_cents)}</span></div>`).join('') +
-      (o.note ? `<div class="line muted small"><span>Nota: ${esc(o.note)}</span></div>` : '') +
-      `<div class="line tot"><span>Jumlah (${esc(PAY_LABEL[o.payment_method])})</span><span class="nowrap">${rm(o.total_cents)}</span></div>`;
+      (o.note ? `<div class="line muted small"><span>${t('Nota')}: ${esc(o.note)}</span></div>` : '') +
+      `<div class="line tot"><span>${t('Jumlah')} (${esc(PAY_LABEL[o.payment_method])})</span><span class="nowrap">${rm(o.total_cents)}</span></div>`;
   }
 
   function fail(msg) {
@@ -177,15 +180,15 @@
     $('err').hidden = false;
   }
 
-  if (!id || !t) return fail('Pautan pesanan tidak lengkap.');
+  if (!id || !tok) return fail(t('Pautan pesanan tidak lengkap.'));
 
-  const load = () => api(`/api/public/orders/${encodeURIComponent(id)}?t=${encodeURIComponent(t)}`).then(render);
+  const load = () => api(`/api/public/orders/${encodeURIComponent(id)}?t=${encodeURIComponent(tok)}`).then(render);
   load().catch((e) => fail(e.message));
 
   // Kemas kini langsung; muat semula setiap 30 saat sebagai sandaran.
   if (window.io) {
     const socket = window.io();
-    const watch = () => socket.emit('watch', { id: Number(id), t });
+    const watch = () => socket.emit('watch', { id: Number(id), t: tok });
     socket.on('connect', watch);
     socket.on('order', render);
   }

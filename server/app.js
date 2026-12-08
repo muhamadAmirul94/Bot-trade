@@ -10,6 +10,7 @@ const QRCode = require('qrcode');
 const { getSettings, saveSettings } = require('./db');
 const O = require('./orders');
 const L = require('./logic');
+const { translateError } = require('./i18n');
 const { importWorkbook } = require('./importExcel');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -33,6 +34,14 @@ function createApp(config) {
   const io = new Server(server);
 
   app.disable('x-powered-by');
+  // Mesej ralat dalam bahasa klien (X-Lang: en).
+  app.use((req, res, next) => {
+    if (req.get('x-lang') === 'en') {
+      const json = res.json.bind(res);
+      res.json = (body) => json(body && typeof body.error === 'string' ? { ...body, error: translateError(body) } : body);
+    }
+    next();
+  });
   app.set('trust proxy', 1);
   const session = cookieSession({
     name: 'sp_sess',
@@ -53,7 +62,7 @@ function createApp(config) {
     try {
       await fn(req, res);
     } catch (e) {
-      if (e instanceof L.RuleError) return res.status(400).json({ error: e.message, code: e.code });
+      if (e instanceof L.RuleError) return res.status(400).json({ error: e.message, code: e.code, params: e.params || undefined });
       console.error(e);
       res.status(500).json({ error: 'Ralat sistem. Sila cuba lagi.' });
     }

@@ -9,28 +9,29 @@
 </head>
 <body>
 <main class="wrap" style="max-width:420px;padding-top:48px">
-  <div class="brand"><div class="brand-mark" id="logo"></div><b>Scan &amp; Pesan: Staff</b></div>
-  <h1 style="font-size:26px;margin-bottom:6px">Log masuk</h1>
-  <p class="muted" style="margin:0 0 18px">Pilih tugas anda hari ini.</p>
+  <div class="brand"><div class="brand-mark" id="logo"></div><b data-i18n>Scan &amp; Pesan: Staff</b><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
+  <h1 style="font-size:26px;margin-bottom:6px" data-i18n>Log masuk</h1>
+  <p class="muted" style="margin:0 0 18px" data-i18n>Pilih tugas anda hari ini.</p>
   <form id="f" class="stack">
     <div class="stack" id="roles" role="radiogroup" aria-label="Tugas">
-      <button type="button" class="opt" data-role="kitchen" aria-pressed="false"><b>Dapur</b><span class="radio"></span><small>Sediakan pesanan</small></button>
-      <button type="button" class="opt" data-role="runner" aria-pressed="false"><b>Runner</b><span class="radio"></span><small>Hantar ke kerusi dan terima bayaran</small></button>
-      <button type="button" class="opt" data-role="admin" aria-pressed="false"><b>Admin</b><span class="radio"></span><small>Pengurus: laporan dan tetapan</small></button>
+      <button type="button" class="opt" data-role="kitchen" aria-pressed="false"><b data-i18n>Dapur</b><span class="radio"></span><small data-i18n>Sediakan pesanan</small></button>
+      <button type="button" class="opt" data-role="runner" aria-pressed="false"><b>Runner</b><span class="radio"></span><small data-i18n>Hantar ke kerusi dan terima bayaran</small></button>
+      <button type="button" class="opt" data-role="admin" aria-pressed="false"><b>Admin</b><span class="radio"></span><small data-i18n>Pengurus: laporan dan tetapan</small></button>
     </div>
-    <label class="field" id="nameBox" hidden><span class="small muted">Nama anda</span>
-      <input class="input" id="name" maxlength="30" autocomplete="name" placeholder="cth. Aiman">
-      <span class="small muted" style="margin-top:4px">Nama ini dipaparkan kepada penonton dan dalam laporan tunai. Guna nama yang sama setiap kali.</span></label>
+    <label class="field" id="nameBox" hidden><span class="small muted" data-i18n>Nama anda</span>
+      <input class="input" id="name" maxlength="30" autocomplete="name" placeholder="cth. Aiman" data-i18n-ph>
+      <span class="small muted" style="margin-top:4px" data-i18n>Nama ini dipaparkan kepada penonton dan dalam laporan tunai. Guna nama yang sama setiap kali.</span></label>
     <label class="field" id="pinBox" hidden><span class="small muted" id="pinLabel">PIN</span>
       <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <p class="error" id="err" hidden></p>
-    <button class="btn primary block" type="submit" id="go" disabled>Log masuk</button>
+    <button class="btn primary block" type="submit" id="go" disabled data-i18n>Log masuk</button>
   </form>
 </main>
+<script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>
 <script>
 (function () {
-  const { api, store } = window.SP;
+  const { api, store, t } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
   const HOME = { kitchen: '/dapur', runner: '/runner', admin: '/admin' };
@@ -46,7 +47,7 @@
     });
     $('nameBox').hidden = r === 'admin';
     $('pinBox').hidden = false;
-    $('pinLabel').textContent = r === 'admin' ? 'PIN admin' : 'PIN staff';
+    $('pinLabel').textContent = t(r === 'admin' ? 'PIN admin' : 'PIN staff');
     $('go').disabled = false;
     (r !== 'admin' && !$('name').value ? $('name') : $('pin')).focus();
   }

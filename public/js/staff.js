@@ -26,7 +26,7 @@
       const socket = window.io();
       socket.on('orders:changed', refresh);
       socket.on('connect', refresh);
-      socket.on('disconnect', () => onError('Sambungan terputus. Menyambung semula…'));
+      socket.on('disconnect', () => onError(window.SP.t('Sambungan terputus. Menyambung semula…')));
     }
     // Sandaran jika socket tidak sampai, dan untuk kemas kini kiraan minit.
     setInterval(refresh, 20000);

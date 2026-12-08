@@ -248,3 +248,20 @@ test('mod tanpa jadual: semua dewan aktif dibuka, sekatan kerusi tamat', async (
   clock = new Date(2026, 11, 15, 2, 0);
   assert.deepEqual(await (await fetch(`${base}/api/public/showings`)).json(), []);
 });
+
+test('mesej ralat dalam bahasa Inggeris bila X-Lang: en', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await (await fetch(`${env.base}/api/public/showings`)).json()).find((s) => s.hall_code === 'D3');
+  const post = (body, lang) => fetch(`${env.base}/api/public/orders`, {
+    method: 'POST', headers: { 'content-type': 'application/json', ...(lang ? { 'x-lang': lang } : {}) }, body: JSON.stringify(body),
+  }).then((r) => r.json());
+  const base = { showingId: s3.id, items: [{ code: 'M01', qty: 1 }], payment: 'qr' };
+  assert.equal((await post({ ...base, seat: 'F9' }, 'en')).error, 'Seat F9 does not exist in this hall.');
+  assert.equal((await post({ ...base, seat: 'F9' })).error, 'Kerusi F9 tiada dalam dewan ini.');
+  assert.equal((await post({ ...base, seat: 'F12', items: [{ code: 'C01', qty: 1 }] }, 'en')).error, 'Please choose a flavour for Combo Couple.');
+  assert.equal((await post({ ...base, seat: 'F12', payment: 'x' }, 'en')).error, 'Please choose a payment method.');
+});

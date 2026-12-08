@@ -108,7 +108,7 @@ function createOrder(db, input, now = new Date()) {
     const payment = input.payment === 'cash' ? 'cash' : input.payment === 'qr' ? 'qr' : null;
     if (!payment) throw new RuleError('Pilih cara bayar.', 'payment');
     if (payment === 'cash' && total_cents > settings.cash_limit_rm * 100) {
-      throw new RuleError(`Pesanan tunai maksimum RM${settings.cash_limit_rm}. Sila pilih DuitNow QR.`, 'cash_limit');
+      throw new RuleError(`Pesanan tunai maksimum RM${settings.cash_limit_rm}. Sila pilih DuitNow QR.`, 'cash_limit', { limit: settings.cash_limit_rm });
     }
 
     const note = String(input.note || '').trim().slice(0, 120);

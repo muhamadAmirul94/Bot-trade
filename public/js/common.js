@@ -5,13 +5,52 @@
 
   const rm = (cents) => `RM${(Number(cents || 0) / 100).toFixed(2)}`;
 
+  // ---------- bahasa (BM / EN) ----------
+  // Teks sumber dalam BM; kamus EN dalam /js/i18n.js. Pilihan disimpan, jika tiada ikut bahasa telefon.
+  const LANG = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('sp_lang'));
+      if (s === 'en' || s === 'ms') return s;
+    } catch { /* abaikan */ }
+    return /^(ms|id)/i.test(navigator.language || '') ? 'ms' : 'en';
+  })();
+  const DICT = LANG === 'en' ? window.SP_EN || {} : {};
+  const t = (s, vars) => {
+    let out = DICT[s] || s;
+    if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+    return out;
+  };
+  // Nama kumpulan pilihan menu (Perisa, Air 1, Perisa mandu) dalam bahasa semasa.
+  const groupLabel = (name) => {
+    if (LANG !== 'en') return name;
+    const m = /^perisa\s+(.+)$/i.exec(name);
+    if (m) return `${m[1].charAt(0).toUpperCase()}${m[1].slice(1)} flavour`;
+    return name.replace(/^perisa\b/i, 'Flavour').replace(/^air\b/i, 'Drink');
+  };
+  function applyI18n() {
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'ms';
+    document.title = t(document.title);
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.textContent.trim()); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.placeholder); });
+    document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.getAttribute('aria-label'))); });
+    const btn = document.getElementById('lang');
+    if (btn) {
+      btn.textContent = LANG === 'en' ? 'BM' : 'EN';
+      btn.setAttribute('aria-label', LANG === 'en' ? 'Tukar ke Bahasa Melayu' : 'Switch to English');
+      btn.addEventListener('click', () => {
+        try { localStorage.setItem('sp_lang', JSON.stringify(LANG === 'en' ? 'ms' : 'en')); } catch { /* abaikan */ }
+        location.reload();
+      });
+    }
+  }
+
   const clock = (ts) => {
     if (!ts) return '';
-    return new Date(ts).toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit', hour12: true });
+    return new Date(ts).toLocaleTimeString(LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit', hour12: true });
   };
 
   async function api(path, opts = {}) {
-    const init = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+    const init = { method: opts.method || 'GET', headers: { 'X-Lang': LANG }, credentials: 'same-origin' };
     if (opts.body !== undefined) {
       if (opts.raw) {
         init.body = opts.body;
@@ -25,14 +64,14 @@
     try {
       res = await fetch(path, init);
     } catch {
-      throw new Error('Tiada sambungan internet. Sila cuba lagi.');
+      throw new Error(t('Tiada sambungan internet. Sila cuba lagi.'));
     }
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && opts.redirectOnAuth !== false && !location.pathname.startsWith('/login')) {
       location.href = `/login.html?next=${encodeURIComponent(location.pathname)}`;
     }
     if (!res.ok) {
-      const e = new Error(data.error || 'Ralat. Sila cuba lagi.');
+      const e = new Error(data.error || t('Ralat. Sila cuba lagi.'));
       e.data = data;
       throw e;
     }
@@ -104,7 +143,7 @@
     } catch { /* abaikan */ }
   }
 
-  const PAY_LABEL = { qr: 'DuitNow QR', cash: 'Tunai' };
+  const PAY_LABEL = { qr: 'DuitNow QR', cash: t('Tunai') };
   const LOGO = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1.6 12H6.6z" fill="#fff"/><path d="M5 9h3l1 12H6.6zM10.5 9h3v12h-3zM16 9h3l-1.6 12H15z" fill="#e2405c"/><g fill="#ffe7a0"><circle cx="7.5" cy="7.5" r="2.4"/><circle cx="11" cy="6" r="2.6"/><circle cx="14.5" cy="6.4" r="2.6"/><circle cx="17" cy="8" r="2.2"/></g></svg>';
 
   /**
@@ -127,9 +166,9 @@
       try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch { /* iPhone tidak bergetar */ }
     };
     const paint = () => {
-      button.textContent = !on ? 'Bunyi: mati' : unlocked ? 'Bunyi: hidup' : 'Ketik untuk hidupkan bunyi';
+      button.textContent = t(!on ? 'Bunyi: mati' : unlocked ? 'Bunyi: hidup' : 'Ketik untuk hidupkan bunyi');
       button.className = `btn small ${on && unlocked ? 'ghost' : 'primary'}`;
-      document.title = pending ? `(${pending}) ${title}` : title;
+      document.title = pending ? `(${pending}) ${t(title)}` : t(title);
     };
     const unlock = () => {
       if (unlocked || !on) return;
@@ -161,5 +200,6 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, thumb, logout, beep, unlockAudio, alerter, PAY_LABEL, LOGO };
+  window.SP = { esc, rm, clock, api, toast, store, thumb, logout, beep, unlockAudio, alerter, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  applyI18n();
 })();

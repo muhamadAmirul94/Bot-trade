@@ -1,5 +1,5 @@
 (function () {
-  const { esc, rm, api, store, thumb } = window.SP;
+  const { esc, rm, api, store, thumb, t, groupLabel } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
 
@@ -23,7 +23,7 @@
       .then((o) => {
         if (['delivered', 'cancelled'].includes(o.status)) return;
         $('activeOrder').hidden = false;
-        $('activeOrderText').textContent = `${o.number}, ${o.hall_name} ${o.seat}: ${o.status_label}`;
+        $('activeOrderText').textContent = `${o.number}, ${o.hall_name} ${o.seat}: ${t(o.status_label)}`;
         $('activeOrderLink').href = `/pesanan?id=${o.id}&t=${encodeURIComponent(last.t)}`;
       })
       .catch(() => {});
@@ -38,13 +38,13 @@
       return;
     }
     if (!state.showings.length) {
-      $('halls').innerHTML = '<div class="empty">Pesanan dari kerusi belum dibuka sekarang.<br>Sila cuba semula nanti atau ke kaunter.</div>';
+      $('halls').innerHTML = `<div class="empty">${t('Pesanan dari kerusi belum dibuka sekarang.')}<br>${t('Sila cuba semula nanti atau ke kaunter.')}</div>`;
       return;
     }
     // Tanpa jadual: tiada nama filem, jadi dewan disusun 2 lajur supaya kotak kerusi kelihatan.
     const noFilm = state.showings.every((s) => !s.film);
     $('halls').classList.toggle('grid2', noFilm);
-    $('hallLabel').textContent = noFilm ? 'Dewan (lihat tiket anda)' : 'Dewan yang sedang tayang';
+    $('hallLabel').textContent = t(noFilm ? 'Dewan (lihat tiket anda)' : 'Dewan yang sedang tayang');
     const saved = store.get('sp_seat');
     const pre = saved && state.showings.find((s) => s.id === saved.showingId);
     renderHalls();
@@ -73,7 +73,7 @@
     const rows = state.showing ? state.showing.rows : [];
     $('seatBox').hidden = !state.showing;
     const prev = $('seatRow').value;
-    $('seatRow').innerHTML = '<option value="">Pilih</option>' + rows.map((r) => `<option>${esc(r.row)}</option>`).join('');
+    $('seatRow').innerHTML = `<option value="">${t('Pilih')}</option>` + rows.map((r) => `<option>${esc(r.row)}</option>`).join('');
     if (rows.some((r) => r.row === prev)) $('seatRow').value = prev;
     seatHint();
     updateSeatCta();
@@ -81,7 +81,7 @@
 
   function seatHint() {
     const r = state.showing && state.showing.rows.find((x) => x.row === $('seatRow').value);
-    $('seatHint').textContent = r ? `Baris ${r.row}: kerusi ${r.from} hingga ${r.to}${r.missing ? ` (tiada ${r.missing.replace(/,/g, ', ')})` : ''}` : '';
+    $('seatHint').textContent = r ? t('Baris {row}: kerusi {from} hingga {to}', r) + (r.missing ? ` (${t('tiada {list}', { list: r.missing.replace(/,/g, ', ') })})` : '') : '';
   }
 
   function seatValue() {
@@ -92,7 +92,7 @@
 
   function updateSeatCta() {
     if (state.step !== 'seat') return;
-    $('ctaL').textContent = 'Teruskan ke menu';
+    $('ctaL').textContent = t('Teruskan ke menu');
     $('ctaR').textContent = '';
     $('cta').disabled = !(state.showing && seatValue());
   }
@@ -111,9 +111,9 @@
     const n = Number($('seatNum').value);
     const missing = r ? String(r.missing || '').split(',').map((x) => Number(x.trim())) : [];
     if (!r || !Number.isInteger(n) || n < r.from || n > r.to || missing.includes(n)) {
-      $('seatErr').textContent = !r ? 'Pilih baris kerusi.' : missing.includes(n)
-        ? `Kerusi ${r.row}${n} tiada dalam dewan ini. Sila semak tiket anda.`
-        : `Baris ${r.row} hanya ada kerusi ${r.from} hingga ${r.to}.`;
+      $('seatErr').textContent = !r ? t('Pilih baris kerusi.') : missing.includes(n)
+        ? t('Kerusi {seat} tiada dalam dewan ini. Sila semak tiket anda.', { seat: `${r.row}${n}` })
+        : t('Baris {row} hanya ada kerusi {from} hingga {to}.', r);
       $('seatErr').hidden = false;
       return false;
     }
@@ -128,7 +128,7 @@
     const cats = [...new Set(state.menu.map((m) => m.category))];
     state.category = state.category && cats.includes(state.category) ? state.category : cats[0];
     $('tabs').innerHTML = cats
-      .map((c) => `<button role="tab" data-cat="${esc(c)}" class="${c === state.category ? 'on' : ''}" aria-selected="${c === state.category}">${esc(c)}</button>`)
+      .map((c) => `<button role="tab" data-cat="${esc(c)}" class="${c === state.category ? 'on' : ''}" aria-selected="${c === state.category}">${esc(t(c))}</button>`)
       .join('');
     // Buang item yang sudah tiada (atau pilihannya sudah berubah) daripada troli.
     for (const [key, l] of [...state.cart]) {
@@ -144,17 +144,17 @@
       ? list
           .map((m) => {
             const q = qtyOf(m.code);
-            const desc = [m.size && `Saiz ${m.size}`, m.description].filter(Boolean).join(', ');
+            const desc = [m.size && `${t('Saiz')} ${m.size}`, m.description].filter(Boolean).join(', ');
             return `<div class="item">
               <div class="thumb" style="background:${thumb(m.category)}"></div>
               <div><b>${esc(m.name)}</b><small>${esc(desc)}</small><small style="color:var(--ink);font-weight:700">${rm(m.price_cents)}</small>
-              ${m.allergens ? `<small>Alahan: ${esc(m.allergens)}</small>` : ''}
-              ${m.options.length ? `<small class="opts">Pilih ${esc([...new Set(m.options.map((g) => g.name.toLowerCase().replace(/^air \d+$/, 'air')))].join(' & '))}</small>` : ''}</div>
-              <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="Kurang ${esc(m.name)}">−</button><span>${q}</span>` : ''}
-              <button class="plus" data-inc="${esc(m.code)}" aria-label="Tambah ${esc(m.name)}">+</button></div></div>`;
+              ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
+              ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}</div>
+              <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span>${q}</span>` : ''}
+              <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div>`;
           })
           .join('')
-      : '<div class="empty">Tiada item dalam kategori ini.</div>';
+      : `<div class="empty">${t('Tiada item dalam kategori ini.')}</div>`;
     updateMenuCta();
   }
 
@@ -194,7 +194,7 @@
     $('optTitle').textContent = m.name;
     $('optPrice').textContent = rm(m.price_cents);
     $('optGroups').innerHTML = m.options
-      .map((g, gi) => `<div class="label">${esc(g.name)}</div><div class="choices" data-g="${gi}">${g.choices
+      .map((g, gi) => `<div class="label">${esc(groupLabel(g.name))}</div><div class="choices" data-g="${gi}">${g.choices
         .map((c, ci) => `<button data-c="${ci}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>`)
       .join('');
     $('optAdd').disabled = true;
@@ -223,8 +223,8 @@
   function updateMenuCta() {
     if (state.step !== 'menu') return;
     const n = cartCount();
-    $('ctaL').textContent = n ? `${n} item` : 'Pilih item';
-    $('ctaR').textContent = n ? `Semak ${rm(cartTotal())}` : '';
+    $('ctaL').textContent = n ? t('{n} item', { n }) : t('Pilih item');
+    $('ctaR').textContent = n ? t('Semak {amt}', { amt: rm(cartTotal()) }) : '';
     $('cta').disabled = !n;
   }
 
@@ -250,17 +250,17 @@
 
   // ---------- langkah 3 ----------
   function renderConfirm() {
-    $('confirmSeat').textContent = `Hantar ke ${state.showing.hall_name}, ${state.seat}`;
+    $('confirmSeat').textContent = t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
     const lines = cartLines();
     $('summary').innerHTML =
       lines.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
-      `<div class="line tot"><span>Jumlah</span><span class="nowrap">${rm(cartTotal())}</span></div>`;
+      `<div class="line tot"><span>${t('Jumlah')}</span><span class="nowrap">${rm(cartTotal())}</span></div>`;
     const cashOk = cartTotal() <= state.cashLimit;
     const cashBtn = document.querySelector('[data-pay="cash"]');
     cashBtn.disabled = !cashOk;
-    $('cashNote').textContent = cashOk ? 'Sediakan duit kecil jika boleh' : `Tunai hanya untuk pesanan sehingga ${rm(state.cashLimit)}`;
+    $('cashNote').textContent = cashOk ? t('Sediakan duit kecil jika boleh') : t('Tunai hanya untuk pesanan sehingga {amt}', { amt: rm(state.cashLimit) });
     if (!cashOk && state.pay === 'cash') setPay('qr');
-    $('ctaL').textContent = 'Hantar pesanan';
+    $('ctaL').textContent = t('Hantar pesanan');
     $('ctaR').textContent = rm(cartTotal());
     $('cta').disabled = state.sending;
   }
@@ -317,7 +317,7 @@
     if (step === 'seat') { await loadShowings(); updateSeatCta(); }
     if (step === 'menu') {
       $('changeSeat').textContent = `${state.showing.hall_name}, ${state.seat} ✎`;
-      $('items').innerHTML = '<div class="empty">Memuatkan menu…</div>';
+      $('items').innerHTML = `<div class="empty">${t('Memuatkan menu…')}</div>`;
       updateMenuCta();
       try { await loadMenu(); } catch (e) { $('items').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
     }

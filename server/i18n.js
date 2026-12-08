@@ -1,0 +1,55 @@
+// Mesej ralat dalam Bahasa Inggeris untuk klien yang menghantar header X-Lang: en.
+const STATIC = {
+  'Format kerusi tidak sah. Contoh: F12': 'Invalid seat format. Example: F12',
+  'Pesanan kosong.': 'Your order is empty.',
+  'Terlalu banyak item.': 'Too many items.',
+  'Kuantiti tidak sah.': 'Invalid quantity.',
+  'Item tidak dijumpai.': 'Item not found.',
+  'Item berganda dalam pesanan.': 'Duplicate item in the order.',
+  'Tayangan tidak dijumpai.': 'Hall not found.',
+  'Pesanan untuk tayangan ini sudah ditutup.': 'Ordering for this hall is closed.',
+  'Kerusi ini tidak boleh membuat pesanan untuk tayangan ini. Sila hubungi kaunter.': 'This seat cannot order for this showing. Please contact the counter.',
+  'Kerusi ini sudah ada pesanan yang sedang diproses.': 'This seat already has an order in progress.',
+  'Dapur sedang penuh. Sila cuba lagi dalam beberapa minit.': 'The kitchen is busy. Please try again in a few minutes.',
+  'Pilih cara bayar.': 'Please choose a payment method.',
+  'Pesanan tidak dijumpai.': 'Order not found.',
+  'Status pesanan ini tidak boleh diubah.': 'This order status cannot be changed.',
+  'Hanya dapur boleh ubah status ini.': 'Only the kitchen can change this status.',
+  'Hanya runner boleh ambil pesanan.': 'Only runners can take orders.',
+  'Pesanan sudah dikemas kini oleh staff lain.': 'This order was already updated by another staff member.',
+  'Hanya runner boleh tandakan hantaran.': 'Only runners can mark deliveries.',
+  'Pilih cara bayaran yang diterima.': 'Choose the payment method received.',
+  'Ambil pesanan dahulu sebelum tandakan sampai.': 'Take the order before marking it delivered.',
+  'Pesanan ini dipegang oleh runner lain.': 'This order is held by another runner.',
+  'Pesanan ini sudah selesai.': 'This order is already finished.',
+  'Masukkan nama anda (2 hingga 30 huruf).': 'Enter your name (2 to 30 characters).',
+  'PIN salah.': 'Wrong PIN.',
+  'Staff tidak dijumpai.': 'Staff not found.',
+  'Nama ini telah dinyahaktifkan oleh admin.': 'This name has been deactivated by the admin.',
+  'Sila log masuk.': 'Please log in.',
+  'Akses tidak dibenarkan.': 'Access denied.',
+  'QR DuitNow belum dimuat naik.': 'The DuitNow QR has not been uploaded yet.',
+  'Tidak dijumpai.': 'Not found.',
+  'Ralat sistem. Sila cuba lagi.': 'System error. Please try again.',
+};
+
+const groupEn = (name) => {
+  const m = /^perisa\s+(.+)$/i.exec(name);
+  if (m) return `${m[1].toLowerCase()} flavour`;
+  return name.replace(/^perisa\b/i, 'flavour').replace(/^air\b/i, 'drink').toLowerCase();
+};
+
+const DYNAMIC = {
+  seat_row: (p) => `Row ${p.row} does not exist in this hall.`,
+  seat_number: (p) => `Seat ${p.seat} does not exist in this hall.`,
+  sold_out: (p) => `${p.item} is sold out.`,
+  option: (p) => `Please choose a ${groupEn(p.group)} for ${p.item}.`,
+  cash_limit: (p) => `Cash orders are limited to RM${p.limit}. Please choose DuitNow QR.`,
+};
+
+function translateError(body) {
+  if (body.code && body.params && DYNAMIC[body.code]) return DYNAMIC[body.code](body.params);
+  return STATIC[body.error] || body.error;
+}
+
+module.exports = { translateError };

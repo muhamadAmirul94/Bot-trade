@@ -8,14 +8,17 @@
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #7d0d22; color: #fbf1f2; }
-  .poster { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 22mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10mm; }
+  .poster { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 18mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8mm; }
   h1 { font-size: 56pt; line-height: 1; margin: 0; letter-spacing: -0.01em; }
   .sub { font-size: 20pt; color: #ffd3db; margin: 0; }
-  .qr { background: #fff; border-radius: 8mm; padding: 8mm; width: 120mm; }
+  .qr { background: #fff; border-radius: 8mm; padding: 8mm; width: 110mm; }
   .qr img { width: 100%; display: block; }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; width: 100%; font-size: 14pt; }
   .steps b { display: block; width: 12mm; height: 12mm; line-height: 12mm; border-radius: 50%; background: #ffcc33; color: #2a1300; margin: 0 auto 3mm; }
-  .pay { font-size: 15pt; color: #ffd3db; }
+  .pay { font-size: 15pt; color: #ffd3db; margin: 0; }
+  .en { display: block; font-size: 0.55em; font-weight: 600; color: #ffd3db; margin-top: 2mm; letter-spacing: 0; }
+  .steps .en { font-size: 11pt; margin-top: 1mm; }
+  .sub .en, .pay .en { font-size: 0.8em; color: #f3b6c2; margin-top: 1mm; }
   .print { position: fixed; right: 16px; top: 16px; padding: 10px 16px; border-radius: 10px; border: 0; background: #ffcc33; font-weight: 800; cursor: pointer; }
   @media print { .print { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
@@ -23,15 +26,15 @@
 <body>
 <button class="print" onclick="window.print()">Cetak</button>
 <div class="poster">
-  <p class="sub">Lapar semasa tayangan?</p>
-  <h1>Scan &amp; pesan.<br>Kami hantar ke kerusi.</h1>
+  <p class="sub">Lapar semasa tayangan?<span class="en">Hungry during the movie?</span></p>
+  <h1>Scan &amp; pesan.<br>Kami hantar ke kerusi.<span class="en">Scan &amp; order. We deliver to your seat.</span></h1>
   <div class="qr"><img src="/api/admin/qr.svg" alt="QR untuk pesan makanan"></div>
   <div class="steps">
-    <div><b>1</b>Scan QR</div>
-    <div><b>2</b>Pilih dewan &amp; kerusi</div>
-    <div><b>3</b>Pilih menu</div>
+    <div><b>1</b>Scan QR<span class="en">Scan the QR</span></div>
+    <div><b>2</b>Pilih dewan &amp; kerusi<span class="en">Choose hall &amp; seat</span></div>
+    <div><b>3</b>Pilih menu<span class="en">Choose your food</span></div>
   </div>
-  <p class="pay">Bayar bila makanan sampai: DuitNow QR atau tunai</p>
+  <p class="pay">Bayar bila makanan sampai: DuitNow QR atau tunai<span class="en">Pay when your food arrives: DuitNow QR or cash</span></p>
 </div>
 </body>
 </html>

@@ -9,8 +9,8 @@
 </head>
 <body>
 <main class="wrap" style="padding-bottom:32px">
-  <div class="brand"><div class="brand-mark" id="logo"></div><b>Menu Wayang</b></div>
-  <div id="loading" class="empty">Memuatkan pesanan…</div>
+  <div class="brand"><div class="brand-mark" id="logo"></div><b data-i18n>Menu Wayang</b><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
+  <div id="loading" class="empty" data-i18n>Memuatkan pesanan…</div>
   <p id="err" class="error" hidden></p>
 
   <div id="view" hidden>
@@ -21,7 +21,7 @@
     </div>
     <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
-    <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner"></svg></div>
+    <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner" data-i18n-label></svg></div>
 
     <div style="margin-top:14px">
       <h2 id="statusTitle" style="font-size:20px"></h2>
@@ -33,18 +33,19 @@
 
     <div class="card row" id="runnerBox" style="margin-top:14px" hidden>
       <div class="avatar" id="runnerInitial"></div>
-      <div class="grow"><b id="runnerName"></b><div class="small muted">Runner anda</div></div>
+      <div class="grow"><b id="runnerName"></b><div class="small muted" data-i18n>Runner anda</div></div>
       <span class="tag" id="payTag"></span>
     </div>
 
     <ol class="tl" id="tl"></ol>
 
     <div class="card sum" id="summary" style="margin-top:16px"></div>
-    <a class="btn ghost block" href="/" style="margin-top:16px">Pesan lagi</a>
+    <a class="btn ghost block" href="/" style="margin-top:16px" data-i18n>Pesan lagi</a>
   </div>
 </main>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/order.js"></script>
 </body>
