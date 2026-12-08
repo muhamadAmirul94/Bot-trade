@@ -118,6 +118,23 @@ function isOrderable(showing, now, settings) {
  * Kira jumlah pesanan daripada senarai item penonton.
  * items: [{ code, qty }], menu: Map(code -> row menu)
  */
+/**
+ * Pilihan item, cth. "Perisa: Caramel / Butter; Air: Coca-Cola / Sprite"
+ * -> [{ name: 'Perisa', choices: ['Caramel', 'Butter'] }, ...]
+ */
+function parseOptions(text) {
+  return String(text || '')
+    .split(/[;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((g) => {
+      const i = g.indexOf(':');
+      if (i < 1) return null;
+      const choices = g.slice(i + 1).split(/[/|]/).map((c) => c.trim()).filter(Boolean);
+      return choices.length ? { name: g.slice(0, i).trim(), choices } : null;
+    });
+}
+
 function computeOrder(items, menu) {
   if (!Array.isArray(items) || items.length === 0) throw new RuleError('Pesanan kosong.', 'empty');
   if (items.length > 30) throw new RuleError('Terlalu banyak item.', 'too_many');
@@ -127,15 +144,22 @@ function computeOrder(items, menu) {
   for (const it of items) {
     const code = String(it && it.code);
     const qty = Number(it && it.qty);
-    if (seen.has(code)) throw new RuleError('Item berganda dalam pesanan.', 'dup');
-    seen.add(code);
     if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new RuleError('Kuantiti tidak sah.', 'qty');
     const m = menu.get(code);
     if (!m) throw new RuleError('Item tidak dijumpai.', 'item');
     if (!m.available) throw new RuleError(`${m.name} sudah habis.`, 'sold_out');
+    const chosen = (it && typeof it.options === 'object' && it.options) || {};
+    const picks = parseOptions(m.options).filter(Boolean).map((g) => {
+      const c = chosen[g.name];
+      if (!g.choices.includes(c)) throw new RuleError(`Sila pilih ${g.name.toLowerCase()} untuk ${m.name}.`, 'option');
+      return c;
+    });
+    const key = [code, ...picks].join('|');
+    if (seen.has(key)) throw new RuleError('Item berganda dalam pesanan.', 'dup');
+    seen.add(key);
     const lineTotal = m.price_cents * qty;
     total += lineTotal;
-    lines.push({ code, name: m.name, size: m.size || '', qty, price_cents: m.price_cents, line_cents: lineTotal });
+    lines.push({ code, name: m.name, size: m.size || '', options: picks.join(', '), qty, price_cents: m.price_cents, line_cents: lineTotal });
   }
   return { lines, total_cents: total };
 }
@@ -182,6 +206,7 @@ function entrySide(door, seatLabel, maxSeat) {
 
 module.exports = {
   entrySide,
+  parseOptions,
   STATUS,
   STATUS_LABEL,
   NEXT_STATUS,

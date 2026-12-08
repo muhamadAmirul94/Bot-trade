@@ -81,7 +81,8 @@ function createApp(config) {
   api.get('/public/showings', wrap((req, res) => res.json(O.orderableShowings(db, now()))));
 
   api.get('/public/menu', wrap((req, res) => {
-    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens FROM menu WHERE available = 1 ORDER BY sort, name').all();
+    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options FROM menu WHERE available = 1 ORDER BY sort, name').all()
+      .map((m) => ({ ...m, options: L.parseOptions(m.options).filter(Boolean) }));
     const s = getSettings(db);
     res.json({ items, cash_limit_cents: s.cash_limit_rm * 100 });
   }));

@@ -8,6 +8,7 @@ const { openDb } = require('../server/db');
 const { createApp } = require('../server/app');
 
 const NOW = new Date(2026, 11, 14, 20, 50); // 14 Dis 2026, 8:50 PM
+const C01 = { Perisa: 'Caramel', 'Air 1': 'Coca-Cola', 'Air 2': 'Sprite' };
 
 async function setup() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
@@ -72,16 +73,18 @@ test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => 
   assert.ok(s3, 'D3 sepatutnya menerima order');
 
   // Kerusi tidak wujud ditolak.
-  let r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F9', items: [{ code: 'C01', qty: 1 }], payment: 'qr' });
+  let r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F9', items: [{ code: 'C01', qty: 1, options: C01 }], payment: 'qr' });
   assert.equal(r.status, 400);
   assert.equal(r.body.code, 'seat_number');
 
   // Had tunai RM80.
-  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F12', items: [{ code: 'C01', qty: 3 }], payment: 'cash' });
+  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F12', items: [{ code: 'C01', qty: 3, options: C01 }], payment: 'cash' });
   assert.equal(r.body.code, 'cash_limit');
 
   // Pesanan sah.
-  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'f 12', items: [{ code: 'C01', qty: 1 }, { code: 'M01', qty: 1 }], payment: 'cash', note: 'tanpa ais' });
+  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'f 12', items: [{ code: 'C01', qty: 1 }], payment: 'cash' });
+  assert.equal(r.body.code, 'option', 'combo tanpa pilihan ditolak');
+  r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'f 12', items: [{ code: 'C01', qty: 1, options: C01 }, { code: 'M01', qty: 1 }], payment: 'cash', note: 'tanpa ais' });
   assert.equal(r.status, 201);
   const { id, token } = r.body;
 
@@ -95,6 +98,7 @@ test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => 
   assert.equal(track.body.status, 'new');
   assert.equal(track.body.seat, 'F12');
   assert.equal(track.body.total_cents, 3290 + 650);
+  assert.equal(track.body.items[0].options, 'Caramel, Coca-Cola, Sprite');
 
   // Staff tanpa log masuk ditolak.
   assert.equal((await guest('GET', '/api/staff/orders')).status, 401);

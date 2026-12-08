@@ -166,7 +166,7 @@
     }).join('');
 
     $('summary').innerHTML =
-      o.items.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}</span><span class="nowrap">${rm(l.line_cents)}</span></div>`).join('') +
+      o.items.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</span><span class="nowrap">${rm(l.line_cents)}</span></div>`).join('') +
       (o.note ? `<div class="line muted small"><span>Nota: ${esc(o.note)}</span></div>` : '') +
       `<div class="line tot"><span>Jumlah (${esc(PAY_LABEL[o.payment_method])})</span><span class="nowrap">${rm(o.total_cents)}</span></div>`;
   }

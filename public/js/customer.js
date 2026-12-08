@@ -10,7 +10,7 @@
     seat: '',
     menu: [],
     cashLimit: 0,
-    cart: new Map(), // code -> qty
+    cart: new Map(), // kunci (kod + pilihan) -> { code, options, qty }
     category: null,
     pay: 'qr',
     sending: false,
@@ -124,8 +124,11 @@
     $('tabs').innerHTML = cats
       .map((c) => `<button role="tab" data-cat="${esc(c)}" class="${c === state.category ? 'on' : ''}" aria-selected="${c === state.category}">${esc(c)}</button>`)
       .join('');
-    // Buang item yang sudah tiada daripada troli.
-    for (const code of [...state.cart.keys()]) if (!state.menu.some((m) => m.code === code)) state.cart.delete(code);
+    // Buang item yang sudah tiada (atau pilihannya sudah berubah) daripada troli.
+    for (const [key, l] of [...state.cart]) {
+      const m = state.menu.find((x) => x.code === l.code);
+      if (!m || !m.options.every((g) => g.choices.includes(l.options[g.name]))) state.cart.delete(key);
+    }
     renderItems();
   }
 
@@ -134,12 +137,13 @@
     $('items').innerHTML = list.length
       ? list
           .map((m) => {
-            const q = state.cart.get(m.code) || 0;
+            const q = qtyOf(m.code);
             const desc = [m.size && `Saiz ${m.size}`, m.description].filter(Boolean).join(', ');
             return `<div class="item">
               <div class="thumb" style="background:${thumb(m.category)}"></div>
               <div><b>${esc(m.name)}</b><small>${esc(desc)}</small><small style="color:var(--ink);font-weight:700">${rm(m.price_cents)}</small>
-              ${m.allergens ? `<small>Alahan: ${esc(m.allergens)}</small>` : ''}</div>
+              ${m.allergens ? `<small>Alahan: ${esc(m.allergens)}</small>` : ''}
+              ${m.options.length ? `<small class="opts">Pilih ${esc([...new Set(m.options.map((g) => g.name.toLowerCase().replace(/^air \d+$/, 'air')))].join(' & '))}</small>` : ''}</div>
               <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="Kurang ${esc(m.name)}">−</button><span>${q}</span>` : ''}
               <button class="plus" data-inc="${esc(m.code)}" aria-label="Tambah ${esc(m.name)}">+</button></div></div>`;
           })
@@ -148,9 +152,65 @@
     updateMenuCta();
   }
 
-  function cartLines() {
-    return [...state.cart].map(([code, qty]) => ({ m: state.menu.find((x) => x.code === code), qty })).filter((l) => l.m);
+  const qtyOf = (code) => [...state.cart.values()].filter((l) => l.code === code).reduce((a, l) => a + l.qty, 0);
+  const lineKey = (code, options) => [code, ...Object.keys(options).sort().map((k) => `${k}=${options[k]}`)].join('|');
+
+  function addToCart(code, options = {}) {
+    const key = lineKey(code, options);
+    const cur = state.cart.get(key);
+    if (qtyOf(code) >= 20) return;
+    state.cart.set(key, { code, options, qty: (cur ? cur.qty : 0) + 1 });
   }
+
+  // Kurangkan item: untuk item berpilihan, kurangkan yang terakhir ditambah.
+  function removeFromCart(code) {
+    const key = [...state.cart.keys()].reverse().find((k) => state.cart.get(k).code === code);
+    if (!key) return;
+    const l = state.cart.get(key);
+    if (l.qty > 1) l.qty--; else state.cart.delete(key);
+  }
+
+  function cartLines() {
+    return [...state.cart.values()]
+      .map((l) => {
+        const m = state.menu.find((x) => x.code === l.code);
+        return m && { m, qty: l.qty, options: l.options, label: m.options.map((g) => l.options[g.name]).join(', ') };
+      })
+      .filter(Boolean);
+  }
+
+  // ---------- panel pilihan ----------
+  let sheetItem = null;
+  let sheetPick = {};
+  function openSheet(m) {
+    sheetItem = m;
+    sheetPick = {};
+    $('optTitle').textContent = m.name;
+    $('optPrice').textContent = rm(m.price_cents);
+    $('optGroups').innerHTML = m.options
+      .map((g, gi) => `<div class="label">${esc(g.name)}</div><div class="choices" data-g="${gi}">${g.choices
+        .map((c, ci) => `<button data-c="${ci}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>`)
+      .join('');
+    $('optAdd').disabled = true;
+    $('optSheet').hidden = false;
+  }
+  function closeSheet() { $('optSheet').hidden = true; sheetItem = null; }
+  $('optGroups').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    const box = b.parentElement;
+    const g = sheetItem.options[Number(box.dataset.g)];
+    sheetPick[g.name] = g.choices[Number(b.dataset.c)];
+    [...box.children].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    $('optAdd').disabled = !sheetItem.options.every((x) => sheetPick[x.name]);
+  });
+  $('optAdd').addEventListener('click', () => {
+    addToCart(sheetItem.code, { ...sheetPick });
+    closeSheet();
+    renderItems();
+  });
+  $('optCancel').addEventListener('click', closeSheet);
+  $('optSheet').addEventListener('click', (e) => { if (e.target === $('optSheet')) closeSheet(); });
   const cartTotal = () => cartLines().reduce((a, l) => a + l.m.price_cents * l.qty, 0);
   const cartCount = () => cartLines().reduce((a, l) => a + l.qty, 0);
 
@@ -172,11 +232,12 @@
   $('items').addEventListener('click', (e) => {
     const inc = e.target.closest('[data-inc]');
     const dec = e.target.closest('[data-dec]');
-    if (inc) state.cart.set(inc.dataset.inc, Math.min(20, (state.cart.get(inc.dataset.inc) || 0) + 1));
-    if (dec) {
-      const q = (state.cart.get(dec.dataset.dec) || 0) - 1;
-      if (q > 0) state.cart.set(dec.dataset.dec, q); else state.cart.delete(dec.dataset.dec);
+    if (inc) {
+      const m = state.menu.find((x) => x.code === inc.dataset.inc);
+      if (m && m.options.length) return openSheet(m);
+      addToCart(inc.dataset.inc);
     }
+    if (dec) removeFromCart(dec.dataset.dec);
     if (inc || dec) renderItems();
   });
   $('changeSeat').addEventListener('click', () => go('seat'));
@@ -186,7 +247,7 @@
     $('confirmSeat').textContent = `Hantar ke ${state.showing.hall_name}, ${state.seat}`;
     const lines = cartLines();
     $('summary').innerHTML =
-      lines.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
+      lines.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
       `<div class="line tot"><span>Jumlah</span><span class="nowrap">${rm(cartTotal())}</span></div>`;
     const cashOk = cartTotal() <= state.cashLimit;
     const cashBtn = document.querySelector('[data-pay="cash"]');
@@ -221,7 +282,7 @@
         body: {
           showingId: state.showing.id,
           seat: state.seat,
-          items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty })),
+          items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty, options: l.options })),
           payment: state.pay,
           note: $('note').value,
         },

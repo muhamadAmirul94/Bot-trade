@@ -2,7 +2,7 @@
 // Setiap tab dibaca ikut nama kolum (bukan kedudukan), jadi kolum boleh disusun semula.
 const ExcelJS = require('exceljs');
 const { saveSettings } = require('./db');
-const { toMinutes, parseMissing } = require('./logic');
+const { toMinutes, parseMissing, parseOptions } = require('./logic');
 
 function cellValue(v) {
   if (v === null || v === undefined) return null;
@@ -203,9 +203,10 @@ async function importWorkbook(db, buffer) {
 
     if (menu) {
       const up = db.prepare(
-        `INSERT INTO menu (code, name, category, price_cents, size, description, allergens, available, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO menu (code, name, category, price_cents, size, description, allergens, available, sort, options) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(code) DO UPDATE SET name = excluded.name, category = excluded.category, price_cents = excluded.price_cents,
-           size = excluded.size, description = excluded.description, allergens = excluded.allergens, available = excluded.available, sort = excluded.sort`
+           size = excluded.size, description = excluded.description, allergens = excluded.allergens, available = excluded.available,
+           sort = excluded.sort, options = excluded.options`
       );
       for (const r of menu) {
         const code = str(col(r, 'kod item')).toUpperCase();
@@ -214,8 +215,13 @@ async function importWorkbook(db, buffer) {
         if (!code || !name) { err('Menu', r._row, 'Kod Item dan Nama Item wajib diisi.'); continue; }
         if (!Number.isFinite(price) || price < 0) { err('Menu', r._row, 'Harga tidak sah.'); continue; }
         const available = str(col(r, 'tersedia')).toLowerCase() === 'tidak' ? 0 : 1;
+        const options = str(col(r, 'pilihan'));
+        if (parseOptions(options).some((g) => !g)) {
+          err('Menu', r._row, 'Format Pilihan tidak sah. Contoh: Perisa: Caramel / Butter; Air: Coca-Cola / Sprite');
+          continue;
+        }
         up.run(code, name, str(col(r, 'kategori')) || 'Lain-lain', Math.round(price * 100), str(col(r, 'saiz')),
-          str(col(r, 'penerangan')), str(col(r, 'alahan')), available, r._row);
+          str(col(r, 'penerangan')), str(col(r, 'alahan')), available, r._row, options);
         counts.menu++;
       }
     }

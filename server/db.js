@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS menu (
   description TEXT NOT NULL DEFAULT '',
   allergens TEXT NOT NULL DEFAULT '',
   available INTEGER NOT NULL DEFAULT 1,
-  sort INTEGER NOT NULL DEFAULT 0
+  sort INTEGER NOT NULL DEFAULT 0,
+  options TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS staff (
   id INTEGER PRIMARY KEY,
@@ -100,6 +101,10 @@ function openDb(file) {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  // Migrasi: pangkalan data lama tanpa lajur pilihan menu.
+  if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'options')) {
+    db.exec("ALTER TABLE menu ADD COLUMN options TEXT NOT NULL DEFAULT ''");
+  }
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, String(v));
   return db;

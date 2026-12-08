@@ -66,3 +66,24 @@ test('entrySide pilih pintu paling dekat untuk dewan berpintu dua', () => {
   assert.equal(L.entrySide('Kanan', 'A1', 22), 'Kanan');
   assert.equal(L.entrySide('Kiri', 'A22', 22), 'Kiri');
 });
+
+test('pilihan item: wajib pilih, varian berbeza dibenarkan', () => {
+  assert.deepEqual(L.parseOptions('Perisa: Caramel / Butter; Air: Coca-Cola | Sprite'), [
+    { name: 'Perisa', choices: ['Caramel', 'Butter'] },
+    { name: 'Air', choices: ['Coca-Cola', 'Sprite'] },
+  ]);
+  assert.equal(L.parseOptions('tanpa titik bertindih')[0], null);
+  const menu = new Map([['P', { code: 'P', name: 'Classic', price_cents: 2000, available: 1, options: 'Perisa: Caramel / Butter' }]]);
+  assert.throws(() => L.computeOrder([{ code: 'P', qty: 1 }], menu), /pilih perisa/);
+  assert.throws(() => L.computeOrder([{ code: 'P', qty: 1, options: { Perisa: 'Coklat' } }], menu), /pilih perisa/);
+  const r = L.computeOrder([
+    { code: 'P', qty: 1, options: { Perisa: 'Caramel' } },
+    { code: 'P', qty: 2, options: { Perisa: 'Butter' } },
+  ], menu);
+  assert.equal(r.total_cents, 6000);
+  assert.deepEqual(r.lines.map((l) => l.options), ['Caramel', 'Butter']);
+  assert.throws(() => L.computeOrder([
+    { code: 'P', qty: 1, options: { Perisa: 'Caramel' } },
+    { code: 'P', qty: 1, options: { Perisa: 'Caramel' } },
+  ], menu), /berganda/);
+});

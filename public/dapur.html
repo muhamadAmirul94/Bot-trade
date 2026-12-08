@@ -42,7 +42,7 @@
   const mins = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
 
   function ticket(o, isNew) {
-    const items = o.items.map((i) => `<li>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''} <b>x${i.qty}</b></li>`).join('');
+    const items = o.items.map((i) => `<li>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''} <b>x${i.qty}</b>${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</li>`).join('');
     let acts = '';
     if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">Mula sedia</button><button class="btn danger small" data-cancel="${o.id}">Batal</button>`;
     if (o.status === 'preparing') acts = `<button class="btn go small" data-adv="${o.id}">Siap, panggil runner</button><button class="btn danger small" data-cancel="${o.id}">Batal</button>`;

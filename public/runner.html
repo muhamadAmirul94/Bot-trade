@@ -47,7 +47,7 @@
   $('logo').innerHTML = SP.LOGO;
   let me = null;
 
-  const items = (o) => o.items.map((i) => `${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}`).join(', ');
+  const items = (o) => o.items.map((i) => `${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? ` (${esc(i.options)})` : ''}`).join(', ');
   const door = (o) => {
     const two = /kiri/i.test(o.door || '') && /kanan/i.test(o.door || '');
     return `Masuk pintu ${esc(String(o.entry || o.door || 'Kiri').toLowerCase())}${two ? ' (paling dekat)' : ''}`;
