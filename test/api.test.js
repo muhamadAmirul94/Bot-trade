@@ -651,3 +651,44 @@ test('butang panggil candy bar: selepas 3 minit, sekali sahaja, staff terima', a
   const pv = (await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
   assert.ok(pv.nudge.ack);
 });
+
+test('tambah item ke pesanan sedia ada: sebelum siap sahaja, jumlah dikemas kini', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const guest = mk(); const kitchen = mk();
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const created = await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A1', items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const o = created.body;
+  const add = (items, tok = o.token) => guest('POST', `/api/public/orders/${o.id}/add`, { t: tok, items });
+  const before = (await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
+  assert.equal(before.can_add, true);
+  assert.equal((await add([{ code: 'M01', qty: 1 }], 'salah')).status, 404);
+  const r = await add([{ code: 'M01', qty: 2 }]);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.total_cents, before.total_cents * 3);
+  assert.equal(r.body.add_count, 1);
+  assert.equal(r.body.items.length, 2);
+  assert.equal(r.body.items[1].added, 1);
+  assert.equal(r.body.items[1].qty, 2);
+  await kitchen('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti', pin: '1111' });
+  const row = (await kitchen('GET', '/api/staff/orders')).body.find((x) => x.id === o.id);
+  assert.ok(row.added_at);
+  assert.equal(row.add_count, 1);
+  // Masih boleh tambah semasa disediakan, tetapi tidak selepas siap.
+  await kitchen('POST', `/api/staff/orders/${o.id}/advance`, {});
+  assert.equal((await add([{ code: 'M01', qty: 1 }])).status, 200);
+  await kitchen('POST', `/api/staff/orders/${o.id}/advance`, {});
+  const late = await add([{ code: 'M01', qty: 1 }]);
+  assert.equal(late.body.code, 'add_state');
+  assert.equal((await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body.can_add, false);
+});

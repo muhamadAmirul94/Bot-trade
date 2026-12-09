@@ -845,3 +845,15 @@ html.sos-on, html.sos-on body { overflow: hidden; }
   .run-map { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { .rm-route { animation: none; } }
+
+/* Tambah item ke pesanan sedia ada */
+.add-box { margin-top: 14px; display: grid; gap: 8px; text-align: center; }
+.add-btn { background: linear-gradient(180deg, #ffd54a, #f0a500); color: #3a2200; font-size: 17px; font-weight: 900; padding: 13px; text-decoration: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.add-tag, .add-new { font-style: normal; display: inline-block; padding: 1px 7px; border-radius: 99px; background: #ffcc33; color: #3a2200; font-size: 11px; font-weight: 900; vertical-align: 1px; }
+.line.added { background: rgba(255,204,51,.08); border-radius: 8px; }
+.t-items li.added { box-shadow: inset 3px 0 0 #ffcc33; background: rgba(255,204,51,.12) !important; }
+.add-tag-staff { background: #b07a00; }
+.ticket.just-added { animation: justAdded .6s ease-in-out 8 alternate; }
+@keyframes justAdded { to { box-shadow: 0 0 0 4px #ffcc33, 0 0 30px rgba(255,204,51,.6); } }
+body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .ticket.just-added { animation: none; box-shadow: 0 0 0 4px #ffcc33; } }

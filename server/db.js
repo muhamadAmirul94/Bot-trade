@@ -180,6 +180,10 @@ function openDb(file) {
   for (const [col, type] of [['nudged_at', 'INTEGER'], ['nudge_ack_at', 'INTEGER']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
+  // Penonton tambah item ke pesanan sedia ada: bila kali terakhir dan berapa kali.
+  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0']]) {
+    if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+  }
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('scan_key', ?)").run(newScanKey());
   // Nama panggung dipapar kepada penonton dan pada poster (boleh ubah di Admin › Tetapan).

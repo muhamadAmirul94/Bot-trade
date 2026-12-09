@@ -286,8 +286,9 @@
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
     const sosTag = isSos(o) ? `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>` : '';
     const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
+    const addTag = o.add_count && ['new', 'preparing'].includes(o.status) ? `<div class="od-tag add-tag-staff">➕ ${t('Item ditambah')}${o.add_count > 1 ? ` ×${o.add_count}` : ''} · ${esc(clock(o.added_at))}</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
-    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}">${sosTag}${od}${big}
+    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${addTag}${od}${big}
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
@@ -299,7 +300,7 @@
   }
 
   // Senarai item bergambar (tiket, kad hantar dan popup pesanan besar).
-  const itemList = (o) => `<ul class="t-items">${o.items.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('')}</ul>`;
+  const itemList = (o) => `<ul class="t-items">${o.items.map((i) => `<li${i.added ? ' class="added"' : ''}><span class="ii">${pic(i)}</span><span class="grow">${i.added ? `<em class="add-new">+ ${t('Tambahan')}</em> ` : ''}${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('')}</ul>`;
 
   function mineCard(o, plan) {
     const seqNo = plan && plan.n;
@@ -343,8 +344,30 @@
     if (plan.html !== mapHtml) { mapHtml = plan.html; box.querySelector('.rm-body').innerHTML = plan.html; }
   }
 
+  // Penonton tambah item: bunyi, toast dan tiket berkelip sebentar supaya candy bar perasan.
+  const addSeen = new Map();
+  let addFirst = true;
+  function checkAdded(orders) {
+    const hits = [];
+    orders.forEach((o) => {
+      if (!o.added_at) return;
+      if (!addFirst && addSeen.get(o.id) !== o.added_at && ['new', 'preparing'].includes(o.status)) hits.push(o);
+      addSeen.set(o.id, o.added_at);
+    });
+    addFirst = false;
+    if (!hits.length) return;
+    hits.forEach((o) => toast(t('➕ {seat} ({hall}) tambah item!', { seat: o.seat, hall: o.hall_name })));
+    SP.wakeAudio().then((ok) => { if (ok) SP.beep(2); });
+    try { navigator.vibrate && navigator.vibrate([300, 100, 300]); } catch { /* iPhone */ }
+    requestAnimationFrame(() => hits.forEach((o) => {
+      const el = document.querySelector(`.ticket[data-id="${o.id}"]`);
+      if (el) { el.classList.add('just-added'); setTimeout(() => el.classList.remove('just-added'), 8000); }
+    }));
+  }
+
   let seen = null;
   function render(orders) {
+    checkAdded(orders);
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
     const fresh = seen ? [...ids].filter((x) => !seen.has(x)) : [];
     alert.update(ids.size, fresh.length > 0);

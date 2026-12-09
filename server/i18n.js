@@ -6,6 +6,8 @@ const STATIC = {
   'Candy bar sudah mula menyediakan pesanan anda.': 'The candy bar has already started on your order.',
   'Candy bar sudah dipanggil untuk pesanan ini.': 'The candy bar has already been called for this order.',
   'Sila tunggu sebentar lagi.': 'Please wait a little longer.',
+  'Pesanan ini sudah siap atau sedang dihantar. Buat pesanan baru selepas ia sampai.': 'This order is already ready or on its way. Place a new order after it arrives.',
+  'Tidak boleh tambah lagi untuk pesanan ini.': 'No more items can be added to this order.',
   'Terlalu banyak item.': 'Too many items.',
   'Kuantiti tidak sah.': 'Invalid quantity.',
   'Item tidak dijumpai.': 'Item not found.',

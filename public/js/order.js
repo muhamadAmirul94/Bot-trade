@@ -441,6 +441,9 @@
     }
     delaySeen = dl ? dl.at : null;
     paintNudge();
+    // Tambah item: hanya sebelum pesanan siap.
+    $('addBox').hidden = !o.can_add;
+    if (o.can_add) $('addBtn').href = `/?add=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
 
     // Babak candy bar semasa pesanan diterima, disediakan dan siap.
     const sc = $('scene');
@@ -479,7 +482,7 @@
     }).join('');
 
     $('summary').innerHTML =
-      o.items.map((l) => `<div class="line"><span>${l.qty}× ${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</span><span class="nowrap">${rm(l.line_cents)}</span></div>`).join('') +
+      o.items.map((l) => `<div class="line${l.added ? ' added' : ''}"><span>${l.added ? `<em class="add-tag">+ ${t('Tambahan')}</em> ` : ''}${l.qty}× ${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</span><span class="nowrap">${rm(l.line_cents)}</span></div>`).join('') +
       (o.note ? `<div class="line muted small"><span>${t('Nota')}: ${esc(o.note)}</span></div>` : '') +
       `<div class="line tot"><span>${t('Jumlah')} (${esc(PAY_LABEL[o.payment_method])})</span><span class="nowrap">${rm(o.total_cents)}</span></div>`;
   }
@@ -564,6 +567,10 @@
   }
 
   if (!id || !tok) return fail(t('Pautan pesanan tidak lengkap.'));
+  if (q.get('added')) {
+    setTimeout(() => SP.toast(t('Item ditambah ke pesanan anda!')), 400);
+    history.replaceState(null, '', `${location.pathname}?id=${encodeURIComponent(id)}&t=${encodeURIComponent(tok)}`);
+  }
 
   const load = () => api(`/api/public/orders/${encodeURIComponent(id)}?t=${encodeURIComponent(tok)}`).then(render);
   load().catch((e) => fail(e.message));

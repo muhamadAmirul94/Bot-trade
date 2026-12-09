@@ -20,9 +20,17 @@
     sending: false,
   };
 
+  // ---------- mod tambah item ke pesanan sedia ada (/?add=ID&t=TOKEN) ----------
+  const ADD = (() => {
+    const q = new URLSearchParams(location.search);
+    return q.get('add') && q.get('t') ? { id: q.get('add'), t: q.get('t'), order: null } : null;
+  })();
+  const trackUrl = (extra = '') => `/pesanan?id=${encodeURIComponent(ADD.id)}&t=${encodeURIComponent(ADD.t)}${extra}`;
+  if (ADD) document.body.classList.add('adding');
+
   // ---------- pesanan aktif sebelum ini ----------
   const last = store.get('sp_last_order');
-  if (last && Date.now() - last.at < 4 * 3600 * 1000) {
+  if (!ADD && last && Date.now() - last.at < 4 * 3600 * 1000) {
     api(`/api/public/orders/${last.id}?t=${encodeURIComponent(last.t)}`)
       .then((o) => {
         if (['delivered', 'cancelled'].includes(o.status)) return;
@@ -316,13 +324,15 @@
       if (inc) flyToCart(document.querySelector(`[data-thumb="${CSS.escape(inc.dataset.inc)}"]`));
     }
   });
-  $('changeSeat').addEventListener('click', () => go('seat'));
+  $('changeSeat').addEventListener('click', () => { if (ADD) location.href = trackUrl(); else go('seat'); });
 
   // ---------- langkah 3 ----------
   // Nama diingat untuk pesanan seterusnya di telefon yang sama.
   { const nm = store.get('sp_name'); if (typeof nm === 'string') $('custName').value = nm; }
   function renderConfirm() {
-    $('confirmSeat').textContent = t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
+    $('confirmSeat').textContent = ADD
+      ? t('Tambah ke pesanan {n} · {hall}, {seat}', { n: `#${ADD.order.number}`, hall: state.showing.hall_name, seat: state.seat })
+      : t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
     const lines = cartLines();
     $('summary').innerHTML =
       lines.map((l) => `<div class="line"><span class="row" style="gap:10px;align-items:flex-start"><span class="thumb xs">${pic(l.m)}</span><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span></span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
@@ -335,6 +345,18 @@
     $('ctaL').textContent = t('Hantar pesanan');
     $('ctaR').textContent = rm(cartTotal());
     $('cta').disabled = state.sending;
+    if (ADD) {
+      // Bayar sekali dengan pesanan asal, cara bayar yang sama.
+      const o = ADD.order;
+      const total = o.total_cents + cartTotal();
+      const cashOver = o.payment_method === 'cash' && total > state.cashLimit;
+      $('addPayNote').textContent = t('Jumlah baru {amt} ({pay}). Bayar sekali kepada runner bila semua sampai.', { amt: rm(total), pay: o.payment_method === 'qr' ? 'DuitNow QR' : t('Tunai') });
+      $('ctaL').textContent = t('Tambah item');
+      $('ctaR').textContent = `+${rm(cartTotal())}`;
+      $('orderErr').textContent = cashOver ? t('Tunai hanya untuk pesanan sehingga {amt}', { amt: rm(state.cashLimit) }) : '';
+      $('orderErr').hidden = !cashOver;
+      $('cta').disabled = state.sending || cashOver;
+    }
   }
 
   function setPay(p) {
@@ -355,6 +377,14 @@
     $('cta').disabled = true;
     $('orderErr').hidden = true;
     try {
+      if (ADD) {
+        await api(`/api/public/orders/${encodeURIComponent(ADD.id)}/add`, {
+          method: 'POST',
+          body: { t: ADD.t, items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty, options: l.options })) },
+        });
+        location.href = trackUrl('&added=1');
+        return;
+      }
       const out = await api('/api/public/orders', {
         method: 'POST',
         body: {
@@ -376,6 +406,7 @@
       // Item habis atau kerusi salah: muat semula supaya penonton nampak keadaan terkini.
       const code = e.data && e.data.code;
       if (code === 'sold_out') loadMenu().catch(() => {});
+      if (code === 'add_state' || code === 'add_limit') setTimeout(() => { location.href = trackUrl(); }, 2200);
       if (code === 'scan_required') scanGate();
       if (['seat_format', 'seat_row', 'seat_number', 'closed', 'showing'].includes(code)) setTimeout(() => go('seat'), 1800);
     }
@@ -393,7 +424,9 @@
     window.scrollTo(0, 0);
     if (step === 'seat') { await loadShowings(); updateSeatCta(); }
     if (step === 'menu') {
-      $('changeSeat').textContent = `${state.showing.hall_name}, ${state.seat} ✎`;
+      $('changeSeat').textContent = ADD
+        ? `➕ ${t('Tambah ke pesanan {n}', { n: `#${ADD.order.number}` })} · ${state.seat} ✕`
+        : `${state.showing.hall_name}, ${state.seat} ✎`;
       $('items').innerHTML = `<div class="empty">${t('Memuatkan menu…')}</div>`;
       updateMenuCta();
       try { await loadMenu(); } catch (e) { $('items').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
@@ -418,6 +451,17 @@
     $('okItems').innerHTML = cartLines().map((l) => `<li><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></li>`).join('');
     $('okPay').textContent = `${t('Jumlah')} · ${state.pay === 'qr' ? 'DuitNow QR' : t('Tunai')} ${t('bila sampai')}`;
     $('okTotal').textContent = rm(cartTotal());
+    if (ADD) {
+      $('okPay').textContent = t('Tambahan');
+      $('okTotal').textContent = `+${rm(cartTotal())}`;
+      $('okName').hidden = !ADD.order.customer_name;
+      $('okName').textContent = ADD.order.customer_name ? t('Untuk {name}', { name: ADD.order.customer_name }) : '';
+      $('okNote').hidden = true;
+      $('okSheet').hidden = false;
+      $('okGoAdd').disabled = false;
+      $('okGoAdd').focus();
+      return;
+    }
     const nm = $('custName').value.trim();
     $('okName').hidden = !nm;
     $('okName').textContent = nm ? t('Untuk {name}', { name: nm }) : '';
@@ -436,6 +480,12 @@
   $('okGo').addEventListener('click', async () => {
     if (state.sending) return;
     $('okGo').disabled = true;
+    closeOk();
+    await submit();
+  });
+  $('okGoAdd').addEventListener('click', async () => {
+    if (state.sending) return;
+    $('okGoAdd').disabled = true;
     closeOk();
     await submit();
   });
@@ -555,6 +605,21 @@
   $('camClose').addEventListener('click', camStop);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cam').hidden) camStop(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && camStream) camStop(); });
+  // Mod tambah: terus ke menu (token pesanan sudah membuktikan pemilik; tiada imbas QR diperlukan).
+  if (ADD) {
+    api(`/api/public/orders/${encodeURIComponent(ADD.id)}?t=${encodeURIComponent(ADD.t)}`).then((o) => {
+      if (!o.can_add) {
+        toast(t('Pesanan ini sudah siap atau sedang dihantar. Buat pesanan baru selepas ia sampai.'));
+        setTimeout(() => { location.href = trackUrl(); }, 2200);
+        return;
+      }
+      ADD.order = o;
+      state.showing = { id: null, hall_name: o.hall_name };
+      state.seat = o.seat;
+      go('menu');
+    }).catch((e) => toast(e.message));
+    return;
+  }
   api('/api/public/pass').then((p) => {
     if (!p.ok) return scanGate();
     if (p.expires_at) {

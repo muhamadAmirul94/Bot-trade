@@ -200,6 +200,16 @@ function createApp(config) {
     res.json(O.publicView(db, r, now()));
   }));
 
+  // Penonton tambah item ke pesanan sendiri (token pesanan membuktikan pemilik; tiada semakan pas imbas).
+  api.post('/public/orders/:id/add', wrap((req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    const b = req.body || {};
+    if (!row || !safeEqual(row.token, b.t || '')) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    const r = O.addToOrder(db, row.id, b.items, now());
+    notify(r.id);
+    res.json(O.publicView(db, r, now()));
+  }));
+
   // ---------- log masuk staff ----------
   api.get('/auth/staff', wrap((req, res) => {
     res.json(db.prepare(`SELECT id, name, role FROM staff WHERE active = 1 ORDER BY role, name`).all());

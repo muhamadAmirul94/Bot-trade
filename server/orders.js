@@ -139,6 +139,38 @@ function createOrder(db, input, now = new Date()) {
   return tx();
 }
 
+/**
+ * Penonton tambah item ke pesanan yang sama (sebelum siap). Item baru ditanda `added` (kali ke-berapa)
+ * supaya candy bar nampak; item yang sama dengan pilihan yang sama digabung kuantitinya.
+ */
+const ADD_STATUSES = [STATUS.NEW, STATUS.PREPARING];
+function addToOrder(db, id, items, now = new Date()) {
+  const settings = getSettings(db);
+  const tx = db.transaction(() => {
+    const o = requireOrder(db, id);
+    if (!ADD_STATUSES.includes(o.status)) {
+      throw new RuleError('Pesanan ini sudah siap atau sedang dihantar. Buat pesanan baru selepas ia sampai.', 'add_state');
+    }
+    if ((o.add_count || 0) >= 5) throw new RuleError('Tidak boleh tambah lagi untuk pesanan ini.', 'add_limit');
+    const { lines } = L.computeOrder(items, menuMap(db));
+    const round = (o.add_count || 0) + 1;
+    const cur = JSON.parse(o.items);
+    for (const l of lines) {
+      const same = cur.find((c) => c.code === l.code && (c.options || '') === (l.options || '') && c.added === round);
+      if (same) { same.qty += l.qty; same.line_cents += l.line_cents; } else cur.push({ ...l, added: round });
+    }
+    if (cur.reduce((a, l) => a + l.qty, 0) > 60) throw new RuleError('Terlalu banyak item.', 'too_many');
+    const total = cur.reduce((a, l) => a + l.line_cents, 0);
+    if (o.payment_method === 'cash' && total > settings.cash_limit_rm * 100) {
+      throw new RuleError(`Pesanan tunai maksimum RM${settings.cash_limit_rm}. Kurangkan item, atau buat pesanan baru dengan DuitNow QR.`, 'cash_limit', { limit: settings.cash_limit_rm });
+    }
+    db.prepare('UPDATE orders SET items = ?, total_cents = ?, added_at = ?, add_count = ? WHERE id = ?')
+      .run(JSON.stringify(cur), total, now.getTime(), round, o.id);
+    return getOrderRow(db, o.id);
+  });
+  return tx();
+}
+
 function getOrderRow(db, id) {
   return db
     .prepare(
@@ -174,6 +206,8 @@ function publicView(db, order, now = new Date()) {
     cancel_reason: order.status === STATUS.CANCELLED ? order.cancel_reason : null,
     customer_name: order.customer_name || '',
     // Butang panggil candy bar: boleh ditekan sekali bila pesanan masih baru selepas nudge_minutes.
+    can_add: ADD_STATUSES.includes(order.status) && (order.add_count || 0) < 5,
+    add_count: order.add_count || 0,
     nudge: {
       after: settings.nudge_minutes > 0 ? order.created_at + settings.nudge_minutes * 60000 : null,
       at: order.nudged_at || null,
@@ -220,6 +254,8 @@ function staffView(order, now = new Date(), settings) {
     delay_note: order.delay_note || '',
     nudged_at: order.nudged_at || null,
     nudge_ack_at: order.nudge_ack_at || null,
+    added_at: order.added_at || null,
+    add_count: order.add_count || 0,
     target_minutes: settings.target_minutes + (order.extra_minutes || 0),
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
   };
@@ -514,6 +550,7 @@ function dailyReport(db, dateStr) {
 
 module.exports = {
   nudgeOrder,
+  addToOrder,
   ackNudge,
   salesTrend,
   delayOrder,
