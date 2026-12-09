@@ -101,6 +101,34 @@ const DEFAULT_SETTINGS = {
   seat_block_minutes: 150, // tempoh kerusi disekat selepas 'tiada orang' (mod tanpa jadual)
 };
 
+const HOT_DRINKS = 'Americano / Milk Tea / Hot Chocolate / Latte';
+
+/**
+ * Sekali sahaja (Dis 2026): tambah hot drink ke menu sedia ada tanpa perlu import semula Excel.
+ * Combo/Bundle/Duo boleh pilih hot drink (tiada caj), Bites Combo dan Cafe Bundle dapat pilihan
+ * air panas, dan item baru MN03 Hot Drink RM8. Item yang admin dah ubah sendiri tidak disentuh.
+ */
+function migrateHotDrinks(db) {
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'mig_hot_drinks'").get()) return;
+  db.transaction(() => {
+    const rows = db.prepare("SELECT code, options FROM menu WHERE code GLOB 'CB*' OR code GLOB 'BD*' OR code GLOB 'DU*'").all();
+    const upd = db.prepare('UPDATE menu SET options = ? WHERE code = ?');
+    for (const r of rows) {
+      if (/americano/i.test(r.options)) continue;
+      if (r.code === 'CB10' && !r.options.trim()) upd.run(`Air panas: ${HOT_DRINKS}`, r.code);
+      else if (r.code === 'BD03') upd.run(`${r.options ? `${r.options}; ` : ''}Air panas: ${HOT_DRINKS}`, r.code);
+      else if (/Minute Maid Oren/.test(r.options)) upd.run(r.options.replace(/Minute Maid Oren/g, `Minute Maid Oren / ${HOT_DRINKS}`), r.code);
+    }
+    // Item baru hanya untuk menu yang sudah diimport (pangkalan data kosong diisi oleh Excel).
+    if (rows.length && !db.prepare("SELECT 1 FROM menu WHERE code = 'MN03'").get()) {
+      const sort = (db.prepare('SELECT MAX(sort) s FROM menu').get().s || 0) + 1;
+      db.prepare(`INSERT INTO menu (code, name, category, price_cents, size, description, allergens, available, sort, options)
+        VALUES ('MN03', 'Hot Drink', 'Minuman', 800, '', 'Hot drink', '', 1, ?, ?)`).run(sort, `Air: ${HOT_DRINKS}`);
+    }
+    db.prepare("INSERT INTO settings (key, value) VALUES ('mig_hot_drinks', '1')").run();
+  })();
+}
+
 function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
@@ -118,6 +146,7 @@ function openDb(file) {
   if (!db.prepare('PRAGMA table_info(blocked_seats)').all().some((c) => c.name === 'created_at')) {
     db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   }
+  migrateHotDrinks(db);
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, String(v));
   return db;

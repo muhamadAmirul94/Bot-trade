@@ -370,3 +370,30 @@ test('admin simpan tetapan poster', async (t) => {
   assert.deepEqual((await admin('GET', '/api/admin/poster')).body, r.body);
   assert.equal((await admin('PUT', '/api/admin/poster', {})).body.mode, 'art');
 });
+
+test('migrasi hot drink: menu lama dapat pilihan air panas dan item Hot Drink', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-mig-')), 'app.db');
+  let db = openDb(file);
+  const cold = 'Air: Coca-Cola / Sprite / Minute Maid Oren';
+  const ins = db.prepare("INSERT INTO menu (code, name, category, price_cents, sort, options) VALUES (?, ?, 'Combo', 2000, ?, ?)");
+  ins.run('CB01', 'Royale', 1, cold);
+  ins.run('CB10', 'Bites', 2, '');
+  ins.run('BD03', 'Cafe', 3, cold);
+  ins.run('MN01', 'Soft Drink', 4, cold);
+  db.prepare("DELETE FROM settings WHERE key = 'mig_hot_drinks'").run();
+  db.close();
+  db = openDb(file);
+  const opt = (c) => db.prepare('SELECT options FROM menu WHERE code = ?').get(c).options;
+  assert.match(opt('CB01'), /Minute Maid Oren \/ Americano \/ Milk Tea \/ Hot Chocolate \/ Latte$/);
+  assert.equal(opt('CB10'), 'Air panas: Americano / Milk Tea / Hot Chocolate / Latte');
+  assert.match(opt('BD03'), /; Air panas: Americano/);
+  assert.equal(opt('MN01'), cold);
+  const hot = db.prepare("SELECT price_cents, options FROM menu WHERE code = 'MN03'").get();
+  assert.equal(hot.price_cents, 800);
+  // Sekali sahaja: perubahan admin selepas itu kekal.
+  db.prepare("UPDATE menu SET options = 'Air: Latte' WHERE code = 'CB01'").run();
+  db.close();
+  db = openDb(file);
+  assert.equal(opt('CB01'), 'Air: Latte');
+  db.close();
+});
