@@ -46,6 +46,20 @@ Lihat [`pasang/PANDUAN_SEMUA_CARA.md`](pasang/PANDUAN_SEMUA_CARA.md) untuk perba
 - Linux (VPS, mini PC, Raspberry Pi): `sudo bash pasang/linux/pasang.sh`
 - Docker: `docker compose up -d --build` (lihat `docker-compose.yml`)
 
+## Ujian stres
+
+`npm run stress` tiru waktu puncak: ramai penonton pesan dalam masa singkat, dapur masak, runner hantar, dan setiap penonton buka halaman jejak. Skrip jalankan server ujian sendiri dalam folder sementara, jadi data sebenar tidak disentuh.
+
+```bash
+npm run stress                                   # 300 pesanan dalam 60 saat, had dapur ikut tetapan
+npm run stress -- --order 600 --masa 120 --dapur 4 --runner 8
+npm run stress -- --had-dapur 40                 # cuba had pesanan serentak lain
+npm run stress -- --kilat                        # had kemampuan server: 1000 pesanan serentak
+npm run stress -- --help                         # semua pilihan
+```
+
+Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampai, barisan dapur, masa respon setiap endpoint, serta CPU dan RAM server. Untuk uji server sebenar sebelum buka: `STAFF_PIN=xxxx npm run stress -- --url https://justscan.my --sungguh`. Pesanan ujian masuk ke sistem sebenar, jadi buat backup dahulu dan pulihkan selepas itu (`pasang/linux/pulih.sh`).
+
 ## Tetapan (environment variables)
 
 | Nama | Default | Keterangan |

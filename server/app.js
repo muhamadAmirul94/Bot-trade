@@ -78,8 +78,21 @@ function createApp(config) {
     const row = O.getOrderRow(db, orderId);
     if (row) io.to(`order:${row.id}:${row.token}`).emit('order', O.publicView(db, row, now()));
   };
+  // Skrin staff muat semula senarai bila diberitahu. Masa sibuk, gabungkan isyarat:
+  // paling kerap sekali setiap 250 ms, supaya 100 pesanan serentak tidak jadi 100 muat semula.
+  let staffTimer = null;
+  let staffLast = 0;
+  const staffChanged = () => {
+    if (staffTimer) return;
+    const wait = Math.max(0, staffLast + 250 - Date.now());
+    staffTimer = setTimeout(() => {
+      staffTimer = null;
+      staffLast = Date.now();
+      io.to('staff').emit('orders:changed');
+    }, wait);
+  };
   const notify = (orderId) => {
-    io.to('staff').emit('orders:changed');
+    staffChanged();
     if (orderId) pushToCustomer(orderId);
   };
 
@@ -442,7 +455,7 @@ function createApp(config) {
     if (active.length) io.to('staff').emit('orders:tick');
   }, 60000);
   ticker.unref();
-  server.on('close', () => clearInterval(ticker));
+  server.on('close', () => { clearInterval(ticker); clearTimeout(staffTimer); });
 
   return { app, server, io };
 }
