@@ -197,10 +197,10 @@
     const W = 2100, H = 2970;
     return `${backdrop(W, H, 'a')}${filmStrip(0, 0, W, 110)}${filmStrip(0, H - 110, W, 110)}
       ${BRAND(W / 2, 300, 96, 'middle')}
-      ${txt(W / 2, 470, 64, L('LAPAR SEMASA TAYANGAN?', 'HUNGRY DURING THE MOVIE?'), { fill: C.pink, ls: 6 })}
+      ${txt(W / 2, 470, 64, L('TAK PERLU BERATUR', 'SKIP THE QUEUE'), { fill: C.pink, ls: 6 })}
       ${justScan(W / 2, 760, 260)}
-      ${txt(W / 2, 900, 100, L('Kami hantar ke kerusi anda.', 'We deliver to your seat.'))}
-      ${txt(W / 2, 1000, 54, L('Hungry? Just scan. We deliver to your seat.', 'Snacks and drinks, without missing a scene.'), { w: 600, fill: C.soft })}
+      ${txt(W / 2, 900, 100, L('Kami hantar ke kerusi anda.', "We'll deliver to your seat."))}
+      ${txt(W / 2, 1000, 54, L("Skip the queue. Just scan. We'll deliver to your seat.", 'Pay when your food arrives.'), { w: 600, fill: C.soft })}
       ${polaroid(sideItem(), 300, 1640, 400, -8, partArt('cup', [], 170, 1330, 380))}
       ${polaroid(heroItem(), 1800, 1600, 420, 7, partArt('bucket', ['caramel'], 1490, 1250, 470))}
       ${qrCard(560, 1160, 860, 60)}
@@ -208,7 +208,7 @@
       ${stepDots(W / 2, 2370, 620, 56, true)}
       <rect x="140" y="2650" width="${W - 280}" height="170" rx="85" fill="${C.pop}"/>
       ${txt(W / 2, 2728, 54, L('Bayar bila makanan sampai: DuitNow QR atau tunai', 'Pay when your food arrives: DuitNow QR or cash'), { fill: C.popInk })}
-      ${txt(W / 2, 2790, 40, L('Pay when your food arrives: DuitNow QR or cash', 'No payment now. Pay the runner at your seat.'), { w: 600, fill: C.popInk, op: 0.75 })}`;
+      ${txt(W / 2, 2790, 40, L('Pay when your food arrives: DuitNow QR or cash', 'No payment now. Pay at your seat.'), { w: 600, fill: C.popInk, op: 0.75 })}`;
   } };
 
   D.seat = { w: 2100, h: 2970, page: 'A4 portrait', hint: 'Empat kad A6 setiap helai A4. Potong ikut garisan putus-putus. Sesuai untuk belakang kerusi, tempat letak cawan atau meja kaunter.', draw() {
@@ -218,15 +218,15 @@
         <clipPath id="sc${ox}${oy}"><rect width="${w}" height="${h}"/></clipPath>
         <g clip-path="url(#sc${ox}${oy})">${backdrop(w, h, `s${ox}${oy}`)}</g>
         ${BRAND(70, 140, 54)}
-        ${txt(w / 2, 270, 64, L('Lapar?', 'Hungry?'), { fill: C.pink })}
+        ${txt(w / 2, 270, 64, L('Tak perlu beratur.', 'Skip the queue.'), { fill: C.pink })}
         ${justScan(w / 2, 390, 130)}
-        ${txt(w / 2, 462, 44, L('Kami hantar terus ke kerusi anda.', 'We deliver straight to your seat.'), { w: 700 })}
-        ${txt(w / 2, 515, 32, L('We deliver to your seat.', 'No queue. No missed scenes.'), { w: 500, fill: C.soft })}
+        ${txt(w / 2, 462, 44, L('Kami hantar terus ke kerusi anda.', "We'll deliver to your seat."), { w: 700 })}
+        ${txt(w / 2, 515, 32, L("Skip the queue. We'll deliver to your seat.", 'Pay when your food arrives.'), { w: 500, fill: C.soft })}
         ${polaroid(heroItem(), 140, 820, 190, -8, partArt('bucket', ['classic'], 14, 1238, 140))}${polaroid(sideItem(), 912, 820, 190, 8, partArt('cup', [], 906, 1262, 120))}
         ${qrCard(285, 570, 400, 40)}
         ${txt(w / 2, 1100, 34, HOST, { w: 800, fill: C.pop })}
-        ${txt(w / 2, 1165, 34, L('Bayar bila sampai: DuitNow QR / tunai', 'Pay on delivery: DuitNow QR / cash'), { w: 700, fill: C.pink })}
-        ${txt(w / 2, 1212, 28, L('Pay on delivery: DuitNow QR / cash', ''), { w: 500, fill: C.soft })}
+        ${txt(w / 2, 1165, 34, L('Bayar bila makanan sampai: DuitNow QR / tunai', 'Pay when your food arrives: DuitNow QR / cash'), { w: 700, fill: C.pink })}
+        ${txt(w / 2, 1212, 28, L('Pay when your food arrives: DuitNow QR / cash', ''), { w: 500, fill: C.soft })}
         <rect x="170" y="1300" width="${w - 340}" height="90" rx="45" fill="${C.pop}"/>
         ${txt(w / 2, 1358, 40, L('Pilih dewan  ›  kerusi  ›  menu', 'Choose hall  ›  seat  ›  food'), { fill: C.popInk })}
       </g>`;
@@ -254,8 +254,8 @@
     const by = Math.max(y0 + rowsUsed * (ch + 34) + 20, 2400);
     return `${backdrop(W, 2970, 'm')}
       ${BRAND(140, 215, 96)}
-      ${txt(W - 140, 175, 44, L('Pesan dari kerusi', 'Order from your seat'), { anchor: 'end', fill: C.pop })}
-      ${txt(W - 140, 232, 34, L('Order from your seat', 'We deliver, you watch'), { anchor: 'end', w: 500, fill: C.soft })}
+      ${txt(W - 140, 175, 44, L('Tak perlu beratur', 'Skip the queue'), { anchor: 'end', fill: C.pop })}
+      ${txt(W - 140, 232, 34, L("Skip the queue. Just scan.", "Just scan. We'll deliver to your seat."), { anchor: 'end', w: 500, fill: C.soft })}
       <rect x="140" y="300" width="${W - 280}" height="8" rx="4" fill="${C.pop}"/>
       ${txt(140, 410, 46, L('Combo, bundle & duo', 'Combo, bundle & duo'), { anchor: 'start', w: 700, fill: C.pink })}
       ${cards}
@@ -263,7 +263,7 @@
       ${qrCard(190, by + 40, 300, 40)}
       ${justScan(640, by + 150, 96, 'start')}
       ${txt(640, by + 220, 44, L('Scan untuk pesan, atau buka {alamat}', 'Scan to order, or visit {alamat}'), { anchor: 'start', w: 600, fill: C.soft })}
-      ${txt(640, by + 320, 40, L('Kami hantar ke kerusi. Bayar bila sampai:', 'We deliver to your seat. Pay on delivery:'), { anchor: 'start', w: 600, fill: C.pink })}
+      ${txt(640, by + 320, 40, L('Kami hantar ke kerusi. Bayar bila makanan sampai:', "We'll deliver to your seat. Pay when your food arrives:"), { anchor: 'start', w: 600, fill: C.pink })}
       ${txt(640, by + 380, 40, L('DuitNow QR atau tunai.', 'DuitNow QR or cash.'), { anchor: 'start', w: 800, fill: C.pop })}`;
   } };
 
@@ -271,13 +271,13 @@
     const W = 1920, H = 1080;
     return `${backdrop(W, H, 'w')}${filmStrip(0, 0, 90, H, true)}
       ${BRAND(190, 160, 58)}
-      ${txt(190, 270, 40, L('LAPAR SEMASA TAYANGAN?', 'HUNGRY DURING THE MOVIE?'), { anchor: 'start', fill: C.pink, ls: 4 })}
+      ${txt(190, 270, 40, L('TAK PERLU BERATUR', 'SKIP THE QUEUE'), { anchor: 'start', fill: C.pink, ls: 4 })}
       ${justScan(190, 440, 170, 'start')}
-      ${txt(190, 545, 70, L('Kami hantar ke kerusi anda.', 'We deliver to your seat.'), { anchor: 'start' })}
-      ${txt(190, 615, 36, L('Hungry? Just scan. We deliver to your seat.', 'Snacks and drinks, without missing a scene.'), { anchor: 'start', w: 600, fill: C.soft })}
+      ${txt(190, 545, 70, L('Kami hantar ke kerusi anda.', "We'll deliver to your seat."), { anchor: 'start' })}
+      ${txt(190, 615, 36, L("Skip the queue. Just scan. We'll deliver to your seat.", 'Pay when your food arrives.'), { anchor: 'start', w: 600, fill: C.soft })}
       ${[['1', 'Scan QR', 222], ['2', L('Pilih dewan & kerusi', 'Choose hall & seat'), 470], ['3', L('Pilih menu', 'Choose food'), 860]].map(([n, s, x]) => `<circle cx="${x}" cy="${770}" r="32" fill="${C.pop}"/>${txt(x, 783, 34, n, { fill: C.popInk })}${txt(x + 46, 782, 30, s, { anchor: 'start', w: 700 })}`).join('')}
       <rect x="190" y="880" width="900" height="96" rx="48" fill="${C.pop}"/>
-      ${txt(640, 940, 34, L('Bayar bila sampai: DuitNow QR atau tunai', 'Pay on delivery: DuitNow QR or cash'), { fill: C.popInk })}
+      ${txt(640, 940, 34, L('Bayar bila makanan sampai: DuitNow QR atau tunai', 'Pay when your food arrives: DuitNow QR or cash'), { fill: C.popInk })}
       ${polaroid(heroItem(), 1330, 900, 185, -7, partArt('bucket', ['caramel'], 1110, 690, 250))}${polaroid(sideItem(), 1760, 900, 185, 7, partArt('cup', [], 1715, 770, 180))}
       ${qrCard(1290, 170, 460, 44)}
       ${txt(1564, 780, 34, HOST, { w: 800, fill: C.pop })}`;
@@ -288,14 +288,14 @@
     const picks = storyItems();
     return `${backdrop(W, H, 'st')}
       ${BRAND(W / 2, 190, 70, 'middle')}
-      ${txt(W / 2, 360, 46, L('LAPAR? JANGAN TERLEPAS BABAK.', "HUNGRY? DON'T MISS A SCENE."), { fill: C.pink, ls: 2 })}
+      ${txt(W / 2, 360, 46, L('TAK PERLU BERATUR.', 'SKIP THE QUEUE.'), { fill: C.pink, ls: 2 })}
       ${justScan(W / 2, 560, 190)}
-      ${txt(W / 2, 670, 58, L('Kami hantar ke kerusi.', 'We deliver to your seat.'), { w: 800 })}
-      ${txt(W / 2, 750, 40, L('We deliver to your seat.', 'Snacks and drinks, no queue.'), { w: 600, fill: C.soft })}
+      ${txt(W / 2, 670, 58, L('Kami hantar ke kerusi anda.', "We'll deliver to your seat."), { w: 800 })}
+      ${txt(W / 2, 750, 40, L("Skip the queue. We'll deliver to your seat.", 'Pay when your food arrives.'), { w: 600, fill: C.soft })}
       ${picks.map((m, i) => `${pic(m, 90 + i * 315, 850, 270, 30)}${txt(225 + i * 315, 1170, 50, rm(m.price_cents).replace('.00', ''), { fill: C.pop })}`).join('')}
       ${qrCard(340, 1260, 320, 40)}
       ${txt(W / 2, 1720, 48, HOST, { w: 800, fill: C.pop })}
-      ${txt(W / 2, 1790, 36, L('Bayar bila sampai: DuitNow QR / tunai', 'Pay on delivery: DuitNow QR / cash'), { w: 500, fill: C.soft })}`;
+      ${txt(W / 2, 1790, 36, L('Bayar bila makanan sampai: DuitNow QR / tunai', 'Pay when your food arrives: DuitNow QR / cash'), { w: 500, fill: C.soft })}`;
   } };
 
   // ---------- paparan ----------

@@ -5,7 +5,7 @@ const http = require('http');
 const express = require('express');
 const cookieSession = require('cookie-session');
 const { Server } = require('socket.io');
-const QRCode = require('qrcode');
+const { brandedQrSvg } = require('./qr');
 
 const { getSettings, saveSettings } = require('./db');
 const O = require('./orders');
@@ -409,7 +409,7 @@ function createApp(config) {
 
   admin.get('/qr.svg', wrap(async (req, res) => {
     const url = config.publicUrl || `${req.protocol}://${req.get('host')}/`;
-    const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1C0B10', light: '#FFFFFF' } });
+    const svg = brandedQrSvg(url);
     res.setHeader('Content-Type', 'image/svg+xml');
     res.setHeader('X-Order-Url', url);
     res.send(svg);
