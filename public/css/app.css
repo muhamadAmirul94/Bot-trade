@@ -374,3 +374,51 @@ textarea.input { resize: vertical; font-size: 14px; }
 .ed select.input { padding-right: 8px; }
 .menu-name small { display: block; color: var(--mute); font-size: 12px; }
 @media (max-width: 720px) { .ed-grid { grid-template-columns: 1fr; } }
+
+/* Crew kartun di peta (ganti titik) */
+.crew-map { filter: drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.crew-map .bob { animation: breathe 2.4s ease-in-out infinite; }
+.crew-map .leg { transform-box: fill-box; transform-origin: 50% 0; }
+.crew-map.walking .leg.l { animation: legSwing .34s ease-in-out infinite alternate; }
+.crew-map.walking .leg.r { animation: legSwing .34s ease-in-out infinite alternate-reverse; }
+.crew-map.walking .bob { animation: stepBob .17s ease-in-out infinite alternate; }
+@keyframes legSwing { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+@keyframes stepBob { to { transform: translateY(-1.4px); } }
+@keyframes breathe { 50% { transform: translateY(-.6px); } }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+
+/* Babak candy bar semasa disediakan */
+.scene { margin-top: 14px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+.scene svg { display: block; width: 100%; height: auto; }
+.scene .s-new, .scene .s-prep, .scene .s-ready { display: none; }
+.scene[data-st=new] .s-new, .scene[data-st=preparing] .s-prep, .scene[data-st=ready] .s-ready { display: inline; }
+.scene .kern { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kpop 1.9s cubic-bezier(.2,.7,.4,1) infinite; }
+@keyframes kpop {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3); }
+  12% { opacity: 1; }
+  40% { transform: translate(calc(var(--dx) * 1px), -4px) scale(1) rotate(90deg); }
+  100% { opacity: 1; transform: translate(calc(var(--dx) * 1.7px), 36px) scale(1) rotate(200deg); }
+}
+.scene .sbulb { animation: twinkle 1.4s ease-in-out infinite; opacity: .45; }
+.scene .fillcup { transform-box: fill-box; transform-origin: 50% 100%; animation: fillCup 3.4s ease-in-out infinite; }
+@keyframes fillCup { 0% { transform: scaleY(0); } 75%, 100% { transform: scaleY(.92); } }
+.scene .stream { animation: pour 3.4s linear infinite; }
+@keyframes pour { 0%, 74% { opacity: 1; } 76%, 100% { opacity: 0; } }
+.scene .scoop { transform-box: view-box; transform-origin: 149px 111px; animation: scoop 1.3s ease-in-out infinite; }
+@keyframes scoop { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(18deg); } }
+.scene .wave { transform-box: view-box; transform-origin: 149px 111px; animation: wave .8s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+.scene .ticket { animation: ticket 2.2s ease-out infinite; }
+@keyframes ticket { 0% { transform: translateY(14px); } 60%, 100% { transform: translateY(0); } }
+.scene .bubble { transform-box: fill-box; transform-origin: 50% 100%; animation: bubble 1s ease-in-out infinite alternate; }
+@keyframes bubble { from { transform: translateY(0) scale(1); } to { transform: translateY(-3px) scale(1.08); } }
+.scene .spark { transform-box: fill-box; transform-origin: center; animation: spark 1.2s ease-in-out infinite; }
+@keyframes spark { 0%, 100% { transform: scale(.4); opacity: .4; } 50% { transform: scale(1.2); opacity: 1; } }
+.scene .steam path { animation: steam 2s ease-in-out infinite; }
+.scene .steam path + path { animation-delay: .7s; }
+@media (prefers-reduced-motion: reduce) {
+  .scene *, .crew-map * { animation: none !important; }
+  .scene .kern { opacity: 0; }
+  .scene .fillcup { transform: scaleY(.6); }
+}

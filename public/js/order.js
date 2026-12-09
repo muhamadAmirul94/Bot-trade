@@ -26,13 +26,104 @@
     cancelled: '',
   };
 
+  // Watak crew kartun (kaki di y=0, menghadap kanan). tray: bawa dulang popcorn.
+  function crew(tray = true) {
+    return `<ellipse cx="0" cy="0" rx="7.5" ry="2" fill="#000" opacity=".35"/>
+      <path class="leg l" d="M-2.6 -11 L-3 -1.2" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
+      <path class="leg r" d="M2.6 -11 L3 -1.2" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
+      <g class="bob">
+        <path d="M-7.5 -10 Q-8 -22.5 0 -22.5 Q8 -22.5 7.5 -10 Z" fill="#c21a3a"/>
+        <rect x="-7.6" y="-13" width="15.2" height="3" fill="#7d0d22"/>
+        <path d="M-2.4 -22.4 L0 -18.6 L2.4 -22.4 Z" fill="#ffcc33"/>
+        ${tray ? `<path d="M4.5 -18 Q8.5 -15.5 11.5 -19" stroke="#c21a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+        <circle cx="11.6" cy="-19.2" r="1.7" fill="#f6c9a0"/>
+        <rect x="6.5" y="-21.6" width="13" height="2.2" rx="1.1" fill="#f4f1f2"/>
+        <path d="M9 -21.4 L9.8 -28.4 L16.4 -28.4 L15.6 -21.4 Z" fill="#fff"/>
+        <path d="M11.4 -21.4 L11.6 -28.4 M13.9 -21.4 L14.1 -28.4" stroke="#c21a3a" stroke-width="1.3"/>
+        <circle cx="10.6" cy="-29.2" r="1.8" fill="#ffd86b"/><circle cx="13.1" cy="-30.4" r="2" fill="#ffe9a8"/><circle cx="15.5" cy="-29.2" r="1.8" fill="#ffd86b"/>` : ''}
+        <circle cx="0" cy="-28.5" r="6.8" fill="#f6c9a0"/>
+        <circle cx="-3.8" cy="-26.4" r="1.3" fill="#ff8a8a" opacity=".55"/><circle cx="4.4" cy="-26.4" r="1.3" fill="#ff8a8a" opacity=".55"/>
+        <g class="eyes"><circle cx="-2" cy="-29" r="1.05" fill="#2a1f24"/><circle cx="2.7" cy="-29" r="1.05" fill="#2a1f24"/></g>
+        <path d="M-1.6 -26 Q0.6 -24 2.8 -26" stroke="#2a1f24" stroke-width="1" fill="none" stroke-linecap="round"/>
+        <path d="M-7 -30 A7 7 0 0 1 7 -30 Z" fill="#7d0d22"/>
+        <path d="M4.2 -30.6 H10.6 a1.3 1.3 0 0 1 0 2.6 H4.2 Z" fill="#ffcc33"/>
+        <circle cx="-0.4" cy="-33" r="1.3" fill="#ffcc33"/>
+      </g>`;
+  }
+
+  // Babak candy bar: mesin popcorn meletup, air sedang diisi, crew mencedok. Tiga keadaan: new, preparing, ready.
+  function sceneSvg() {
+    const kern = [-14, -8, -3, 3, 8, 13, -11, 10].map((dx, i) =>
+      `<circle class="kern" cx="44" cy="32" r="${2.4 + (i % 3) * 0.4}" fill="${i % 2 ? '#ffe9a8' : '#ffd86b'}" style="--dx:${dx};animation-delay:${(i * 0.23).toFixed(2)}s"/>`).join('');
+    let pile = '';
+    for (let i = 0; i < 34; i++) {
+      const x = 6 + ((i * 37) % 78);
+      const y = 76 - (Math.sin(i * 1.7) + 1) * 3 - (i % 4 === 0 ? 4 : 0) + (x < 18 || x > 74 ? 3 : 0);
+      pile += `<circle cx="${x}" cy="${y.toFixed(1)}" r="${3 + (i % 3) * 0.5}" fill="${['#ffd86b', '#ffe9a8', '#f6c14d'][i % 3]}"/>`;
+    }
+    const bulbs = Array.from({ length: 16 }, (_, i) => `<circle class="sbulb" cx="${10 + i * 20}" cy="${8 + (i % 2) * 2}" r="2.4" fill="#ffcc33" style="animation-delay:${(i % 4) * 0.35}s"/>`).join('');
+    return `<svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="sWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1220"/><stop offset="1" stop-color="#150a0e"/></linearGradient>
+        <linearGradient id="sGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".22"/><stop offset="1" stop-color="#ffcc33" stop-opacity=".1"/></linearGradient>
+        <clipPath id="sCup"><path d="M261 96 L265 118 H279 L283 96 Z"/></clipPath>
+      </defs>
+      <rect width="320" height="160" fill="url(#sWall)"/>
+      <path d="M0 4 Q80 14 160 6 T320 6" stroke="#2a1f24" stroke-width="1" fill="none"/>${bulbs}
+      <g transform="translate(120 24)">
+        <rect width="80" height="34" rx="5" fill="#0d0b0c" stroke="#ffcc33" stroke-opacity=".55"/>
+        <text x="40" y="13.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffcc33" letter-spacing="1">CANDY BAR</text>
+        <rect x="10" y="19" width="34" height="2.4" rx="1.2" fill="#f4f1f2" opacity=".5"/><rect x="54" y="19" width="16" height="2.4" rx="1.2" fill="#ffcc33" opacity=".6"/>
+        <rect x="10" y="25" width="26" height="2.4" rx="1.2" fill="#f4f1f2" opacity=".5"/><rect x="54" y="25" width="16" height="2.4" rx="1.2" fill="#ffcc33" opacity=".6"/>
+      </g>
+      <g transform="translate(14 30)">
+        <rect x="-2" y="0" width="92" height="17" rx="5" fill="#c21a3a"/>
+        <text x="44" y="12" text-anchor="middle" font-size="9" font-weight="900" fill="#ffcc33" letter-spacing="1.2">POPCORN</text>
+        <rect x="1" y="17" width="86" height="62" fill="url(#sGlass)" stroke="#f4f1f2" stroke-opacity=".55"/>
+        <path d="M36 18 H52 V22 Q52 31 44 31 Q36 31 36 22 Z" fill="#a9aeb3"/><path d="M38 22 H50" stroke="#fff" stroke-opacity=".5"/>
+        ${pile}${kern}
+        <g class="steam" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"><path d="M30 14 q-4 -6 0 -12"/><path d="M58 14 q4 -6 0 -12"/></g>
+        <rect x="-2" y="79" width="92" height="12" rx="2" fill="#7d0d22"/>
+      </g>
+      <g class="s-ready" transform="translate(188 0)">
+        <rect x="0" y="113" width="44" height="5" rx="2.5" fill="#f4f1f2"/>
+        <g transform="translate(2 78) scale(.5)">${SP.art.PARTS.bucket('caramel')}</g>
+        <g transform="translate(22 82) scale(.42)">${SP.art.PARTS.cup('#c21a3a')}</g>
+        <g fill="#ffcc33"><path class="spark" d="M4 70l1.6 4 4 1.6-4 1.6L4 81l-1.6-3.8-4-1.6 4-1.6z"/><path class="spark" style="animation-delay:.4s" d="M44 66l1.3 3.2 3.2 1.3-3.2 1.3L44 75l-1.3-3.2-3.2-1.3 3.2-1.3z"/></g>
+      </g>
+      <g class="s-new" transform="translate(196 92)">
+        <rect x="0" y="12" width="36" height="20" rx="4" fill="#3a2a2f"/><rect x="5" y="12" width="26" height="3" fill="#0d0b0c"/>
+        <g class="ticket"><rect x="8" y="-6" width="20" height="20" fill="#f4f1f2"/><path d="M11 -1h14M11 3h10M11 7h12" stroke="#7d0d22" stroke-width="1.4"/></g>
+        <circle cx="30" cy="24" r="1.6" fill="#2fbf71"/>
+      </g>
+      <g transform="translate(236 24)">
+        <rect width="72" height="56" rx="6" fill="#3a2a2f"/>
+        <rect x="6" y="6" width="18" height="20" rx="3" fill="#c21a3a"/><rect x="27" y="6" width="18" height="20" rx="3" fill="#2fbf71"/><rect x="48" y="6" width="18" height="20" rx="3" fill="#f08a24"/>
+        <rect x="30" y="56" width="12" height="6" rx="1.5" fill="#a9aeb3"/>
+        <rect class="stream" x="34.8" y="62" width="2.4" height="30" fill="#5a2a14"/>
+      </g>
+      <path d="M261 96 L265 118 H279 L283 96 Z" fill="#f4f1f2" opacity=".14"/><g clip-path="url(#sCup)"><rect class="fillcup" x="259" y="96" width="26" height="22" fill="#5a2a14"/></g>
+      <path d="M261 96 L265 118 H279 L283 96 Z" fill="none" stroke="#f4f1f2" stroke-width="2" stroke-linejoin="round"/><path d="M266 104 h12" stroke="#c21a3a" stroke-width="3"/>
+      <g transform="translate(160 150) scale(2.2)">${crew(false)}</g>
+      <g class="s-prep scoop"><path d="M149 111 Q138 114 128 110" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <circle cx="127" cy="110" r="3.6" fill="#f6c9a0"/><path d="M126 104 L112 102 Q106 108 112 113 L124 112 Z" fill="#a9aeb3"/>
+        <circle cx="111" cy="104" r="3" fill="#ffd86b"/><circle cx="115.5" cy="102" r="3" fill="#ffe9a8"/></g>
+      <g class="s-new s-ready wave"><path d="M149 111 Q140 100 142 88" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="142" cy="86" r="4" fill="#f6c9a0"/></g>
+      <path d="M171 111 Q180 116 183 124" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <g class="s-new"><g class="bubble"><circle cx="186" cy="66" r="9" fill="#ffcc33"/><text x="186" y="70.5" text-anchor="middle" font-size="13" font-weight="900" fill="#2a1300">!</text></g></g>
+      <rect x="0" y="122" width="320" height="38" fill="#7d0d22"/>
+      <rect x="0" y="118" width="320" height="6" fill="#3a2a2f"/>
+      <path d="${Array.from({ length: 16 }, (_, i) => `M${10 + i * 20} 126 V160`).join(' ')}" stroke="#000" stroke-opacity=".18" stroke-width="5"/>
+    </svg>`;
+  }
+
   // Ilustrasi beranimasi ikut status.
   const HERO = {
     new: () => `<svg viewBox="0 0 60 72"><g class="ring"><path d="M30 10c-10 0-16 8-16 18v12l-5 8h42l-5-8V28c0-10-6-18-16-18z" fill="#ffcc33"/><rect x="27" y="5" width="6" height="7" rx="3" fill="#ffcc33"/><circle cx="30" cy="54" r="5" fill="#e9a91a"/><path d="M20 26c1-5 4-8 8-9" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/></g></svg>`,
     preparing: () => SP.art.part('bucket', ['butter', true]),
     ready: () => `<svg viewBox="0 0 60 72"><g class="burst">${SP.art.PARTS.bucket('caramel')}</g><g fill="#ffcc33" class="burst" style="animation-delay:.2s"><path d="M6 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M54 8l1.5 3.5 3.5 1.5-3.5 1.5L54 18l-1.5-3.5L49 13l3.5-1.5z"/></g></svg>`,
     on_the_way: () => `<svg viewBox="0 0 60 72"><g class="speed" stroke="#ffcc33" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 4"><line x1="0" y1="30" x2="12" y2="30"/><line x1="2" y1="40" x2="14" y2="40"/><line x1="0" y1="50" x2="10" y2="50"/></g>
-      <g class="walk"><circle cx="34" cy="14" r="7" fill="#f4c8a0"/><path d="M27 12c1-6 13-7 14 0z" fill="#3a2a2f"/><path d="M26 24h16l2 22H24z" fill="#2fbf71"/><path d="M28 46l-4 20M40 46l4 20" stroke="#3a2a2f" stroke-width="5" stroke-linecap="round"/>
+      <g class="walk"><circle cx="34" cy="14" r="7" fill="#f4c8a0"/><path d="M27 12c1-6 13-7 14 0z" fill="#3a2a2f"/><path d="M26 24h16l2 22H24z" fill="#c21a3a"/><path d="M27 12c0-2 3-6 7-6s7 4 7 6z" fill="#7d0d22"/><path d="M37 11h8v2h-8z" fill="#ffcc33"/><path d="M28 46l-4 20M40 46l4 20" stroke="#3a2a2f" stroke-width="5" stroke-linecap="round"/>
       <path d="M42 28l10 2" stroke="#f4c8a0" stroke-width="4" stroke-linecap="round"/><rect x="44" y="24" width="16" height="4" rx="2" fill="#f4f1f2"/><g transform="translate(46 4) scale(.3)">${SP.art.PARTS.bucket('classic')}</g></g></svg>`,
     delivered: () => `<svg viewBox="0 0 60 72"><circle class="burst" cx="30" cy="36" r="26" fill="#2fbf71"/><path class="tick" d="M17 37l9 9 18-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     cancelled: () => `<svg viewBox="0 0 60 72"><circle cx="30" cy="36" r="26" fill="#4a444c"/><path d="M20 26l20 20M40 26L20 46" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
@@ -138,30 +229,57 @@
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
-      <circle id="dot" r="7" fill="#2fbf71" stroke="#fff" stroke-width="2.5" cx="${kx}" cy="${ky}"/>`;
+      <g id="crew" class="crew-map" transform="translate(${kx} ${ky + 6})"><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g></g>`;
     route = $('route');
+    facing = left ? 1 : -1;
     pos = 0;
   }
 
+  // Letak crew pada laluan; pusing menghadap arah jalan (kiri/kanan).
+  let facing = 1;
   function placeDot(f) {
     if (!route) return;
-    const p = route.getPointAtLength(route.getTotalLength() * f);
-    const dot = $('dot');
-    dot.setAttribute('cx', p.x);
-    dot.setAttribute('cy', p.y);
+    const L = route.getTotalLength();
+    const p = route.getPointAtLength(L * f);
+    const ahead = route.getPointAtLength(Math.min(L, L * f + 3));
+    if (Math.abs(ahead.x - p.x) > 1) facing = ahead.x > p.x ? 1 : -1;
+    $('crew').setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + 6).toFixed(1)})`);
+    $('crewFlip').setAttribute('transform', `scale(${0.95 * facing} 0.95)`);
   }
 
-  function moveDot(f) {
+  const walking = (on) => $('crew') && $('crew').classList.toggle('walking', on);
+
+  // Dalam perjalanan: crew berjalan perlahan dari candy bar ke arah kerusi (anggaran, bukan GPS).
+  function walkProgress(o) {
+    const since = Date.now() - (o.times.on_the_way || Date.now());
+    const span = Math.max(90, (o.eta_minutes || 3) * 60) * 1000;
+    return 0.12 + 0.76 * Math.min(1, since / span);
+  }
+
+  function moveDot(f, o) {
     cancelAnimationFrame(anim);
-    if (still) { pos = f; placeDot(f); return; }
+    const enRoute = o && o.status === 'on_the_way';
+    if (still) { pos = enRoute ? walkProgress(o) : f; placeDot(pos); walking(false); return; }
     const from = pos;
+    const goal = enRoute ? walkProgress(o) : f;
     const t0 = performance.now();
+    walking(goal !== from || enRoute);
     const step = (now) => {
       const k = Math.min(1, (now - t0) / 1400);
       const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      pos = from + (f - from) * e;
+      pos = from + (goal - from) * e;
       placeDot(pos);
-      if (k < 1) anim = requestAnimationFrame(step);
+      if (k < 1) { anim = requestAnimationFrame(step); return; }
+      if (enRoute && order && order.status === 'on_the_way') {
+        // Teruskan berjalan sedikit demi sedikit ikut masa.
+        const cruise = () => {
+          if (!order || order.status !== 'on_the_way') return;
+          pos = Math.max(pos, walkProgress(order));
+          placeDot(pos);
+          anim = requestAnimationFrame(cruise);
+        };
+        anim = requestAnimationFrame(cruise);
+      } else walking(false);
     };
     anim = requestAnimationFrame(step);
   }
@@ -210,7 +328,14 @@
 
     drawMap(o);
     const f = { new: 0, preparing: 0, ready: 0.05, on_the_way: 0.8, delivered: 1, cancelled: 0 }[o.status];
-    moveDot(f);
+    moveDot(f, o);
+
+    // Babak candy bar semasa pesanan diterima, disediakan dan siap.
+    const sc = $('scene');
+    const inKitchen = ['new', 'preparing', 'ready'].includes(o.status);
+    sc.hidden = !inKitchen;
+    if (inKitchen && !sc.firstChild) sc.innerHTML = sceneSvg();
+    sc.dataset.st = o.status;
 
     // Bayaran
     const pay = $('payBox');
