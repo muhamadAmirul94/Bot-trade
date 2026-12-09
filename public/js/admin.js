@@ -236,6 +236,24 @@
   $('trSvg').addEventListener('blur', () => setHover(-1));
   let trRs; window.addEventListener('resize', () => { clearTimeout(trRs); trRs = setTimeout(drawTrend, 120); });
 
+  // Rating penonton: purata, taburan bintang, ikut runner, komen.
+  const starStr = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+  function paintRating(g) {
+    if (!g || !g.count) {
+      $('rateSum').innerHTML = '<p class="muted">Belum ada rating untuk tarikh ini.</p>';
+      $('rateRunner').innerHTML = '<tr><td colspan="3" class="muted">–</td></tr>';
+      $('rateComments').innerHTML = '<p class="muted small">Tiada komen.</p>';
+      return;
+    }
+    const max = Math.max(...g.stars, 1);
+    $('rateSum').innerHTML = `<div class="rs-big"><b>${g.avg.toFixed(1)}</b><span class="rs-stars" aria-hidden="true">${starStr(Math.round(g.avg))}</span><span class="small muted">${g.count} rating</span></div>
+      <div class="rs-bars">${[5, 4, 3, 2, 1].map((n) => `<div class="rs-row"><span>${n} ★</span><div class="rs-track"><i style="width:${(g.stars[n - 1] / max) * 100}%"></i></div><span class="num">${g.stars[n - 1]}</span></div>`).join('')}</div>`;
+    $('rateRunner').innerHTML = g.by_runner.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.count}</td><td class="num">${x.avg.toFixed(1)} ★</td></tr>`).join('');
+    $('rateComments').innerHTML = g.comments.length ? g.comments.map((c) => `<div class="rc-item${c.stars <= 2 ? ' low' : ''}">
+      <div class="row between"><span class="rs-stars">${starStr(c.stars)}</span><span class="small muted">#${esc(c.number)} · ${esc(c.seat)}${c.runner ? ` · ${esc(c.runner)}` : ''} · ${esc(SP.clock(c.at))}</span></div>
+      ${c.note ? `<p>“${esc(c.note)}”</p>` : '<p class="muted small">Tiada komen.</p>'}</div>`).join('') : '<p class="muted small">Tiada komen.</p>';
+  }
+
   async function loadReport(withTrend = true) {
     if (withTrend) loadTrend();
     try {
@@ -251,6 +269,7 @@
       ];
       $('kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><span class="small muted">${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
       $('cashTbl').innerHTML = r.cash_by_runner.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${rm(c.cents)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">Tiada kutipan tunai.</td></tr>';
+      paintRating(r.rating);
       $('itemTbl').innerHTML = r.top_items.map((i) => `<tr><td>${esc(i.name)}</td><td class="num">${i.qty}</td><td class="num">${rm(i.cents)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Tiada jualan.</td></tr>';
     } catch (e) { toast(e.message); }
   }

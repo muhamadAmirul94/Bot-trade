@@ -148,6 +148,18 @@ const ADD_STATUSES = [STATUS.NEW, STATUS.PREPARING];
 // Selepas siap/dihantar/sampai: penonton boleh "pesan lagi" (pesanan baru dalam kumpulan yang sama).
 const AGAIN_STATUSES = [STATUS.READY, STATUS.ON_THE_WAY, STATUS.DELIVERED];
 
+/** Penonton beri rating (1-5 bintang + komen pendek) selepas pesanan sampai. Sekali sahaja. */
+function rateOrder(db, id, stars, note, now = new Date()) {
+  const o = requireOrder(db, id);
+  if (o.status !== STATUS.DELIVERED) throw new RuleError('Rating boleh diberi selepas pesanan sampai.', 'rate_state');
+  if (o.rating) throw new RuleError('Terima kasih, rating anda sudah diterima.', 'rated');
+  const n = Number(stars);
+  if (!Number.isInteger(n) || n < 1 || n > 5) throw new RuleError('Pilih 1 hingga 5 bintang.', 'stars');
+  const text = String(note || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  db.prepare('UPDATE orders SET rating = ?, rating_note = ?, rated_at = ? WHERE id = ?').run(n, text, now.getTime(), o.id);
+  return getOrderRow(db, o.id);
+}
+
 /** Semua pesanan penonton yang sama (pesanan pertama + pesanan berulang), ikut masa. */
 function groupOf(db, order) {
   const root = order.group_id || order.id;
@@ -231,6 +243,7 @@ function publicView(db, order, now = new Date()) {
     // Butang panggil candy bar: boleh ditekan sekali bila pesanan masih baru selepas nudge_minutes.
     can_add: ADD_STATUSES.includes(order.status) && (order.add_count || 0) < 5,
     can_reorder: AGAIN_STATUSES.includes(order.status),
+    rating: order.rating ? { stars: order.rating, note: order.rating_note || '' } : null,
     group: groupOf(db, order).map((g) => ({ id: g.id, number: orderNumber(g.id), token: g.token, status: g.status, status_label: L.STATUS_LABEL[g.status], total_cents: g.total_cents, created_at: g.created_at })),
     add_count: order.add_count || 0,
     nudge: {
@@ -529,6 +542,26 @@ function salesTrend(db, endStr, days) {
 }
 
 /** Laporan harian untuk admin. */
+/** Ringkasan rating penonton: purata, taburan bintang, ikut runner, dan komen terkini. */
+function ratingSummary(delivered) {
+  const rated = delivered.filter((o) => o.rating);
+  const avg = (arr) => (arr.length ? Math.round((arr.reduce((a, o) => a + o.rating, 0) / arr.length) * 10) / 10 : null);
+  const byRunner = new Map();
+  for (const o of rated) {
+    const k = o.runner_name || '–';
+    if (!byRunner.has(k)) byRunner.set(k, []);
+    byRunner.get(k).push(o);
+  }
+  return {
+    count: rated.length,
+    avg: avg(rated),
+    stars: [1, 2, 3, 4, 5].map((n) => rated.filter((o) => o.rating === n).length),
+    by_runner: [...byRunner].map(([name, arr]) => ({ name, count: arr.length, avg: avg(arr) })).sort((a, b) => b.count - a.count),
+    comments: rated.filter((o) => o.rating_note || o.rating <= 2).sort((a, b) => b.rated_at - a.rated_at).slice(0, 30)
+      .map((o) => ({ number: orderNumber(o.id), seat: o.seat, stars: o.rating, note: o.rating_note || '', runner: o.runner_name || '', at: o.rated_at })),
+  };
+}
+
 function dailyReport(db, dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const from = new Date(y, m - 1, d).getTime();
@@ -573,6 +606,7 @@ function dailyReport(db, dateStr) {
     items: [...items.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)),
     cash_count: delivered.filter((o) => o.paid_method === 'cash').length,
     qr_count: delivered.filter((o) => o.paid_method === 'qr').length,
+    rating: ratingSummary(delivered),
     cancelled_list: rows.filter((o) => o.status === STATUS.CANCELLED).sort((a, b) => a.created_at - b.created_at)
       .map((o) => ({ number: orderNumber(o.id), seat: o.seat, hall_code: o.hall_code, time: o.created_at, reason: o.cancel_reason || '', cents: o.total_cents })),
   };
@@ -581,6 +615,7 @@ function dailyReport(db, dateStr) {
 module.exports = {
   nudgeOrder,
   addToOrder,
+  rateOrder,
   reorder,
   ackNudge,
   salesTrend,

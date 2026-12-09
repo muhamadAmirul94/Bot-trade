@@ -13,6 +13,8 @@
 <main class="wrap">
   <div class="brand"><div class="brand-mark" id="logo"></div><div class="brand-name"><b class="cinema-name" data-cinema hidden></b><b data-i18n>Menu Wayang</b></div><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
 
+  <div class="closing" id="closing" role="status" aria-live="polite" hidden></div>
+
   <div id="activeOrder" class="card row between" hidden style="margin-bottom:14px;border-color:var(--go)">
     <div><b data-i18n>Pesanan anda sedang diproses</b><div class="small muted" id="activeOrderText"></div></div>
     <a class="btn go small" id="activeOrderLink" href="#" data-i18n>Jejak</a>
@@ -38,7 +40,7 @@
 
   <!-- Langkah 1: dewan & kerusi -->
   <section id="stepSeat">
-    <p class="small muted" data-i18n>Langkah 1 daripada 3</p>
+    <p class="small muted" data-i18n>Langkah 1 daripada 4</p>
     <h1 style="font-size:24px" data-i18n>Hantar ke kerusi mana?</h1>
     <div class="label" id="hallLabel">Dewan yang sedang tayang</div>
     <div id="halls" class="stack"><div class="empty" data-i18n>Memuatkan…</div></div>
@@ -64,10 +66,21 @@
     <div id="items"></div>
   </section>
 
-  <!-- Langkah 3: sahkan -->
+  <!-- Langkah 3: tambahan (add-on) -->
+  <section id="stepAddon" hidden>
+    <button class="btn ghost small" id="addonBack" style="margin-bottom:12px" data-i18n>← Menu</button>
+    <p class="small muted" data-i18n>Langkah 3 daripada 4</p>
+    <h1 style="font-size:24px" data-i18n>Nak tambah apa-apa lagi?</h1>
+    <p class="small muted" style="margin:4px 0 12px" data-i18n>Lengkapkan tontonan anda. Ketik + untuk tambah, atau teruskan.</p>
+    <div class="addon-cart" id="addonCart"></div>
+    <div id="addonItems"></div>
+    <button class="btn ghost block" id="addonSkip" type="button" style="margin-top:12px" data-i18n>Tak perlu, teruskan</button>
+  </section>
+
+  <!-- Langkah 4: sahkan -->
   <section id="stepConfirm" hidden>
     <button class="btn ghost small" id="backToMenu" style="margin-bottom:12px" data-i18n>← Menu</button>
-    <p class="small muted" data-i18n>Langkah 3 daripada 3</p>
+    <p class="small muted" data-i18n>Langkah 4 daripada 4</p>
     <h1 style="font-size:24px" class="new-only" data-i18n>Sahkan pesanan</h1><h1 style="font-size:24px" class="add-only" data-i18n>Sahkan item tambahan</h1>
     <div style="margin-top:8px"><span class="chip" id="confirmSeat"></span></div>
     <div class="card sum" id="summary" style="margin-top:14px"></div>

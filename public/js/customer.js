@@ -111,13 +111,15 @@
         const on = state.showing && state.showing.id === s.id;
         return `<button class="opt hall${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}">
           ${miniCinema(noFilmLayout())}<b>${esc(s.hall_name)}</b><span class="radio"></span>
-          ${s.film ? `<small>${esc(s.film)}, ${esc(s.start)}</small>` : ''}</button>`;
+          ${s.film ? `<small>${esc(s.film)}, ${esc(s.start)}</small>` : ''}
+          ${s.cutoff && s.cutoff - Date.now() <= CLOSING_MIN * 60000 ? `<small class="hall-closing">⏰ ${esc(t('Tutup dalam {n} min', { n: Math.max(1, Math.ceil((s.cutoff - Date.now()) / 60000)) }))}</small>` : ''}</button>`;
       })
       .join('');
   }
 
   function pickShowing(id) {
     state.showing = state.showings.find((s) => s.id === id) || null;
+    paintClosing();
     renderHalls();
     const rows = state.showing ? state.showing.rows : [];
     $('seatBox').hidden = !state.showing;
@@ -192,22 +194,47 @@
     const list = state.menu.filter((m) => m.category === state.category);
     $('items').innerHTML = list.length
       ? list
-          .map((m, i) => {
-            const q = qtyOf(m.code);
-            const desc = [m.size && `${t('Saiz')} ${m.size}`, SP.art.cleanDesc(m.description)].filter(Boolean).join(', ');
-            const badges = SP.art.badges(m).map((b) => BADGE[b]()).join('');
-            return `<div class="item${q ? ' in' : ''}" style="--i:${i}">
-              <div class="thumb" data-thumb="${esc(m.code)}">${pic(m)}</div>
-              <div>${badges ? `<div class="badges">${badges}</div>` : ''}<b>${esc(m.name)}</b><small>${esc(desc)}</small>
-              ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
-              ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}
-              <span class="price">${rm(m.price_cents)}</span></div>
-              <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span class="n">${q}</span>` : ''}
-              <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div>`;
-          })
+          .map(itemCard)
           .join('')
       : `<div class="empty">${t('Tiada item dalam kategori ini.')}</div>`;
     updateMenuCta();
+  }
+
+  function itemCard(m, i) {
+    const q = qtyOf(m.code);
+    const desc = [m.size && `${t('Saiz')} ${m.size}`, SP.art.cleanDesc(m.description)].filter(Boolean).join(', ');
+    const badges = SP.art.badges(m).map((b) => BADGE[b]()).join('');
+    return `<div class="item${q ? ' in' : ''}" style="--i:${i}">
+      <div class="thumb" data-thumb="${esc(m.code)}">${pic(m)}</div>
+      <div>${badges ? `<div class="badges">${badges}</div>` : ''}<b>${esc(m.name)}</b><small>${esc(desc)}</small>
+      ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
+      ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}
+      <span class="price">${rm(m.price_cents)}</span></div>
+      <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span class="n">${q}</span>` : ''}
+      <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div>`;
+  }
+
+  // ---------- langkah 3: tambahan (add-on) ----------
+  // Cadangan: minuman/snek dan item murah (RM12 ke bawah) yang belum ada dalam troli, paling laris dahulu.
+  const ADDON_CAT = /minum|drink|snek|snack|add|tambah|sos|sauce|dessert|manis/i;
+  function pickAddons() {
+    const inCart = new Set(cartLines().map((l) => l.m.code));
+    return state.menu
+      .filter((m) => m.available !== false && !inCart.has(m.code) && (ADDON_CAT.test(m.category) || m.price_cents <= 1200))
+      .map((m) => ({ m, score: (ADDON_CAT.test(m.category) ? 2 : 0) + (SP.art.badges(m).includes('hot') ? 1 : 0) - m.price_cents / 100000 }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((x) => x.m);
+  }
+  function renderAddons() {
+    $('addonItems').innerHTML = state.addons.map(itemCard).join('');
+    const lines = cartLines();
+    $('addonCart').innerHTML = `<span class="small muted">${t('Dalam troli')}:</span> ${lines.map((l) => `<span class="ac-chip">${l.qty}× ${esc(l.m.name)}</span>`).join('')}`;
+    const added = state.addons.some((m) => qtyOf(m.code) > 0);
+    $('addonSkip').hidden = added;
+    $('ctaL').textContent = added ? t('Teruskan ke sahkan') : t('Teruskan');
+    $('ctaR').textContent = rm(cartTotal());
+    $('cta').disabled = !cartCount();
   }
 
   // Animasi: gambar item terbang masuk ke butang troli, kemudian butang melantun.
@@ -287,8 +314,8 @@
     const code = sheetItem.code;
     addToCart(code, { ...sheetPick });
     closeSheet();
-    renderItems();
-    flyToCart(document.querySelector(`[data-thumb="${CSS.escape(code)}"]`));
+    if (state.step === 'addon') renderAddons(); else renderItems();
+    flyToCart(thumbOf(code));
   });
   $('optCancel').addEventListener('click', closeSheet);
   $('optSheet').addEventListener('click', (e) => { if (e.target === $('optSheet')) closeSheet(); });
@@ -311,7 +338,7 @@
     [...$('tabs').children].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     renderItems();
   });
-  $('items').addEventListener('click', (e) => {
+  const onItemsClick = (e) => {
     const inc = e.target.closest('[data-inc]');
     const dec = e.target.closest('[data-dec]');
     if (inc) {
@@ -323,11 +350,15 @@
     if (inc || dec) {
       const y = window.scrollY;
       $('items').classList.add('calm'); // tiada animasi masuk bila hanya kuantiti berubah
-      renderItems();
+      $('addonItems').classList.add('calm');
+      if (state.step === 'addon') renderAddons(); else renderItems();
       window.scrollTo(0, y);
-      if (inc) flyToCart(document.querySelector(`[data-thumb="${CSS.escape(inc.dataset.inc)}"]`));
+      if (inc) flyToCart(thumbOf(inc.dataset.inc));
     }
-  });
+  };
+  $('items').addEventListener('click', onItemsClick);
+  $('addonItems').addEventListener('click', onItemsClick);
+  const thumbOf = (code) => document.querySelector(`#${state.step === 'addon' ? 'addonItems' : 'items'} [data-thumb="${CSS.escape(code)}"]`);
   $('changeSeat').addEventListener('click', () => { if (ADD) location.href = trackUrl(); else go('seat'); });
 
   // ---------- langkah 3 ----------
@@ -374,7 +405,7 @@
     const b = e.target.closest('[data-pay]');
     if (b && !b.disabled) setPay(b.dataset.pay);
   });
-  $('backToMenu').addEventListener('click', () => go('menu'));
+  $('backToMenu').addEventListener('click', () => (state.addons && state.addons.length ? go('addon') : go('menu')));
 
   async function submit() {
     state.sending = true;
@@ -417,14 +448,34 @@
     }
   }
 
+  // ---------- amaran pesanan hampir tutup ----------
+  // Tayangan yang dipilih: 10 minit terakhir sebelum pesanan ditutup, tunjuk kiraan; selepas tutup, beritahu.
+  const CLOSING_MIN = 10;
+  function paintClosing() {
+    const box = $('closing');
+    const s = state.showing;
+    if (!s || !s.cutoff) { box.hidden = true; return; }
+    const left = s.cutoff - Date.now();
+    if (left > CLOSING_MIN * 60000) { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.toggle('shut', left <= 0);
+    const mins = Math.ceil(left / 60000);
+    box.innerHTML = left <= 0
+      ? `⛔ <b>${esc(t('Pesanan untuk {hall} sudah ditutup.', { hall: s.hall_name }))}</b>`
+      : `<span class="cl-ico" aria-hidden="true">⏰</span><span><b>${esc(mins <= 1 ? t('Pesanan tutup kurang 1 minit lagi!') : t('Pesanan tutup dalam {n} minit', { n: mins }))}</b><small>${esc(t('Hantar pesanan anda sebelum {time}.', { time: SP.clock(s.cutoff) }))}</small></span>`;
+  }
+  setInterval(paintClosing, 10000);
+
   // ---------- navigasi ----------
   async function go(step) {
     state.step = step;
     $('stepSeat').hidden = step !== 'seat';
     $('stepMenu').hidden = step !== 'menu';
     $('stepConfirm').hidden = step !== 'confirm';
+    $('stepAddon').hidden = step !== 'addon';
     $('items').classList.remove('calm');
-    const shown = { seat: 'stepSeat', menu: 'stepMenu', confirm: 'stepConfirm' }[step];
+    $('addonItems').classList.remove('calm');
+    const shown = { seat: 'stepSeat', menu: 'stepMenu', addon: 'stepAddon', confirm: 'stepConfirm' }[step];
     $(shown).classList.remove('enter'); void $(shown).offsetWidth; $(shown).classList.add('enter');
     window.scrollTo(0, 0);
     if (step === 'seat') { await loadShowings(); updateSeatCta(); }
@@ -436,8 +487,16 @@
       updateMenuCta();
       try { await loadMenu(); } catch (e) { $('items').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
     }
+    if (step === 'addon') renderAddons();
     if (step === 'confirm') renderConfirm();
   }
+  // Dari menu: ke halaman tambahan jika ada cadangan, selain itu terus ke sahkan.
+  function afterMenu() {
+    state.addons = pickAddons();
+    go(state.addons.length ? 'addon' : 'confirm');
+  }
+  $('addonBack').addEventListener('click', () => go('menu'));
+  $('addonSkip').addEventListener('click', () => go('confirm'));
 
   $('cta').addEventListener('click', () => {
     if (state.step === 'seat') {
@@ -445,7 +504,8 @@
       state.seat = seatValue();
       store.set('sp_seat', { showingId: state.showing.id, seat: state.seat });
       go('menu');
-    } else if (state.step === 'menu') go('confirm');
+    } else if (state.step === 'menu') afterMenu();
+    else if (state.step === 'addon') go('confirm');
     else if (state.step === 'confirm' && !state.sending) openOk();
   });
 

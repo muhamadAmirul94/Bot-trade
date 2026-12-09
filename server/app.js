@@ -219,6 +219,16 @@ function createApp(config) {
     res.json(O.publicView(db, r, now()));
   }));
 
+  // Rating penonton selepas pesanan sampai.
+  api.post('/public/orders/:id/rate', wrap((req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    const b = req.body || {};
+    if (!row || !safeEqual(row.token, String(b.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    const r = O.rateOrder(db, row.id, b.stars, b.note, now());
+    staffChanged();
+    res.json(O.publicView(db, r, now()));
+  }));
+
   // ---------- log masuk staff ----------
   api.get('/auth/staff', wrap((req, res) => {
     res.json(db.prepare(`SELECT id, name, role FROM staff WHERE active = 1 ORDER BY role, name`).all());

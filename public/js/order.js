@@ -445,6 +445,7 @@
     // Tambah item: hanya sebelum pesanan siap.
     $('addBox').hidden = !o.can_add;
     if (o.can_add) $('addBtn').href = `/?add=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
+    paintRate(o);
     // Pesan lagi (selepas siap/dihantar/sampai) dan senarai semua pesanan penonton yang sama.
     $('againBox').hidden = !o.can_reorder;
     if (o.can_reorder) $('againBtn').href = `/?again=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
@@ -542,6 +543,59 @@
 
   // Butang "panggil candy bar": muncul bila pesanan masih baru selepas had minit; sekali sahaja.
   let nudging = false;
+  // ---------- rating selepas sampai ----------
+  let rateKey = '';
+  let rateStars = 0;
+  function paintRate(o) {
+    const box = $('rateBox');
+    const show = o.status === 'delivered';
+    box.hidden = !show;
+    const key = !show ? '' : o.rating ? `done${o.rating.stars}` : 'ask';
+    if (key === rateKey) return; // jangan lukis semula semasa penonton menaip
+    rateKey = key;
+    if (!show) { box.innerHTML = ''; return; }
+    const starsHtml = (n, btn) => [1, 2, 3, 4, 5].map((i) => btn
+      ? `<button type="button" class="star${i <= n ? ' on' : ''}" data-star="${i}" aria-label="${t('{n} bintang', { n: i })}" aria-pressed="${i <= n}">★</button>`
+      : `<span class="star${i <= n ? ' on' : ''}" aria-hidden="true">★</span>`).join('');
+    if (o.rating) {
+      box.innerHTML = `<div class="rate-done"><div class="stars" role="img" aria-label="${t('{n} bintang', { n: o.rating.stars })}">${starsHtml(o.rating.stars)}</div>
+        <b>${t('Terima kasih atas rating anda!')}</b>${o.rating.note ? `<small class="muted">“${esc(o.rating.note)}”</small>` : ''}</div>`;
+      return;
+    }
+    rateStars = 0;
+    box.innerHTML = `<b class="rate-q">${t('Macam mana servis kami?')}</b>
+      <div class="stars big" id="rateStars" role="group" aria-label="${t('Rating')}">${starsHtml(0, true)}</div>
+      <p class="rate-word small muted" id="rateWord">${t('Ketik bintang')}</p>
+      <textarea class="input" id="rateNote" maxlength="200" rows="2" placeholder="${t('Komen (pilihan), cth. runner sangat cepat')}" hidden></textarea>
+      <button class="btn primary block" id="rateSend" type="button" disabled>${t('Hantar rating')}</button>
+      <p class="error" id="rateErr" hidden></p>`;
+  }
+  const RATE_WORD = ['', 'Teruk', 'Kurang baik', 'Okey', 'Bagus', 'Terbaik!'];
+  $('rateBox').addEventListener('click', async (e) => {
+    const s = e.target.closest('[data-star]');
+    if (s) {
+      rateStars = Number(s.dataset.star);
+      $('rateStars').querySelectorAll('[data-star]').forEach((b) => {
+        const on = Number(b.dataset.star) <= rateStars;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on);
+      });
+      $('rateWord').textContent = t(RATE_WORD[rateStars]);
+      $('rateNote').hidden = false;
+      $('rateSend').disabled = false;
+      return;
+    }
+    if (e.target.closest('#rateSend') && rateStars) {
+      $('rateSend').disabled = true;
+      try {
+        const out = await api(`/api/public/orders/${encodeURIComponent(id)}/rate`, { method: 'POST', body: { t: tok, stars: rateStars, note: $('rateNote').value } });
+        render(out);
+      } catch (err) {
+        $('rateErr').textContent = err.message; $('rateErr').hidden = false; $('rateSend').disabled = false;
+      }
+    }
+  });
+
   function paintNudge() {
     const box = $('nudgeBox');
     const o = order;
