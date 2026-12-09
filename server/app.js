@@ -532,9 +532,12 @@ function createApp(config) {
 
   // ---------- masa nyata ----------
   io.engine.use(session);
+  // Versi pelayan: berubah setiap kali pelayan dimulakan semula (selepas kemas kini). Skrin staff
+  // yang masih memakai kod lama akan muat semula sendiri supaya ciri baharu terus berfungsi.
+  const BUILD = String(Date.now());
   io.on('connection', (socket) => {
     const u = socket.request.session && socket.request.session.user;
-    if (u) socket.join('staff');
+    if (u) { socket.join('staff'); socket.emit('build', BUILD); }
     socket.on('watch', (msg) => {
       const row = msg && O.getOrderRow(db, msg.id);
       if (row && safeEqual(row.token, msg.t || '')) {
