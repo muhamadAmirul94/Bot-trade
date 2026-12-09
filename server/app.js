@@ -234,7 +234,7 @@ function createApp(config) {
     const row = O.getOrderRow(db, req.params.id);
     const b = req.body || {};
     if (!row || !safeEqual(row.token, String(b.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
-    const r = O.moveOrder(db, row.id, { showingId: b.showingId, seat: b.seat }, now());
+    const r = O.moveOrder(db, row.id, { showingId: b.showingId, seat: b.seat, seats: Array.isArray(b.seats) ? b.seats.slice(0, 20) : [] }, now());
     r.ids.forEach((i) => notify(i));
     res.json(O.publicView(db, r.order, now()));
   }));

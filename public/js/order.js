@@ -658,34 +658,100 @@
     if (rows.some((r) => r.row === keep)) $('mvRow').value = keep;
     mvCheck();
   }
+  let mvMax = 1; // had kerusi satu pesanan (group_max_seats)
+  const mvMiss = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
+  const mvCurRow = () => mvPick && mvPick.rows.find((x) => x.row === $('mvRow').value);
   function mvSeat() {
     const n = $('mvNum').value.replace(/\D/g, '');
     return n ? `${$('mvRow').value}${Number(n)}` : '';
   }
+  /** Semua kerusi Dari–Hingga (yang tiada dilangkau); kerusi utama dahulu. */
+  function mvSeats() {
+    const r = mvCurRow();
+    const a = Number($('mvNum').value);
+    const b = Number($('mvSeatTo').value) || a;
+    if (!r || !a) return [];
+    const miss = mvMiss(r);
+    const out = [];
+    for (let n = Math.min(a, b); n <= Math.max(a, b); n++) if (n >= r.from && n <= r.to && !miss.has(n)) out.push(`${r.row}${n}`);
+    const first = `${r.row}${a}`;
+    return out.includes(first) ? [first, ...out.filter((x) => x !== first)] : out;
+  }
+  function mvSort() {
+    const a = Number($('mvNum').value);
+    const b = Number($('mvSeatTo').value);
+    if (!a || !b) return false;
+    if (b === a) { $('mvSeatTo').value = ''; return true; }
+    if (b < a) {
+      $('mvNum').value = String(b); $('mvSeatTo').value = String(a);
+      [$('mvNum'), $('mvSeatTo')].forEach((el) => { el.classList.remove('swapped'); void el.offsetWidth; el.classList.add('swapped'); });
+      return true;
+    }
+    return false;
+  }
+  function mvLabelOf(list) {
+    if (list.length < 2) return list[0] || '';
+    const row = list[0].replace(/\d+$/, '');
+    const nums = list.map((x) => Number(x.replace(/^[A-Z]+/, ''))).sort((x, y) => x - y);
+    return list.every((x) => x.startsWith(row) && /^\d+$/.test(x.slice(row.length))) && nums.every((n, i) => !i || n === nums[i - 1] + 1)
+      ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : list.join(', ');
+  }
+  function mvDrawPlan(list) {
+    const box = $('mvPlanBox');
+    if (!mvPick || !mvPick.rows || !mvPick.rows.length) { box.hidden = true; return; }
+    box.hidden = false;
+    SP.seatPlan($('mvPlan'), mvPick.rows, new Set(list), mvSeat(), $('mvRow').value);
+    $('mvPick').hidden = !list.length;
+    if (list.length) {
+      const over = list.length > mvMax;
+      $('mvPick').innerHTML = `<b>${esc(mvLabelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: mvSeat() }))}</span>${over ? `<em>${esc(t('Maksimum {n} kerusi', { n: mvMax }))}</em>` : ''}`;
+      $('mvPick').classList.toggle('over', over);
+    }
+  }
   function mvCheck() {
-    const r = mvPick && mvPick.rows.find((x) => x.row === $('mvRow').value);
+    const r = mvCurRow();
     $('mvHint').textContent = r ? t('Baris {row}: kerusi {from} hingga {to}', { row: r.row, from: r.from, to: r.to }) : '';
-    const seat = mvSeat();
+    $('mvSeatToBox').hidden = mvMax < 2;
     const n = Number($('mvNum').value);
-    const bad = !r || !n || n < r.from || n > r.to || String(r.missing || '').split(/[,\s]+/).map(Number).includes(n);
-    const same = mvPick && order && mvPick.id === order.showing_id && seat === order.seat;
+    const to = Number($('mvSeatTo').value);
+    const list = mvSeats();
+    const outOf = (x) => !r || x < r.from || x > r.to || mvMiss(r).has(x);
+    const bad = !r || !n || outOf(n) || (to && (to < r.from || to > r.to)) || !list.length || list.length > mvMax;
+    const before = (order.seats && order.seats.length ? order.seats : [order.seat]).join(',');
+    const same = mvPick && order && mvPick.id === order.showing_id && list.join(',') === before;
     $('mvGo').disabled = bad || same;
     $('mvTo').hidden = bad || same;
-    if (!bad && !same) $('mvTo').innerHTML = `<span>${esc(order.hall_name)} · ${esc(order.seat_label || order.seat)}</span><b aria-hidden="true">→</b><strong>${esc(mvPick.hall_name)} · ${esc(seat)}</strong>`;
+    if (!bad && !same) $('mvTo').innerHTML = `<span>${esc(order.hall_name)} · ${esc(order.seat_label || order.seat)}</span><b aria-hidden="true">→</b><strong>${esc(mvPick.hall_name)} · ${esc(mvLabelOf(list))}</strong>`;
+    mvDrawPlan(list);
   }
   async function openMv() {
     closeSc();
-    $('mvErr').hidden = true; $('mvNum').value = '';
+    $('mvErr').hidden = true;
     $('mvNow').textContent = t('Sekarang: {hall}, kerusi {seat}', { hall: order.hall_name, seat: order.seat_label || order.seat });
-    try { mvShowings = await api('/api/public/showings'); } catch { mvShowings = []; }
+    const [sh, info] = await Promise.all([
+      api('/api/public/showings').catch(() => []),
+      api('/api/public/info').catch(() => ({})),
+    ]);
+    mvShowings = sh;
+    mvMax = Math.max(1, Number(info.group_max) || 1);
     // Tayangan semasa sentiasa ada (walaupun sudah ditutup untuk pesanan baru).
     if (!mvShowings.some((s) => s.id === order.showing_id)) {
       mvShowings.unshift({ id: order.showing_id, hall_name: order.hall_name, film: order.film || '', start: '', rows: order.rows });
     }
     mvPick = mvShowings.find((s) => s.id === order.showing_id);
-    const m = /^([A-Z]+)/i.exec(order.seat || '');
+    // Isi sendiri dengan kerusi sekarang (kumpulan: Dari = terkecil, Hingga = terbesar dalam baris sama).
+    const cur = (order.seats && order.seats.length ? order.seats : [order.seat]).map((x) => /^([A-Z]+)(\d+)$/i.exec(x)).filter(Boolean);
+    const sameRow = cur.length && cur.every((m) => m[1] === cur[0][1]);
+    const nums = cur.map((m) => Number(m[2]));
+    $('mvNum').value = ''; $('mvSeatTo').value = '';
+    if (cur.length) $('mvRow').value = cur[0][1];
     mvPaintHalls();
-    if (m) { $('mvRow').value = m[1]; mvCheck(); }
+    if (cur.length) {
+      $('mvRow').value = cur[0][1];
+      $('mvNum').value = String(sameRow ? Math.min(...nums) : nums[0]);
+      if (sameRow && nums.length > 1 && mvMax > 1) $('mvSeatTo').value = String(Math.max(...nums));
+      mvCheck();
+    }
     $('mvSheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
   }
@@ -697,14 +763,31 @@
     mvPick = mvShowings.find((s) => String(s.id) === b.dataset.s) || mvPick;
     mvPaintHalls();
   });
-  $('mvRow').addEventListener('change', mvCheck);
+  $('mvRow').addEventListener('change', () => { $('mvErr').hidden = true; mvCheck(); });
   $('mvNum').addEventListener('input', () => { $('mvErr').hidden = true; mvCheck(); });
+  $('mvSeatTo').addEventListener('input', () => { $('mvErr').hidden = true; mvCheck(); });
+  ['mvNum', 'mvSeatTo'].forEach((k) => $(k).addEventListener('blur', () => { if (mvSort()) mvCheck(); }));
+  $('mvPlan').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-s]');
+    if (!s) return;
+    const [, row, num] = /^([A-Z]+)(\d+)$/.exec(s.dataset.s);
+    const cur = mvSeats();
+    const sameRow = row === $('mvRow').value && $('mvNum').value;
+    if (sameRow && cur.length === 1 && cur[0] === s.dataset.s) { $('mvNum').value = ''; $('mvSeatTo').value = ''; }
+    else if (sameRow && !$('mvSeatTo').value && mvMax > 1) { $('mvSeatTo').value = num; mvSort(); }
+    else { $('mvRow').value = row; $('mvNum').value = num; $('mvSeatTo').value = ''; }
+    $('mvErr').hidden = true;
+    mvCheck();
+    try { navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate(15); } catch { /* iPhone */ }
+  });
   $('mvKeep').addEventListener('click', closeMv);
   $('mvSheet').addEventListener('click', (e) => { if (e.target === $('mvSheet')) closeMv(); });
   $('mvGo').addEventListener('click', async () => {
+    if (mvSort()) mvCheck();
+    if ($('mvGo').disabled) return;
     $('mvGo').disabled = true;
     try {
-      const out = await api(`/api/public/orders/${encodeURIComponent(id)}/move`, { method: 'POST', body: { t: tok, showingId: mvPick.id, seat: mvSeat() } });
+      const out = await api(`/api/public/orders/${encodeURIComponent(id)}/move`, { method: 'POST', body: { t: tok, showingId: mvPick.id, seat: mvSeat(), seats: mvSeats() } });
       closeMv();
       render(out);
       SP.toast(t('Kerusi ditukar. Candy bar sudah dimaklumkan.'));

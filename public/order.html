@@ -115,8 +115,14 @@
     <div class="seat-in" style="margin-top:12px">
       <label class="field"><span class="small muted" data-i18n>Baris</span><select class="input" id="mvRow" aria-label="Baris" data-i18n-label></select></label>
       <label class="field"><span class="small muted" data-i18n>Nombor</span><input class="input" id="mvNum" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="12" aria-label="Nombor kerusi" data-i18n-label></label>
+      <label class="field seat-to" id="mvSeatToBox" hidden><span class="small muted" data-i18n>Hingga (ramai)</span><input class="input" id="mvSeatTo" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="–" aria-label="Hingga nombor kerusi" data-i18n-label></label>
     </div>
     <p class="small muted" id="mvHint" style="margin:8px 2px 0"></p>
+    <div class="seat-plan" id="mvPlanBox" hidden>
+      <div class="sp-head"><span class="small muted" data-i18n>Atau tekan kerusi pada pelan. Datang ramai? Tekan kerusi pertama, kemudian kerusi terakhir.</span></div>
+      <svg id="mvPlan" class="sp-svg" role="group" aria-label="Pelan kerusi"></svg>
+      <div class="sp-pick" id="mvPick" hidden></div>
+    </div>
     <p class="mv-to" id="mvTo" hidden></p>
     <p class="error" id="mvErr" hidden></p>
     <div class="row" style="gap:10px;margin-top:14px">

@@ -878,6 +878,42 @@ test('penonton tukar dewan/kerusi: sebelum sampai, had 2 kali, kumpulan ikut, st
   void other1;
 });
 
+test('tukar kerusi kumpulan: julat baru, kerusi sendiri boleh bertindih, duplicate_seat, group_max', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0, customer_move_limit: 5, group_max_seats: 3 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const guest = mk();
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const o = (await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A1', seats: ['A2'], items: [{ code: 'M01', qty: 1 }], payment: 'qr' })).body;
+  await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A5', items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  const move = (seat, seats) => guest('POST', `/api/public/orders/${o.id}/move`, { t: o.token, showingId: sh.id, seat, seats });
+  assert.equal((await move('A1', ['A2'])).body.code, 'move_same');
+  assert.equal((await move('A4', ['A5'])).body.code, 'duplicate_seat');
+  assert.equal((await move('A1', ['A2', 'A3', 'A4'])).body.code, 'group_max');
+  const m1 = await move('A2', ['A3']); // A2 milik sendiri: dibenarkan
+  assert.equal(m1.status, 200, JSON.stringify(m1.body));
+  assert.deepEqual(m1.body.seats, ['A2', 'A3']);
+  assert.equal(m1.body.seat_label, 'A2–A3');
+  assert.match(m1.body.moved.from, /A1–A2/);
+  const m2 = await move('A2', ['A4', 'A3']); // berterabur -> disusun
+  assert.equal(m2.status, 200, JSON.stringify(m2.body));
+  assert.equal(m2.body.seat_label, 'A2–A4');
+  const m3 = await move('A1'); // kumpulan -> seorang
+  assert.equal(m3.status, 200, JSON.stringify(m3.body));
+  assert.deepEqual(m3.body.seats, ['A1']);
+  // Kerusi lama kumpulan kini kosong untuk pesanan baru.
+  const n = await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A3', items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  assert.equal(n.status, 201, JSON.stringify(n.body));
+});
+
 test('admin padam data test: perlu PIN + PADAM, backup dibuat, nombor mula semula A001', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
   const db = openDb(':memory:');

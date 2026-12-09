@@ -456,7 +456,37 @@
       return sum + n;
     }, 0);
   }
-  window.SP = { thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  /** Pelan kerusi SVG (pesan & tukar kerusi). picked = Set kerusi menyala, main = kerusi utama, row = baris aktif. */
+  function seatPlan(svg, rows, picked, main, row) {
+    const missOf = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
+    const maxSeat = Math.max(...rows.map((r) => r.to));
+    const W = 340, side = 20, top = 22;
+    const cw = (W - side * 2) / maxSeat;
+    const rh = Math.min(22, Math.max(14, cw * 1.15));
+    const H = top + rows.length * rh + 6;
+    let g = '';
+    rows.forEach((r, i) => {
+      const y = top + i * rh;
+      const miss = missOf(r);
+      const mine = r.row === row;
+      g += `<text x="${side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
+      g += `<text x="${W - side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
+      for (let n = r.from; n <= r.to; n++) {
+        if (miss.has(n)) continue;
+        const id = `${r.row}${n}`;
+        const on = picked.has(id);
+        const x = side + (n - 1) * cw;
+        g += `<g class="sp-seat${on ? ' on' : ''}${id === main ? ' main' : ''}" data-s="${esc(id)}" role="button" aria-pressed="${on}" aria-label="${esc(id)}">
+          <rect x="${(x + 0.8).toFixed(1)}" y="${(y + 1.5).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(rh - 3).toFixed(1)}" rx="3"/>
+          ${cw >= 13 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + rh / 2).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(8, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
+      }
+    });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = `<rect x="${W * 0.2}" y="4" width="${W * 0.6}" height="4" rx="2" fill="#f4f1f2" opacity=".85"/>
+      <text x="${W / 2}" y="17" text-anchor="middle" font-size="7" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>${g}`;
+  }
+
+  window.SP = { seatPlan, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

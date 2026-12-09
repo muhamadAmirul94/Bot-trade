@@ -70,6 +70,17 @@ function orderableShowings(db, now = new Date()) {
     });
 }
 
+/** Kumpulan: beberapa kerusi dalam satu pesanan (dihantar ke kerusi utama). Kerusi tambahan disusun (baris, nombor); kerusi utama kekal di depan. */
+function groupSeats(hallLayout, seat, seats, settings) {
+  const extra = Array.isArray(seats) ? seats : [];
+  const seatKey = (x) => { const p = L.parseSeat(x); return [p.row.length, p.row, p.num]; };
+  const cmp = (x, y) => { const a = seatKey(x); const b = seatKey(y); return a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2]; };
+  const all = [...new Set([seat, ...extra.map((x) => L.validateSeat(hallLayout, String(x))).sort(cmp)])];
+  const maxSeats = Math.max(1, settings.group_max_seats || 1);
+  if (all.length > maxSeats) throw new RuleError(`Maksimum ${maxSeats} kerusi untuk satu pesanan.`, 'group_max', { max: maxSeats });
+  return all;
+}
+
 function createOrder(db, input, now = new Date()) {
   const settings = getSettings(db);
   const tx = db.transaction(() => {
@@ -83,14 +94,7 @@ function createOrder(db, input, now = new Date()) {
 
     const hallLayout = hallRows(db, showing.hall_code);
     const seat = L.validateSeat(hallLayout, input.seat);
-    // Kumpulan: beberapa kerusi dalam satu pesanan (dihantar ke kerusi utama).
-    const extra = Array.isArray(input.seats) ? input.seats : [];
-    // Kerusi tambahan disusun (baris, nombor) walaupun dihantar berterabur; kerusi utama kekal di depan.
-    const seatKey = (x) => { const p = L.parseSeat(x); return [p.row.length, p.row, p.num]; };
-    const cmp = (x, y) => { const a = seatKey(x); const b = seatKey(y); return a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2]; };
-    const all = [...new Set([seat, ...extra.map((x) => L.validateSeat(hallLayout, String(x))).sort(cmp)])];
-    const maxSeats = Math.max(1, settings.group_max_seats || 1);
-    if (all.length > maxSeats) throw new RuleError(`Maksimum ${maxSeats} kerusi untuk satu pesanan.`, 'group_max', { max: maxSeats });
+    const all = groupSeats(hallLayout, seat, input.seats, settings);
 
     const blockQ = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?');
     for (const s of all) {
@@ -211,10 +215,17 @@ function moveOrder(db, id, input, now = new Date()) {
       throw new RuleError('Pesanan untuk tayangan ini sudah ditutup.', 'closed');
     }
     const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
-    if (showing.id === o.showing_id && seat === o.seat) throw new RuleError('Itu kerusi yang sama. Pilih dewan atau kerusi lain.', 'move_same');
-    const block = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat);
-    if (block && now.getTime() - block.created_at < settings.seat_block_minutes * 60000) {
-      throw new RuleError('Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.', 'blocked');
+    const all = groupSeats(hallRows(db, showing.hall_code), seat, input.seats, settings);
+    const before = L.seatList(o.seat, o.seats);
+    if (showing.id === o.showing_id && all.join(',') === before.join(',')) {
+      throw new RuleError('Itu kerusi yang sama. Pilih dewan atau kerusi lain.', 'move_same');
+    }
+    const blockQ = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?');
+    for (const s of all) {
+      const block = blockQ.get(showing.id, s);
+      if (block && now.getTime() - block.created_at < settings.seat_block_minutes * 60000) {
+        throw new RuleError('Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.', 'blocked');
+      }
     }
     const root = o.group_id || o.id;
     const mates = db
@@ -223,15 +234,22 @@ function moveOrder(db, id, input, now = new Date()) {
     if (!mates.includes(o.id)) mates.push(o.id);
     if (settings.one_order_per_seat) {
       const active = L.ACTIVE_STATUSES.map(() => '?').join(',');
-      const dup = db
-        .prepare(`SELECT id, group_id FROM orders WHERE showing_id = ? AND seat = ? AND status IN (${active})`)
-        .all(showing.id, seat, ...L.ACTIVE_STATUSES)
-        .find((r) => (r.group_id || r.id) !== root);
-      if (dup) throw new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
+      const taken = new Set();
+      db.prepare(`SELECT id, group_id, seat, seats FROM orders WHERE showing_id = ? AND status IN (${active})`)
+        .all(showing.id, ...L.ACTIVE_STATUSES)
+        .filter((r) => (r.group_id || r.id) !== root)
+        .forEach((r) => L.seatList(r.seat, r.seats).forEach((x) => taken.add(x)));
+      const clash = all.find((x) => taken.has(x));
+      if (clash) {
+        throw all.length > 1
+          ? new RuleError(`Kerusi ${clash} sudah ada pesanan yang sedang diproses.`, 'duplicate_seat', { seat: clash })
+          : new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
+      }
     }
     const from = `${o.hall_name} · ${L.seatLabel(o.seat, o.seats)}`;
+    const seatsCol = all.length > 1 ? all.join(',') : '';
     const up = db.prepare('UPDATE orders SET showing_id = ?, hall_code = ?, seat = ?, seats = ?, moved_at = ?, moved_from = ?, move_count = move_count + 1 WHERE id = ?');
-    for (const m of mates) up.run(showing.id, showing.hall_code, seat, '', now.getTime(), from, m);
+    for (const m of mates) up.run(showing.id, showing.hall_code, seat, seatsCol, now.getTime(), from, m);
     return { order: getOrderRow(db, o.id), ids: mates };
   })();
 }

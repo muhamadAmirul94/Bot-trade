@@ -119,7 +119,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - Label ringkas di mana-mana: **N2–N4** (halaman pesanan, skrin staff, kad runner, peta, resit, laporan).
 - Peta penonton dan peta runner menyalakan semua kerusi kumpulan; pin dan crew ke kerusi utama.
 - Kerusi dalam kumpulan dikira "ada pesanan" (orang lain tidak boleh pesan ke N3 semasa pesanan N2–N4 aktif). "Tiada orang" menyekat semua kerusi kumpulan.
-- Tetapan admin: `group_max_seats` (lalai 8, 1 = satu kerusi sahaja). Tukar dewan/kerusi kembali kepada satu kerusi.
+- Tetapan admin: `group_max_seats` (lalai 8, 1 = satu kerusi sahaja). Tukar dewan/kerusi juga sokong kumpulan (lihat bawah).
 
 ### Padam data test (Admin → Tetapan)
 
@@ -165,6 +165,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 
 - Halaman pesanan ada butang **Salah dewan atau kerusi? Tukar di sini** selagi pesanan belum sampai (Baru, Disediakan, Siap, Dalam perjalanan).
 - Popup: pilih dewan, baris dan nombor kerusi. Ada semakan kerusi wujud, dan tunjuk "C6 → B5" sebelum tekan **Tukar kerusi**.
+- Kumpulan: popup ada kotak **Hingga (ramai)** dan pelan kerusi yang boleh ditekan. Kerusi sekarang (cth. C6–C8) terisi sendiri bila popup dibuka. Nombor berterabur disusun sendiri. Boleh tukar kumpulan ke kerusi lain, tambah/kurang kerusi (had `group_max_seats`), atau jadi seorang. Kerusi sendiri boleh bertindih dengan kerusi baru; kerusi orang lain ditolak.
 - Dalam popup batal, bila pilih "Tersalah kerusi atau dewan", keluar jalan pintas **Tak perlu batal. Tukar dewan / kerusi sahaja**.
 - Had tukar: tetapan admin `customer_move_limit` (lalai 2 kali, 0 = mati). Pesanan "Pesan lagi" ke kerusi yang sama ikut ditukar sekali.
 - Skrin candy bar: **alarm kuat** (bunyi sama macam amaran lambat) dengan popup berjalur kuning **KERUSI DITUKAR!**, kerusi lama dicoret, kerusi baru besar. Alarm berulang setiap 12 saat sehingga staff tekan **Faham, kerusi baru**. Kalau runner sedang hantar, ada peringatan untuk beritahu runner.

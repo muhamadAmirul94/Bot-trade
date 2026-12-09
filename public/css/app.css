@@ -994,9 +994,12 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .ok-msg { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(46,204,113,.14); color: #6ff0a4; font-weight: 700; }
 
 /* Pilih beberapa kerusi (kumpulan) */
-#seatBox .seat-in { grid-template-columns: 1fr 1fr 1fr; }
-#seatBox .seat-in .seat-to[hidden] { display: none; }
-#seatBox .seat-in:has(.seat-to[hidden]) { grid-template-columns: 1fr 1.2fr; }
+#seatBox .seat-in, .mv-sheet .seat-in { grid-template-columns: 1fr 1fr 1fr; }
+.seat-in .seat-to[hidden] { display: none; }
+#seatBox .seat-in:has(.seat-to[hidden]), .mv-sheet .seat-in:has(.seat-to[hidden]) { grid-template-columns: 1fr 1.2fr; }
+/* Popup tukar kerusi lebih panjang (pelan kerusi): boleh skrol supaya butang Tukar sentiasa boleh dicapai. */
+.sheet.mv-sheet { overflow: auto; overscroll-behavior: contain; }
+.mv-sheet .mv-halls { max-height: 22vh; }
 .seat-to .input::placeholder { color: var(--mute); opacity: .6; }
 .seat-plan { margin-top: 12px; padding: 10px 8px 8px; border-radius: 16px; background: var(--panel2); border: 1px solid var(--line); }
 .sp-head { padding: 0 4px 6px; line-height: 1.35; }
