@@ -54,6 +54,7 @@
     <div class="scene" id="scene" aria-hidden="true" hidden></div>
 
     <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner" data-i18n-label></svg></div>
+    <button class="crew-btn" id="crewBtn" type="button" data-i18n>👀 Ketik crew untuk lihat apa yang dibawa</button>
 
     <div class="hero" style="margin-top:14px">
       <div class="hero-art" id="heroArt"></div>
@@ -76,6 +77,20 @@
     <a class="btn ghost block" href="/" style="margin-top:16px" data-i18n>Pesan lagi</a>
   </div>
 </main>
+
+<!-- Ketik crew: tunjuk pesanan yang sedang disediakan / dibawa -->
+<div class="sheet-bg" id="crewSheet" hidden>
+  <div class="sheet crew-sheet" role="dialog" aria-modal="true" aria-labelledby="crewSay">
+    <div class="crew-head">
+      <div class="crew-ava" id="crewAva" aria-hidden="true"></div>
+      <p class="crew-say" id="crewSay"></p>
+    </div>
+    <ul class="crew-items" id="crewItems"></ul>
+    <p class="crew-note small muted" id="crewNote" hidden></p>
+    <div class="row between crew-tot"><span id="crewPay"></span><b id="crewTot"></b></div>
+    <button class="btn primary block" id="crewClose" type="button" data-i18n>Okay!</button>
+  </div>
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/i18n.js"></script>

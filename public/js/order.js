@@ -104,7 +104,7 @@
       </g>
       <path d="M261 96 L265 118 H279 L283 96 Z" fill="#f4f1f2" opacity=".14"/><g clip-path="url(#sCup)"><rect class="fillcup" x="259" y="96" width="26" height="22" fill="#5a2a14"/></g>
       <path d="M261 96 L265 118 H279 L283 96 Z" fill="none" stroke="#f4f1f2" stroke-width="2" stroke-linejoin="round"/><path d="M266 104 h12" stroke="#c21a3a" stroke-width="3"/>
-      <g transform="translate(160 150) scale(2.2)">${crew(false)}</g>
+      <g class="tap-crew"><rect x="130" y="70" width="60" height="85" fill="transparent"/><g transform="translate(160 150) scale(2.2)">${crew(false)}</g></g>
       <g class="s-prep scoop"><path d="M149 111 Q138 114 128 110" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/>
         <circle cx="127" cy="110" r="3.6" fill="#f6c9a0"/><path d="M126 104 L112 102 Q106 108 112 113 L124 112 Z" fill="#a9aeb3"/>
         <circle cx="111" cy="104" r="3" fill="#ffd86b"/><circle cx="115.5" cy="102" r="3" fill="#ffe9a8"/></g>
@@ -309,7 +309,8 @@
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
-      <g id="crew" class="crew-map" transform="translate(${kx} ${ky + 6})"><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g></g>`;
+      <g id="crew" class="crew-map tap-crew" transform="translate(${kx} ${ky + 6})"><circle class="hit" cx="0" cy="-16" r="20" fill="transparent"/><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g>
+        <g class="crew-tip" aria-hidden="true"><path d="M-9 -58 h18 a5 5 0 0 1 5 5 v8 a5 5 0 0 1 -5 5 h-6 l-3 4 l-3 -4 h-6 a5 5 0 0 1 -5 -5 v-8 a5 5 0 0 1 5 -5 z" fill="#fff"/><text x="0" y="-45.5" text-anchor="middle" font-size="11" font-weight="800" fill="#c21a3a">?</text></g></g>`;
     route = $('route');
     facing = left ? 1 : -1;
     pos = 0;
@@ -474,6 +475,48 @@
       (o.note ? `<div class="line muted small"><span>${t('Nota')}: ${esc(o.note)}</span></div>` : '') +
       `<div class="line tot"><span>${t('Jumlah')} (${esc(PAY_LABEL[o.payment_method])})</span><span class="nowrap">${rm(o.total_cents)}</span></div>`;
   }
+
+  // Ketik crew: popup crew tunjuk apa yang sedang disediakan / dibawa.
+  let menuInfo = null;
+  const loadMenu = () => menuInfo || (menuInfo = api('/api/public/menu').then((m) => new Map((m.items || []).map((x) => [x.code, x]))).catch(() => new Map()));
+  const SAY = {
+    new: 'Hai{name}! Saya dah terima pesanan awak. Sekejap lagi saya mula sediakan:',
+    preparing: 'Hai{name}! Saya tengah sediakan ini untuk awak:',
+    ready: 'Dah siap{name}! Sekejap lagi saya bawa ke kerusi {seat}:',
+    on_the_way: 'Saya tengah bawa ini ke kerusi {seat}{name}! Tunggu ya:',
+    delivered: 'Dah sampai{name}! Selamat menonton 🍿',
+    cancelled: 'Maaf{name}, pesanan ini dibatalkan:',
+  };
+  async function openCrew() {
+    if (!order) return;
+    const o = order;
+    try { localStorage.setItem('sp_crew_seen', '1'); } catch { /* abaikan */ }
+    document.body.classList.add('crew-seen');
+    $('crewAva').innerHTML = `<svg viewBox="-22 -40 44 44">${crew(['ready', 'on_the_way', 'delivered'].includes(o.status))}</svg>`;
+    $('crewSay').textContent = t(SAY[o.status] || SAY.new, { name: o.customer_name ? ` ${o.customer_name}` : '', seat: o.seat });
+    const row = (l, m) => {
+      const pic = m && m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m || { name: l.name });
+      return `<li><div class="ci-pic">${pic}</div><div class="grow"><b>${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}</b>${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</div><span class="ci-qty">×${l.qty}</span></li>`;
+    };
+    $('crewItems').innerHTML = o.items.map((l) => row(l)).join('');
+    $('crewNote').hidden = !o.note;
+    $('crewNote').textContent = o.note ? `${t('Nota')}: ${o.note}` : '';
+    $('crewPay').textContent = `${t('Jumlah')} (${PAY_LABEL[o.payment_method]})`;
+    $('crewTot').textContent = rm(o.total_cents);
+    $('crewSheet').hidden = false;
+    $('crewClose').focus({ preventScroll: true });
+    // Gambar sebenar dari menu (jika ada) menggantikan ilustrasi.
+    const info = await loadMenu();
+    if (!$('crewSheet').hidden && order === o) $('crewItems').innerHTML = o.items.map((l) => row(l, info.get(l.code))).join('');
+  }
+  const closeCrew = () => { $('crewSheet').hidden = true; };
+  try { if (localStorage.getItem('sp_crew_seen')) document.body.classList.add('crew-seen'); } catch { /* abaikan */ }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.tap-crew') || e.target.closest('#crewBtn')) openCrew();
+  });
+  $('crewClose').addEventListener('click', closeCrew);
+  $('crewSheet').addEventListener('click', (e) => { if (e.target === $('crewSheet')) closeCrew(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCrew(); });
 
   function fail(msg) {
     $('loading').hidden = true;
