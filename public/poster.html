@@ -54,7 +54,7 @@
 
   const qrRes = await fetch('/api/admin/qr.svg');
   const qrRaw = await qrRes.text();
-  // Alamat ringkas di bawah QR (untuk yang tak boleh scan), cth. justscan.app
+  // Alamat ringkas di bawah QR (untuk yang tak boleh scan), cth. justscan.my
   const HOST = (qrRes.headers.get('X-Order-Url') || location.origin).replace(/^https?:\/\//, '').replace(/\/$/, '');
   const menu = await fetch('/api/public/menu').then((r) => r.json()).then((d) => d.items).catch(() => []);
   // Gambar sebenar menu dimuat sebagai data URI supaya ikut sekali bila tukar ke PNG.
