@@ -515,3 +515,7 @@ body.track .delay-box, .delay-box { display: grid; grid-template-columns: 56px 1
 .cust-name.big { font-size: 22px; margin-top: 8px; }
 .ok-name { display: block; margin-top: 6px; color: var(--pop); font-weight: 700; }
 .tix-name { margin: 10px 0 -6px; font-weight: 700; color: var(--pop); }
+
+/* Loceng bunyi notifikasi pelanggan */
+.bell { display: block; width: 100%; margin: 12px 0 0; padding: 9px 12px; border: 1px dashed rgba(255,255,255,.28); border-radius: 12px; background: rgba(255,204,51,.12); color: #ffd36b; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.bell.on { border-style: solid; border-color: rgba(47,191,113,.45); background: rgba(47,191,113,.12); color: #8fe3b4; font-weight: 600; }

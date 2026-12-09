@@ -107,12 +107,29 @@
 
   // Bunyi amaran (pelayar perlukan satu sentuhan pengguna dahulu sebelum bunyi dibenarkan).
   let audio;
-  const ctx = () => (audio = audio || new (window.AudioContext || window.webkitAudioContext)());
+  const ctx = () => {
+    // Konteks yang ditutup tak boleh dipakai semula: buat yang baru.
+    if (audio && audio.state === 'closed') audio = null;
+    if (!audio) {
+      // iPhone: tanpa ini bunyi senyap bila suis "silent" dihidupkan.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* tidak disokong */ }
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audio;
+  };
+  /** Sambung semula audio yang tergantung (skrin dikunci, tukar aplikasi). Pulang true jika boleh berbunyi. */
+  async function wakeAudio() {
+    try {
+      const a = ctx();
+      if (a.state !== 'running') await Promise.race([a.resume(), new Promise((r) => setTimeout(r, 800))]);
+      return a.state === 'running';
+    } catch { return false; }
+  }
   // Loceng panjang ~3 saat: tiga nada naik diulang 4 kali, cukup kuat untuk kaunter yang bising.
   function beep(times = 4) {
     try {
       const a = ctx();
-      if (a.state === 'suspended') a.resume();
+      if (a.state !== 'running') a.resume();
       const t0 = a.currentTime + 0.02;
       const master = a.createGain();
       master.gain.value = 0.9;
@@ -140,13 +157,39 @@
   /** Cuba benarkan bunyi. Pulang true jika pelayar sudah benarkan. */
   function unlockAudio() {
     try {
-      const a = ctx();
-      if (a.state === 'suspended') a.resume();
+      let a = ctx();
+      // iPhone kadang-kadang tersangkut "interrupted" selepas panggilan/kunci skrin: ganti dengan konteks baru
+      // (ini dalam sentuhan pengguna, jadi konteks baru terus dibenarkan).
+      if (a.state === 'interrupted') { try { a.close(); } catch { /* abaikan */ } audio = null; a = ctx(); }
+      if (a.state !== 'running') a.resume();
       // Bunyi senyap pendek untuk "buka kunci" audio di iPhone.
       const o = a.createOscillator(); const g = a.createGain();
       g.gain.value = 0.0001; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.05);
       return a.state === 'running';
     } catch { return false; }
+  }
+
+  /** Bunyi lembut untuk pelanggan: 'info' (ding-dong), 'go' (naik), 'done' (meriah). */
+  function chime(kind = 'info') {
+    try {
+      const a = ctx();
+      if (a.state !== 'running') a.resume();
+      const notes = { info: [[0, 988], [0.28, 784]], go: [[0, 784], [0.14, 988], [0.28, 1319]], done: [[0, 784], [0.12, 988], [0.24, 1175], [0.36, 1568]] }[kind] || [[0, 988]];
+      const t0 = a.currentTime + 0.02;
+      const master = a.createGain();
+      master.gain.value = 0.7;
+      master.connect(a.destination);
+      // Dua kali supaya mudah didengar di dalam panggung.
+      [0, 0.9].forEach((rep) => notes.forEach(([d, f]) => {
+        const start = t0 + rep + d;
+        const o = a.createOscillator(); const g = a.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(1, start + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+        o.connect(g).connect(master); o.start(start); o.stop(start + 0.62);
+      }));
+    } catch { /* tiada bunyi */ }
   }
 
   // Popcorn terapung di latar belakang (kedudukan, saiz dan kelajuan rawak).
@@ -188,8 +231,11 @@
     const keepAwake = async () => {
       try { if (on && 'wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch { /* tidak disokong */ }
     };
-    const ring = () => {
+    // Audio tergantung (skrin dikunci, tukar aplikasi, panggilan masuk): minta ketik semula.
+    const lost = () => { unlocked = false; veil.hidden = !on; paint(); };
+    const ring = async () => {
       if (!on || !unlocked) return;
+      if (!(await wakeAudio())) { lost(); return; }
       beep();
       try { navigator.vibrate && navigator.vibrate([500, 150, 500, 150, 500, 150, 800]); } catch { /* iPhone tidak bergetar */ }
     };
@@ -217,7 +263,13 @@
     };
     // Bunyi hidup secara automatik: jika pelayar dah benarkan (pernah guna laman ini), terus hidup.
     // Jika belum, sentuhan pertama di mana-mana skrin (atau tirai) membenarkannya.
-    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true }));
+    const onTouch = () => {
+      if (!on) return;
+      if (!unlocked) return unlock();
+      // Sudah hidup tetapi audio tergantung: sentuhan ini menyambungnya semula.
+      if (ctx().state !== 'running') unlockAudio();
+    };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, onTouch, { capture: true }));
     try {
       if (on && ctx().state === 'running') { unlocked = true; keepAwake(); }
       else if (on) {
@@ -225,7 +277,14 @@
         setTimeout(() => { if (on && !unlocked) veil.hidden = false; }, 400);
       }
     } catch { /* tiada audio */ }
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+    // Kembali ke skrin: hidupkan semula kunci skrin dan semak audio masih boleh berbunyi.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      keepAwake();
+      if (on && unlocked) wakeAudio().then((ok) => { if (!ok) lost(); else if (pending) ring(); });
+    });
+    // Semakan berkala: jika audio tergantung secara senyap, tunjuk tirai supaya staff tahu.
+    setInterval(() => { if (on && unlocked && audio && audio.state !== 'running') wakeAudio().then((ok) => { if (!ok) lost(); }); }, 5000);
     button.addEventListener('click', () => {
       // Ketik yang baru membuka kunci bunyi jangan pula matikannya.
       if (Date.now() - unlockedAt < 1000) { ring(); return; }
@@ -248,7 +307,7 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, logout, beep, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { esc, rm, clock, api, toast, store, logout, beep, chime, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

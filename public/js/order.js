@@ -128,6 +128,43 @@
     delivered: () => `<svg viewBox="0 0 60 72"><circle class="burst" cx="30" cy="36" r="26" fill="#2fbf71"/><path class="tick" d="M17 37l9 9 18-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     cancelled: () => `<svg viewBox="0 0 60 72"><circle cx="30" cy="36" r="26" fill="#4a444c"/><path d="M20 26l20 20M40 26L20 46" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
   };
+  // Bunyi notifikasi untuk pelanggan (masa tambahan, siap, dalam perjalanan, sampai).
+  // Pelayar perlukan satu ketik dahulu; selepas itu bunyi dibenarkan sepanjang laman dibuka.
+  let soundOn = SP.store.get('sp_csound') !== false;
+  let soundOk = false;
+  const paintBell = () => {
+    const b = $('bell');
+    b.hidden = false;
+    b.classList.toggle('on', soundOn && soundOk);
+    b.textContent = !soundOn ? t('🔕 Bunyi notifikasi: mati') : soundOk ? t('🔔 Bunyi notifikasi: hidup') : t('🔔 Ketik untuk hidupkan bunyi notifikasi');
+  };
+  const armSound = () => {
+    if (!soundOn) return;
+    SP.unlockAudio();
+    SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); });
+  };
+  let lastChime = 0;
+  const notify = (kind, buzz) => {
+    // Status boleh lompat dua kali serentak (siap -> dalam perjalanan): jangan bunyi bertindih.
+    if (Date.now() - lastChime < 2500 && kind !== 'done') return;
+    lastChime = Date.now();
+    try { if (navigator.vibrate) navigator.vibrate(buzz); } catch { /* iPhone tidak bergetar */ }
+    if (!soundOn) return;
+    SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); if (ok) SP.chime(kind); });
+  };
+  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (soundOn && !soundOk) armSound(); }, { capture: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && soundOn) SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); });
+  });
+  $('bell').addEventListener('click', () => {
+    if (soundOn && !soundOk) { armSound(); setTimeout(() => SP.chime('info'), 120); return; }
+    soundOn = !soundOn;
+    SP.store.set('sp_csound', soundOn);
+    if (soundOn) { armSound(); setTimeout(() => SP.chime('info'), 120); }
+    paintBell();
+  });
+  SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); });
+
   let heroStatus = '';
   let delaySeen; // masa tambahan terakhir yang sudah ditunjuk (undefined = belum muat)
 
@@ -364,6 +401,11 @@
     if (o.status !== heroStatus) {
       const first = !heroStatus;
       heroStatus = o.status;
+      if (!first) {
+        if (o.status === 'ready' || o.status === 'on_the_way') notify('go', [200, 100, 200]);
+        else if (o.status === 'delivered') notify('done', [150, 80, 150, 80, 300]);
+        else if (o.status === 'cancelled') notify('info', [400]);
+      }
       $('heroArt').innerHTML = (HERO[o.status] || HERO.new)();
       if (!first) { $('statusTitle').classList.remove('change'); void $('statusTitle').offsetWidth; $('statusTitle').classList.add('change'); }
       if (o.status === 'delivered' && (!first || Date.now() - o.times.delivered < 10 * 60000)) confetti();
@@ -386,7 +428,7 @@
       const fresh = delaySeen === undefined ? Date.now() - (dl.at || 0) < 60000 : dl.at !== delaySeen;
       if (fresh) {
         $('delayBox').classList.remove('bump'); void $('delayBox').offsetWidth; $('delayBox').classList.add('bump');
-        if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+        notify('info', [120, 80, 120]);
       }
     }
     delaySeen = dl ? dl.at : null;
