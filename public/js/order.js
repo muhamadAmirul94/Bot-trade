@@ -555,22 +555,29 @@
   };
   function paintLog(o) {
     const moves = o.moves || [];
+    const where = (x) => x;
     const first = moves.length ? moves[0].from : `${o.hall_name} · ${o.seat_label || o.seat}`;
-    const ev = [{ at: o.times.created, icon: '🧾', text: t('Pesanan dibuat ke {where}', { where: first }) }];
+    const ev = [{ at: o.times.created, icon: '🧾', title: t('Pesanan dibuat'), sub: where(first) }];
     moves.forEach((m, i) => ev.push({
       at: m.at, icon: '🔄', cls: 'mv',
-      text: `${t('Anda tukar dewan/kerusi ({n})', { n: i + 1 })}: ${m.from}${m.to ? ` → ${m.to}` : ''}`,
+      title: moves.length > 1 ? t('Anda tukar kerusi ({n})', { n: i + 1 }) : t('Anda tukar kerusi'),
+      sub: `${m.from}${m.to ? ` → ${m.to}` : ''}`,
     }));
-    if (o.times.preparing) ev.push({ at: o.times.preparing, icon: '👩‍🍳', text: t('Candy bar mula sediakan') });
-    if (o.times.ready) ev.push({ at: o.times.ready, icon: '✅', text: t('Pesanan siap') });
-    if (o.times.on_the_way) ev.push({ at: o.times.on_the_way, icon: '🏃', text: o.runner_name ? t('Dibawa oleh {name}', { name: o.runner_name }) : t('Runner dalam perjalanan') });
-    if (o.times.delivered) ev.push({ at: o.times.delivered, icon: '🍿', text: `${t('Sampai di kerusi')} · ${o.hall_name} · ${o.seat_label || o.seat}${o.paid ? ` · ${t('Dibayar')}${o.paid_method ? ` (${PAY_LABEL[o.paid_method] || o.paid_method})` : ''}` : ''}` });
+    if (o.times.preparing) ev.push({ at: o.times.preparing, icon: '👩‍🍳', title: t('Candy bar mula sediakan') });
+    if (o.times.ready) ev.push({ at: o.times.ready, icon: '✅', title: t('Pesanan siap') });
+    if (o.times.on_the_way) ev.push({ at: o.times.on_the_way, icon: '🏃', title: t('Runner dalam perjalanan'), sub: o.runner_name || '' });
+    if (o.times.delivered) ev.push({
+      at: o.times.delivered, icon: '🍿', cls: 'ok', title: t('Sampai di kerusi'),
+      sub: `${o.hall_name} · ${o.seat_label || o.seat}${o.paid ? ` · ${t('Dibayar')}${o.paid_method ? ` (${PAY_LABEL[o.paid_method] || o.paid_method})` : ''}` : ''}`,
+    });
     if (o.status === 'cancelled') ev.push({
       at: o.cancelled_at || null, icon: '✕', cls: 'cx',
-      text: o.cancelled_by_customer ? t('Anda batalkan pesanan. Sebab: {why}', { why: o.cancel_reason || '-' }) : t('Dibatalkan oleh candy bar: {why}', { why: o.cancel_reason ? t(o.cancel_reason) : '-' }),
+      title: o.cancelled_by_customer ? t('Anda batalkan pesanan') : t('Dibatalkan oleh candy bar'),
+      sub: o.cancel_reason ? t(o.cancel_reason) : '',
     });
-    ev.sort((a, b) => (a.at || Infinity) - (b.at || Infinity));
-    $('logList').innerHTML = ev.map((e) => `<li class="${e.cls || ''}"><span class="lg-ic" aria-hidden="true">${e.icon}</span><span class="lg-tx">${esc(e.text)}</span><time>${e.at ? esc(dayTime(e.at)) : ''}</time></li>`).join('');
+    ev.sort((x, y) => (x.at || Infinity) - (y.at || Infinity));
+    $('logList').innerHTML = ev.map((e) => `<li class="${e.cls || ''}"><span class="lg-ic" aria-hidden="true">${e.icon}</span>
+      <div class="lg-body"><div class="lg-top"><b>${esc(e.title)}</b><time>${e.at ? esc(dayTime(e.at)) : ''}</time></div>${e.sub ? `<div class="lg-sub">${esc(e.sub)}</div>` : ''}</div></li>`).join('');
     $('logBox').hidden = false;
   }
   const MY_KEY = 'sp_my';
@@ -588,19 +595,33 @@
     mineKey = key;
     let list = [];
     try { list = (await api('/api/public/my-orders', { method: 'POST', body: { orders: SP.store.get(MY_KEY) || [] } })).orders || []; } catch { return; }
-    $('mineBox').hidden = list.length < 1;
-    $('mineList').innerHTML = list.map((m) => {
+    mineAll = list;
+    paintMine(o);
+  }
+  let mineAll = [];
+  let mineOpen = false;
+  function paintMine(o) {
+    const list = mineAll;
+    $('mineBox').hidden = list.length < 2; // satu pesanan sahaja: sudah ada di atas
+    const MAX = 3;
+    // Pesanan semasa sentiasa dipapar; selebihnya ikut masa.
+    const shown = mineOpen ? list : list.filter((m, i) => i < MAX || m.id === o.id).slice(0, MAX + 1);
+    $('mineMore').hidden = list.length <= MAX;
+    $('mineMore').textContent = mineOpen ? t('Tutup') : t('Lihat semua ({n})', { n: list.length });
+    $('mineCount').textContent = String(list.length);
+    $('mineList').innerHTML = shown.map((m) => {
       const cur = m.id === o.id;
       const tags = [
         m.move_count ? `<em class="mn-tag mv">🔄 ${esc(t('Tukar {n}×', { n: m.move_count }))}</em>` : '',
         m.cancelled_by_customer ? `<em class="mn-tag cx">${esc(t('Anda batalkan'))}</em>` : '',
       ].join('');
       return `<a class="mine-row${cur ? ' cur' : ''}" href="/pesanan?id=${m.id}&t=${encodeURIComponent(m.token)}"${cur ? ' aria-current="page"' : ''}>
-        <span class="mn-l"><b>${esc(m.number)}</b> <span class="small muted">${esc(dayTime(m.created_at))}</span>
-          <span class="mn-where">${esc(m.hall_name)} · ${esc(m.seat_label)} · ${esc(t('{n} item', { n: m.item_count }))}</span>${tags}</span>
-        <span class="mn-r"><b>${rm(m.total_cents)}</b><span class="tag st-${esc(m.status)}">${esc(t(m.status_label))}</span></span></a>`;
+        <span class="mn-l"><span class="mn-head"><b>${esc(m.number)}</b><span class="mn-time">${esc(dayTime(m.created_at))}</span>${cur ? `<span class="mn-cur">${esc(t('Sedang dilihat'))}</span>` : ''}</span>
+          <span class="mn-where">${esc(m.hall_name)} · ${esc(m.seat_label)} · ${esc(t('{n} item', { n: m.item_count }))}</span>${tags ? `<span class="mn-tags">${tags}</span>` : ''}</span>
+        <span class="mn-r"><b>${rm(m.total_cents)}</b><span class="mn-st st-${esc(m.status)}">${esc(t(m.status_label))}</span></span></a>`;
     }).join('');
   }
+  $('mineMore').addEventListener('click', () => { mineOpen = !mineOpen; if (order) paintMine(order); });
 
   // Ketik crew: popup crew tunjuk apa yang sedang disediakan / dibawa.
   let menuInfo = null;

@@ -1034,3 +1034,20 @@ test('kumpulan kerusi: satu pesanan untuk beberapa kerusi, label N2–N4, kerusi
   assert.equal(L.seatLabel('A2', 'A2,A5,B3'), 'A2, A5, B3');
   assert.equal(L.seatLabel('A2', ''), 'A2');
 });
+
+test('halaman HTML: CSS/JS diberi ?v= (elak cache lama di telefon), HTML no-cache', async (t) => {
+  const db = openDb(':memory:');
+  const { server } = createApp({ db, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sp-')), adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  for (const u of ['/', '/pesanan', '/login.html']) {
+    const r = await fetch(base + u);
+    assert.equal(r.status, 200, u);
+    assert.equal(r.headers.get('cache-control'), 'no-cache', u);
+    const html = await r.text();
+    assert.match(html, /\/css\/app\.css\?v=[0-9a-f]{10}/, u);
+    assert.doesNotMatch(html, /src="\/js\/[^"?]+\.js"/, u);
+  }
+  assert.equal((await fetch(base + '/css/app.css?v=abc')).status, 200);
+});

@@ -591,13 +591,36 @@ function createApp(config) {
   app.use('/api', api);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
 
+  // Elak fail CSS/JS lama dalam cache telefon (Safari/Cloudflare) selepas kemas kini: setiap pautan
+  // /css/* dan /js/* dalam HTML diberi ?v=<cap jari kandungan>. HTML sendiri tidak di-cache.
+  const assetVer = new Map();
+  const verOf = (rel) => {
+    const file = path.join(PUBLIC_DIR, rel);
+    let st;
+    try { st = fs.statSync(file); } catch { return ''; }
+    const hit = assetVer.get(rel);
+    if (hit && hit.m === st.mtimeMs) return hit.v;
+    const v = crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
+    assetVer.set(rel, { m: st.mtimeMs, v });
+    return v;
+  };
+  const sendPage = (res, file) => {
+    let html;
+    try { html = fs.readFileSync(path.join(PUBLIC_DIR, file), 'utf8'); } catch { return res.status(404).end(); }
+    html = html.replace(/(href|src)="\/((?:css|js)\/[^"?#]+)"/g, (m, attr, rel) => {
+      const v = verOf(rel);
+      return v ? `${attr}="/${rel}?v=${v}"` : m;
+    });
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(html);
+  };
   // Halaman staff: hantar ke log masuk jika belum.
   const page = (file, roles) => (req, res) => {
     const u = user(req);
     if (roles && (!u || (u.role !== 'admin' && !roles.includes(u.role)))) {
       return res.redirect(`/login.html?next=${encodeURIComponent(req.path)}`);
     }
-    res.sendFile(path.join(PUBLIC_DIR, file));
+    sendPage(res, file);
   };
   // Dapur dan runner disatukan: satu skrin staff. /runner kekal untuk pautan lama.
   app.get('/dapur', page('dapur.html', ['kitchen', 'runner']));
@@ -605,6 +628,12 @@ function createApp(config) {
   app.get('/admin', page('admin.html', ['admin']));
   app.get('/poster', page('poster.html', ['admin']));
   app.get('/pesanan', page('order.html'));
+  // Halaman HTML lain (/, /login.html, /index ...) juga melalui sendPage.
+  app.get(/^\/(?:([\w-]+)(?:\.html)?)?$/, (req, res, next) => {
+    const name = req.params[0] || 'index';
+    if (!fs.existsSync(path.join(PUBLIC_DIR, `${name}.html`))) return next();
+    sendPage(res, `${name}.html`);
+  });
   app.use(express.static(PUBLIC_DIR, { extensions: ['html'], maxAge: '5m' }));
 
   // ---------- masa nyata ----------

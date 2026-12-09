@@ -90,11 +90,12 @@
     <section class="card log-box" id="logBox" hidden>
       <div class="log-title">📜 <span data-i18n>Sejarah pesanan ini</span></div>
       <ol class="log-list" id="logList"></ol>
-      <p class="log-lock small muted" data-i18n>🔒 Rekod ini disimpan oleh sistem dan sama dengan rekod candy bar. Ia tidak boleh diubah atau dipadam.</p>
+      <p class="log-lock"><span aria-hidden="true">🔒</span> <span data-i18n>Rekod ini disimpan oleh sistem dan sama dengan rekod candy bar. Ia tidak boleh diubah atau dipadam.</span></p>
     </section>
     <section class="card mine-box" id="mineBox" hidden>
-      <div class="log-title">🧾 <span data-i18n>Pesanan saya dari telefon ini</span></div>
+      <div class="log-title">🧾 <span data-i18n>Pesanan saya dari telefon ini</span> <span class="mn-count" id="mineCount"></span></div>
       <div class="mine-list" id="mineList"></div>
+      <button class="btn ghost block small mine-more" id="mineMore" type="button" hidden></button>
     </section>
     <a class="btn ghost block" href="/" style="margin-top:16px" data-i18n>Pesan lagi</a>
   </div>
