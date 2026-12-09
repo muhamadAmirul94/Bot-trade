@@ -76,6 +76,8 @@
       <button class="opt on" data-pay="qr" aria-pressed="true"><b>DuitNow QR</b><span class="radio"></span><small data-i18n>Imbas QR staff bila makanan sampai</small></button>
       <button class="opt" data-pay="cash" aria-pressed="false"><b data-i18n>Tunai</b><span class="radio"></span><small id="cashNote">Sediakan duit kecil jika boleh</small></button>
     </div>
+    <label class="field" style="margin-top:14px"><span class="small muted" data-i18n>Nama anda (supaya runner boleh panggil)</span>
+      <input class="input" id="custName" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="cth. Aina" data-i18n-ph></label>
     <label class="field" style="margin-top:14px"><span class="small muted" data-i18n>Nota (pilihan)</span>
       <input class="input" id="note" maxlength="120" placeholder="cth. tanpa ais" data-i18n-ph></label>
     <p class="ok" style="margin-top:14px" data-i18n>Tiada bayaran sekarang. Bayar terus kepada runner di kerusi anda.</p>
@@ -88,7 +90,7 @@
   <div class="sheet ok-sheet" role="dialog" aria-modal="true" aria-labelledby="okTitle">
     <h2 id="okTitle" data-i18n>Hantar pesanan ini?</h2>
     <p class="small muted" style="margin:0 0 12px" data-i18n>Pastikan dewan dan kerusi betul. Pesanan tidak boleh diubah selepas dihantar.</p>
-    <div class="ok-seat"><div><small data-i18n>Dewan</small><b id="okHall"></b></div><div class="seatcell"><small data-i18n>Kerusi</small><b id="okSeat"></b></div></div>
+    <div class="ok-seat"><div><small data-i18n>Dewan</small><b id="okHall"></b><span class="ok-name" id="okName" hidden></span></div><div class="seatcell"><small data-i18n>Kerusi</small><b id="okSeat"></b></div></div>
     <ul class="ok-items" id="okItems"></ul>
     <div class="ok-line"><span id="okPay"></span><b id="okTotal"></b></div>
     <p class="small" id="okNote" hidden></p>

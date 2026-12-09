@@ -179,7 +179,7 @@ function createApp(config) {
       return res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
     }
     if (!req.session.dev) req.session.dev = crypto.randomBytes(9).toString('base64url');
-    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, items: b.items, payment: b.payment, note: b.note, device: req.session.dev }, now());
+    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
     notify(out.id);
     res.status(201).json(out);
   }));
@@ -327,9 +327,9 @@ function createApp(config) {
       const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
       return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
     };
-    const head = ['No', 'Tarikh & masa', 'Dewan', 'Kerusi', 'Item', 'Jumlah (RM)', 'Bayaran', 'Status', 'Mula sedia', 'Siap', 'Dibawa', 'Sampai', 'Dibawa oleh', 'Kutip bayaran', 'Batal pada', 'Batal oleh', 'Sebab batal', 'Masa tambahan (min)', 'Sebab masa tambahan', 'Nota', 'Telefon'];
+    const head = ['No', 'Tarikh & masa', 'Dewan', 'Kerusi', 'Nama', 'Item', 'Jumlah (RM)', 'Bayaran', 'Status', 'Mula sedia', 'Siap', 'Dibawa', 'Sampai', 'Dibawa oleh', 'Kutip bayaran', 'Batal pada', 'Batal oleh', 'Sebab batal', 'Masa tambahan (min)', 'Sebab masa tambahan', 'Nota', 'Telefon'];
     const lines = orders.map((o) => [
-      o.number, t(o.created_at), o.hall_name, o.seat,
+      o.number, t(o.created_at), o.hall_name, o.seat, o.customer_name,
       o.items.map((i) => `${i.qty}x ${i.name}${i.size ? ` ${i.size}` : ''}${i.options ? ` (${i.options})` : ''}`).join('; '),
       (o.total_cents / 100).toFixed(2), o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai', STAT[o.status] || o.status,
       t(o.times.preparing), t(o.times.ready), t(o.times.on_the_way), t(o.times.delivered),

@@ -93,6 +93,7 @@
     return `<article class="ticket ${cls}">
       <div class="row between"><b>#${esc(o.number)}</b><span class="small ${o.late ? '' : 'muted'}">${o.late ? `<span class="tag late">${t('Lewat')}</span> ` : ''}${mins(o.created_at)} min</span></div>
       <div><span class="seat">${esc(o.seat)}</span> <span class="muted">${esc(o.hall_name)}</span></div>
+      ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
       <ul>${items}</ul>
       ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
       ${o.extra_minutes ? `<div class="small delay-tag"><span class="tag">+${o.extra_minutes} min</span> ${esc(t(o.delay_note || ''))}</div>` : ''}
@@ -105,6 +106,7 @@
     return `<div class="card" style="border-color:var(--pop)">
       <div class="small muted">${t('Hantar sekarang')}, #${esc(o.number)}</div>
       <div class="big-seat">${esc(o.hall_name)}<br>${t('Kerusi')} ${esc(o.seat)}</div>
+      ${o.customer_name ? `<div class="cust-name big">${t('Panggil')}: ${esc(o.customer_name)}</div>` : ''}
       <div style="margin-top:6px">${door(o)}</div>
       <div class="muted" style="margin-top:6px">${itemsText(o)}</div>
       ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}

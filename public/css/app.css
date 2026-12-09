@@ -509,3 +509,9 @@ body.track .delay-box, .delay-box { display: grid; grid-template-columns: 56px 1
 .ok-items .opts { display: block; color: var(--mute); font-size: 13px; }
 .ok-line { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; color: var(--mute); }
 .ok-line b { font-size: 22px; color: var(--ink); }
+
+/* Nama penonton */
+.cust-name { margin: 2px 0 4px; font-weight: 800; color: #ffd77a; }
+.cust-name.big { font-size: 22px; margin-top: 8px; }
+.ok-name { display: block; margin-top: 6px; color: var(--pop); font-weight: 700; }
+.tix-name { margin: 10px 0 -6px; font-weight: 700; color: var(--pop); }

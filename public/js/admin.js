@@ -299,7 +299,7 @@
         const [label, cls] = STAT[o.status] || [o.status, ''];
         return `<tr class="his-row" data-his="${o.id}" tabindex="0">
           <td class="nowrap">${esc(when(o.created_at, true))}</td><td><b>${esc(o.number)}</b></td>
-          <td class="nowrap">${esc(o.hall_name)}, <b>${esc(o.seat)}</b></td>
+          <td class="nowrap">${esc(o.hall_name)}, <b>${esc(o.seat)}</b>${o.customer_name ? `<div class="small muted">${esc(o.customer_name)}</div>` : ''}</td>
           <td>${o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
           <td class="num">${rm(o.total_cents)}</td><td>${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}</td>
           <td><span class="tag ${cls}">${label}</span></td><td>${esc(o.collector_name || o.runner_name || o.canceller_name || '')}</td></tr>`;
@@ -311,6 +311,7 @@
     const step = (label, ms, prev, extra = '') => (ms ? `<li><b>${label}</b> ${esc(when(ms))}${gap(prev, ms)}${extra}</li>` : '');
     return `<tr class="his-detail"><td colspan="8"><div class="his-box">
       <div><h3>${esc(o.number)} · ${esc(o.hall_name)}, kerusi ${esc(o.seat)}</h3>
+        ${o.customer_name ? `<p class="small" style="margin:-4px 0 8px">Nama penonton: <b>${esc(o.customer_name)}</b></p>` : ''}
         <ul class="his-items">${o.items.map((i) => `<li>${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="small muted">${esc(i.options)}</div>` : ''}<span class="num">${rm(i.line_cents)}</span></li>`).join('')}</ul>
         <p class="small"><b>Jumlah ${rm(o.total_cents)}</b>, ${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}${o.paid ? `, dibayar (${o.paid_method === 'qr' ? 'QR' : 'tunai'})` : ', belum dibayar'}</p>
         ${o.note ? `<p class="small">Nota penonton: ${esc(o.note)}</p>` : ''}

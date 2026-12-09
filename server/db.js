@@ -164,6 +164,10 @@ function openDb(file) {
   for (const [col, type] of [['cancelled_at', 'INTEGER'], ['cancelled_by', 'INTEGER']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
+  // Nama penonton (pilihan) supaya runner boleh panggil nama semasa hantar.
+  if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'customer_name')) {
+    db.exec("ALTER TABLE orders ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''");
+  }
   // Masa tambahan yang staff beri (cth. makanan perlu dimasak) dan nota untuk penonton.
   for (const [col, type] of [['extra_minutes', 'INTEGER NOT NULL DEFAULT 0'], ['delay_note', "TEXT NOT NULL DEFAULT ''"], ['delayed_at', 'INTEGER']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);

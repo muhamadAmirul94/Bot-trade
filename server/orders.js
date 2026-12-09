@@ -125,13 +125,15 @@ function createOrder(db, input, now = new Date()) {
     }
 
     const note = String(input.note || '').trim().slice(0, 120);
+    // Nama pendek sahaja: buang aksara kawalan dan ruang berlebihan.
+    const name = String(input.name || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
     const token = crypto.randomBytes(12).toString('hex');
     const info = db
       .prepare(
-        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device, customer_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device);
+      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device, name);
     return { id: Number(info.lastInsertRowid), token };
   });
   return tx();
@@ -170,6 +172,7 @@ function publicView(db, order, now = new Date()) {
     runner_name: order.runner_name ? order.runner_name.replace(/\s*\(.*\)\s*$/, '') : null,
     paid: !!order.paid,
     cancel_reason: order.status === STATUS.CANCELLED ? order.cancel_reason : null,
+    customer_name: order.customer_name || '',
     delay: order.extra_minutes ? { minutes: order.extra_minutes, note: order.delay_note || '', at: order.delayed_at } : null,
     times: {
       created: order.created_at,
@@ -206,6 +209,7 @@ function staffView(order, now = new Date(), settings) {
     paid: !!order.paid,
     paid_method: order.paid_method,
     cancel_reason: order.cancel_reason,
+    customer_name: order.customer_name || '',
     extra_minutes: order.extra_minutes || 0,
     delay_note: order.delay_note || '',
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
@@ -338,7 +342,9 @@ function orderHistory(db, f = {}) {
     if (num && /^A/.test(q)) { where.push('(o.id = ? OR o.seat = ?)'); args.push(Number(num[1]), q); }
     else if (num) { where.push('(o.id = ? OR o.seat LIKE ?)'); args.push(Number(num[1]), `%${q}`); }
     else if (/^[A-Z]{1,2}\d+$/.test(q)) { where.push('o.seat = ?'); args.push(q); }
-    else { where.push('o.seat LIKE ?'); args.push(`${q}%`); }
+    else if (/^[A-Z]{1,2}$/.test(q)) { where.push('o.seat LIKE ?'); args.push(`${q}%`); }
+    // Lebih panjang: cari nama penonton (cth. "aina" atau "nur aina").
+    else { where.push('UPPER(o.customer_name) LIKE ?'); args.push(`%${String(f.q).trim().toUpperCase().replace(/\s+/g, ' ')}%`); }
   }
   if (f.hall) { where.push('o.hall_code = ?'); args.push(String(f.hall)); }
   if (f.status === 'active') { where.push(`o.status IN (${L.ACTIVE_STATUSES.map(() => '?').join(',')})`); args.push(...L.ACTIVE_STATUSES); }
@@ -374,6 +380,7 @@ function orderHistory(db, f = {}) {
     canceller_name: o.canceller_name || (o.status === 'cancelled' && o.cancelled_at ? 'Admin' : ''),
     // Telefon penonton: hanya 6 aksara pertama, cukup untuk kenal pesanan dari telefon yang sama.
     device: o.device ? o.device.slice(0, 6) : '',
+    customer_name: o.customer_name || '',
     extra_minutes: o.extra_minutes || 0,
     delay_note: o.delay_note || '',
     delayed_at: o.delayed_at || null,

@@ -563,3 +563,25 @@ test('staff tambah masa dan nota: penonton nampak, anggaran dipanjangkan', async
   for (let i = 0; i < 3; i++) await staff('POST', `/api/staff/orders/${id}/advance`, {});
   assert.equal((await staff('POST', `/api/staff/orders/${id}/delay`, { minutes: 5 })).body.code, 'state');
 });
+
+test('nama penonton disimpan, dipapar kepada staff dan boleh dicari', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const staff = env.client();
+  const guest = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await guest('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const { id, token } = (await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A3', items: [{ code: 'P01', qty: 1 }], payment: 'cash', name: '  Nur   Aina <b>\n' })).body;
+  assert.equal((await guest('GET', `/api/public/orders/${id}?t=${token}`)).body.customer_name, 'Nur Aina b');
+  await staff('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti', pin: '1111' });
+  assert.equal((await staff('GET', '/api/staff/orders')).body.find((o) => o.id === id).customer_name, 'Nur Aina b');
+  assert.equal((await admin('GET', '/api/admin/orders?q=nur%20aina')).body.orders.length, 1);
+  assert.equal((await admin('GET', '/api/admin/orders?q=a')).body.orders.length, 1); // baris A
+  const csv = await admin('GET', '/api/admin/orders.csv');
+  assert.match(csv.text, /Nama/);
+  assert.match(csv.text, /Nur Aina b/);
+  // Tanpa nama pun boleh.
+  assert.equal((await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A4', items: [{ code: 'P01', qty: 1 }], payment: 'cash' })).status, 201);
+});

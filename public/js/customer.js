@@ -319,6 +319,8 @@
   $('changeSeat').addEventListener('click', () => go('seat'));
 
   // ---------- langkah 3 ----------
+  // Nama diingat untuk pesanan seterusnya di telefon yang sama.
+  { const nm = store.get('sp_name'); if (typeof nm === 'string') $('custName').value = nm; }
   function renderConfirm() {
     $('confirmSeat').textContent = t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
     const lines = cartLines();
@@ -361,6 +363,7 @@
           items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty, options: l.options })),
           payment: state.pay,
           note: $('note').value,
+          name: $('custName').value.trim(),
         },
       });
       store.set('sp_last_order', { id: out.id, t: out.token, at: Date.now() });
@@ -415,6 +418,10 @@
     $('okItems').innerHTML = cartLines().map((l) => `<li><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></li>`).join('');
     $('okPay').textContent = `${t('Jumlah')} · ${state.pay === 'qr' ? 'DuitNow QR' : t('Tunai')} ${t('bila sampai')}`;
     $('okTotal').textContent = rm(cartTotal());
+    const nm = $('custName').value.trim();
+    $('okName').hidden = !nm;
+    $('okName').textContent = nm ? t('Untuk {name}', { name: nm }) : '';
+    store.set('sp_name', nm);
     const note = $('note').value.trim();
     $('okNote').hidden = !note;
     $('okNote').textContent = note ? `${t('Nota')}: ${note}` : '';

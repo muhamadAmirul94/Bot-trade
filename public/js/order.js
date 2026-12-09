@@ -337,6 +337,8 @@
     $('mNum').textContent = `#${o.number}`;
     $('mHall').textContent = o.hall_name;
     $('mSeat').textContent = o.seat;
+    $('mName').hidden = !o.customer_name;
+    $('mName').textContent = o.customer_name ? t('Untuk {name}', { name: o.customer_name }) : '';
     document.body.dataset.st = o.status;
 
     const step = STEP_OF[o.status];
