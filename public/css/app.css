@@ -688,3 +688,21 @@ body[data-st=delivered] .my-seat, body[data-st=delivered] .my-seat rect, body[da
 .crew-items.long { -webkit-mask: linear-gradient(#000 calc(100% - 28px), transparent); mask: linear-gradient(#000 calc(100% - 28px), transparent); padding-bottom: 20px; }
 .crew-tot { margin-top: 10px !important; }
 html.sheet-open, html.sheet-open body { overflow: hidden; }
+
+/* Kad "Hantar sekarang" (runner) */
+.staff-page .mine-card { display: grid; gap: 10px; padding: 16px; border-radius: 20px; border: 0; }
+.mc-top { display: flex; justify-content: space-between; align-items: center; }
+.mc-label { padding: 4px 12px; border-radius: 99px; background: var(--go); color: var(--go-ink); font-weight: 900; font-size: 14px; animation: latePulse 1.4s ease-in-out infinite; }
+.mc-where { display: flex; align-items: center; gap: 12px; }
+.mc-seat { font-size: 34px; min-width: 86px; padding: 8px 12px; border-radius: 16px; }
+.mc-hall { font-size: 22px; display: block; line-height: 1.15; }
+.mc-door { margin-top: 2px; color: #ffe7a0; font-weight: 600; }
+.mc-call { padding: 8px 12px; border-radius: 12px; background: rgba(255,204,51,.12); color: var(--pop); font-size: 18px; }
+.mc-call b { font-size: 22px; }
+.mc-count { font-size: 13px; font-weight: 800; color: var(--mute); text-transform: uppercase; letter-spacing: .08em; margin-bottom: -4px; }
+.mine-card .t-items li { background: rgba(0,0,0,.25); }
+.mc-note { padding: 8px 12px; border-radius: 12px; background: rgba(255,215,122,.1); color: #ffd77a; font-size: 14px; }
+.mc-pay { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.12); }
+.mc-pay .tag { font-size: 16px; padding: 6px 12px; }
+.mc-btns .btn { min-height: 56px; font-size: 17px; }
+.cash-btn { background: #3a2f12; color: #ffd77a; }

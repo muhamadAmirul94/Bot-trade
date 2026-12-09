@@ -172,7 +172,6 @@
   }
 
   const mins = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
-  const itemsText = (o) => o.items.map((i) => `${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? ` (${esc(i.options)})` : ''}`).join(', ');
   const door = (o) => {
     const two = /kiri/i.test(o.door || '') && /kanan/i.test(o.door || '');
     return t(`Masuk pintu ${String(o.entry || o.door || 'Kiri').toLowerCase()}`) + (two ? ` (${t('paling dekat')})` : '');
@@ -180,7 +179,6 @@
   const isMine = (o) => o.status === 'on_the_way' && me && (o.runner_id === me.staffId || (me.role === 'admin' && !o.runner_id));
 
   function ticket(o, isNew) {
-    const items = o.items.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('');
     const m = mins(o.created_at);
     const target = o.target_minutes || 15;
     const pct = Math.min(100, Math.round((Date.now() - o.created_at) / (target * 600)));
@@ -197,28 +195,35 @@
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
-      <ul class="t-items">${items}</ul>
+      ${itemList(o)}
       ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
       ${o.extra_minutes ? `<div class="small delay-tag"><span class="tag">+${o.extra_minutes} min</span> ${esc(t(o.delay_note || ''))}</div>` : ''}
       <div class="row between"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
       <div class="acts">${acts}</div></article>`;
   }
 
+  // Senarai item bergambar (tiket, kad hantar dan popup pesanan besar).
+  const itemList = (o) => `<ul class="t-items">${o.items.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('')}</ul>`;
+
   function mineCard(o) {
     const qr = o.payment_method === 'qr';
-    return `<div class="card" style="border-color:var(--pop)">
-      <div class="small muted">${t('Hantar sekarang')}, #${esc(o.number)}</div>
-      <div class="big-seat">${esc(o.hall_name)}<br>${t('Kerusi')} ${esc(o.seat)}</div>
-      ${o.customer_name ? `<div class="cust-name big">${t('Panggil')}: ${esc(o.customer_name)}</div>` : ''}
-      <div style="margin-top:6px">${door(o)}</div>
-      <div class="muted" style="margin-top:6px">${itemsText(o)}</div>
-      ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
-      <div style="margin:10px 0"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
+    const n = o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+    return `<div class="card mine-card">
+      <div class="mc-top"><span class="mc-label">🏃 ${t('Hantar sekarang')}</span><span class="small muted">#${esc(o.number)}</span></div>
+      <div class="mc-where">
+        <span class="t-seat mc-seat">${esc(o.seat)}</span>
+        <div class="grow"><b class="mc-hall">${esc(o.hall_name)}</b><div class="mc-door">🚪 ${door(o)}</div></div>
+      </div>
+      ${o.customer_name ? `<div class="mc-call">📣 ${t('Panggil')}: <b>${esc(o.customer_name)}</b></div>` : ''}
+      <div class="mc-count">${t('{n} item', { n })}</div>
+      ${itemList(o)}
+      ${o.note ? `<div class="mc-note">📝 ${t('Nota')}: ${esc(o.note)}</div>` : ''}
+      <div class="mc-pay"><span class="small muted">${t('Kutip bayaran')}</span><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
       <div class="stack">
         ${qr && hasQr ? `<button class="btn primary block" data-qr="${o.id}">${t('Tunjuk DuitNow QR')}</button>` : ''}
-        <div class="row">
+        <div class="row mc-btns">
           <button class="btn go grow" data-pay="qr" data-id="${o.id}">${t('Bayaran QR diterima')}</button>
-          <button class="btn grow" style="background:#3a2f12;color:#ffd77a" data-pay="cash" data-id="${o.id}">${t('Terima tunai')}</button>
+          <button class="btn grow cash-btn" data-pay="cash" data-id="${o.id}">${t('Terima tunai')}</button>
         </div>
         <button class="btn danger small" data-noone="${o.id}">${t('Tiada orang di kerusi')}</button>
       </div></div>`;

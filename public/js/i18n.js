@@ -168,6 +168,7 @@ window.SP_EN = {
   'Ketik untuk hidupkan bunyi': 'Tap to turn on sound',
   'Ketik di mana-mana untuk mula': 'Tap anywhere to start',
   'Langsung': 'Live',
+  'Kutip bayaran': 'Collect payment',
   'Pesanan besar!': 'Big order!',
   'Pesanan besar': 'Big order',
   'Pesanan besar.': 'Big order.',
