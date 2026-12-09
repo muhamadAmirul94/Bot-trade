@@ -32,7 +32,8 @@
     const rh = Math.min(allBean ? 34 : 22, Math.max(12, 220 / rows.length));
     const sh = rh * 0.72;
     const H = top + rows.length * rh + 40;
-    const entry = pickSide(o0.door, orders, maxSeat);
+    // Satu hantaran: pintu sama seperti halaman penonton (supaya crew berada di tempat yang sama).
+    const entry = orders.length === 1 && o0.entry ? o0.entry : pickSide(o0.door, orders, maxSeat);
     const left = entry !== 'Kanan';
     const kx = left ? 12 : W - 12;
     const ky = H - 18;
@@ -97,7 +98,17 @@
     // Laluan: naik lorong, masuk baris ke kerusi, keluar semula ke lorong, ulang.
     let d = `M${kx} ${ky}`;
     let cur = null;
-    known.forEach(({ p }) => {
+    if (known.length === 1) {
+      // Satu kerusi: laluan sama seperti halaman penonton (lorong dekat, atau lintas belakang ke lorong sebelah).
+      const p = known[0].p;
+      const ROW_COST = allBean ? 1 : 3;
+      const otherX = left ? W - 12 : 12;
+      const walkY = top + rows.length * rh + 8;
+      const near = (ky - p.lane) + ROW_COST * Math.abs(p.x - kx);
+      const far = (ky - walkY) + Math.abs(otherX - kx) + (walkY - p.lane) + ROW_COST * Math.abs(p.x - otherX);
+      const tail = `V${p.lane.toFixed(1)} H${p.x.toFixed(1)} V${p.y.toFixed(1)}`;
+      d = far < near ? `M${kx} ${ky} V${walkY.toFixed(1)} H${otherX} ${tail}` : `M${kx} ${ky} ${tail}`;
+    } else known.forEach(({ p }) => {
       if (cur && cur.lane === p.lane) d += ` V${cur.lane.toFixed(1)} H${p.x.toFixed(1)} V${p.y.toFixed(1)}`;
       else {
         if (cur) d += ` V${cur.lane.toFixed(1)} H${kx}`;
@@ -117,7 +128,8 @@
     const kText = 'CANDY BAR';
     const kW = 30 + kText.length * 8;
     const kLabelX = left ? 1 + 22 + (kW - 22) / 2 : W - 1 - 22 - (kW - 22) / 2;
-    const svg = `<svg class="rm-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Pelan dewan {h}', { h: o0.hall_name }))}">
+    const picked = Math.min(...orders.map((o) => o.picked_at || Date.now()));
+    const svg = `<svg class="rm-svg" data-picked="${picked}" data-stops="${known.length}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Pelan dewan {h}', { h: o0.hall_name }))}">
       <rect class="scr-halo" x="${W * 0.2 - 3}" y="5" width="${W * 0.6 + 6}" height="11" rx="5" fill="#cfe6ff"/>
       <rect class="scr" x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       <text x="${W / 2}" y="26" text-anchor="middle" font-size="7.5" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>
@@ -126,7 +138,7 @@
       <text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
       ${known.length ? `<path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path class="rm-route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>` : ''}
-      <g transform="translate(${kx} ${ky + 6})"><g transform="scale(${left ? 0.95 : -0.95} 0.95)">${SP.art.crew(true)}</g></g>
+      <g class="rm-crew crew-map" data-x="${kx}" data-y="${ky}" transform="translate(${kx} ${ky + 6})"><g class="rm-flip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${SP.art.crew(true)}</g></g>
       ${pins}
     </svg>`;
 
@@ -138,6 +150,40 @@
     </section>`;
     return { html, seq, entry };
   }
+
+  // ---------- crew berjalan (sama formula dengan halaman penonton) ----------
+  // Halaman penonton: 0.12 + 0.76 x (masa sejak diambil / tempoh), tempoh = max(90s, anggaran minit).
+  function progress(svg) {
+    const picked = Number(svg.dataset.picked) || Date.now();
+    const stops = Number(svg.dataset.stops) || 1;
+    const since = Date.now() - picked;
+    let span;
+    if (stops <= 1) {
+      const eta = Math.max(1, Math.round(2 - since / 60000)); // sama seperti anggaran pelayan
+      span = Math.max(90, eta * 60) * 1000;
+    } else span = (90 + 45 * (stops - 1)) * 1000;
+    return 0.12 + 0.76 * Math.min(1, since / span);
+  }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tick() {
+    document.querySelectorAll('.rm-svg').forEach((svg) => {
+      const route = svg.querySelector('.rm-route');
+      const crew = svg.querySelector('.rm-crew');
+      if (!route || !crew) return;
+      const L = route.getTotalLength();
+      const f = progress(svg);
+      const p = route.getPointAtLength(L * f);
+      const ahead = route.getPointAtLength(Math.min(L, L * f + 3));
+      let facing = Number(crew.dataset.facing) || 1;
+      if (Math.abs(ahead.x - p.x) > 1) facing = ahead.x > p.x ? 1 : -1;
+      crew.dataset.facing = facing;
+      crew.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + 6).toFixed(1)})`);
+      crew.querySelector('.rm-flip').setAttribute('transform', `scale(${0.95 * facing} 0.95)`);
+      crew.classList.toggle('walking', !still && f < 0.879);
+    });
+  }
+  if (still) setInterval(tick, 1000);
+  else (function loop() { tick(); requestAnimationFrame(loop); })();
 
   /** Semua hantaran runner, dikumpul ikut dewan. Pulang { html, order: Map(id -> nombor susunan) }. */
   SP.runMap = function (orders) {
