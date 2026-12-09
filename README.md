@@ -34,7 +34,8 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 - **Gambar sebenar asal**: `setup/gambar-menu/<KOD>.jpg` (dipotong dari papan menu kaunter) dipasang sendiri sekali bagi setiap kod menu yang sepadan, semasa server mula atau selepas import Excel. Kalau admin buang atau tukar gambar, pilihan admin kekal. Gambar lebih tajam: ambil foto produk sebenar dan muat naik di admin.
 - **Sunting menu di admin** (tab **Menu**, butang **Sunting** atau **+ Tambah item**): ubah nama, harga, kategori, penerangan, pilihan perisa/air dan gambar tanpa Excel. Untuk gambar, pilih **Ilustrasi** (tukar makanan, air dan warna latar) atau **Gambar sebenar** (ambil gambar dengan telefon; dipotong segi empat dan dikecilkan sendiri). Import Excel menimpa butiran item dalam fail, tetapi gambar kekal.
 - **Lencana**: tulis "Best seller" atau "New" dalam penerangan item untuk papar lencana *Paling laris* atau *Baru*.
-- **Poster** (`/poster`): lima reka bentuk dengan QR, harga terkini dan gambar sebenar item (ilustrasi jika tiada gambar). Boleh dicetak atau dimuat turun sebagai PNG.
+- **Poster** (`/poster`): lima reka bentuk dengan QR dan harga terkini. Boleh dicetak atau dimuat turun sebagai PNG.
+- **Edit poster** (butang **✏️ Edit poster**): admin boleh ubah semua teks poster (BM dan English), pilih item untuk poster menu dan story, dan pilih gambar ilustrasi (asal) atau gambar sebenar. Tekan **Simpan** untuk simpan dalam server; **Kembali ke reka bentuk asal** buang semua perubahan. Boleh dicetak atau dimuat turun sebagai PNG.
 - **Animasi**: item terbang masuk troli, menu muncul berperingkat, panel pilihan meluncur naik. Halaman jejak ada ilustrasi bergerak ikut status dan konfeti bila makanan sampai. Animasi dimatikan sendiri jika telefon ditetapkan "kurangkan gerakan".
 
 ## Pasang

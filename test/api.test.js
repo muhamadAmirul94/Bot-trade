@@ -349,3 +349,21 @@ test('gambar asal menu dipasang sekali sahaja', async () => {
   fs.rmSync(path.join(dataDir, 'menu-photo', 'CB01'));
   assert.equal((await start()).CB01, null);
 });
+
+test('admin simpan tetapan poster', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const anon = env.client();
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  assert.equal((await anon('GET', '/api/admin/poster')).status, 401);
+  assert.deepEqual((await admin('GET', '/api/admin/poster')).body, {});
+  const r = await admin('PUT', '/api/admin/poster', {
+    mode: 'photo', text: { 'Lapar?': { ms: '  Lapar   ke? ', en: '' }, x: 'bukan objek' },
+    polaroid: ['CB01', 'jahat!'], story: ['CB01', '', 'CB02'], menu: ['CB01'],
+  });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { mode: 'photo', text: { 'Lapar?': { ms: ' Lapar ke? ' } }, polaroid: ['CB01'], story: ['CB01', 'CB02'], menu: ['CB01'] });
+  assert.deepEqual((await admin('GET', '/api/admin/poster')).body, r.body);
+  assert.equal((await admin('PUT', '/api/admin/poster', {})).body.mode, 'art');
+});

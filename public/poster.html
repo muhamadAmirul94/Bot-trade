@@ -18,8 +18,24 @@
   .stage { padding: 20px 16px 40px; display: grid; place-items: center; }
   .stage > svg { width: 100%; height: auto; max-width: 760px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #fff; }
   .stage.wide > svg { max-width: 1200px; }
+  .edit { margin: 12px 16px 0; padding: 16px; border: 1.5px solid #2e2830; border-radius: 14px; background: #1b181c; max-width: 1200px; }
+  .edit[hidden] { display: none; }
+  .edit h3 { margin: 14px 0 8px; font-size: 15px; color: #ffcc33; }
+  .edit h3:first-child { margin-top: 0; }
+  .edit .row { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 8px; }
+  .edit input[type=text], .edit select { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1.5px solid #2e2830; background: #0d0b0c; color: inherit; font: inherit; }
+  .edit input.changed { border-color: #ffcc33; }
+  .edit .row button, .edit .btns button { border: 1.5px solid #2e2830; background: #241f25; color: inherit; border-radius: 9px; padding: 8px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+  .edit .btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  .edit .btns .save { background: #ffcc33; color: #2a1300; border-color: #ffcc33; }
+  .edit .seg button.on { border-color: #ffcc33; color: #ffcc33; }
+  .edit .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .edit .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; }
+  .edit label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .edit .note { color: #a39aa0; font-size: 13px; margin: 4px 0 8px; }
+  .edit .msg { color: #7ee2a8; font-size: 14px; }
   @media print {
-    .bar, .hint { display: none; }
+    .bar, .hint, .edit { display: none !important; }
     body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .stage { padding: 0; display: block; }
     .stage > svg, .stage.wide > svg { max-width: none; width: 100vw; height: 100vh; box-shadow: none; display: block; }
@@ -38,10 +54,12 @@
   <span class="small" style="color:#a39aa0">Bahasa:</span>
   <button data-lang="ms" class="on">BM + English</button>
   <button data-lang="en">English</button>
+  <button id="editBtn">✏️ Edit poster</button>
   <button class="act" id="png">Muat turun PNG</button>
   <button class="act" id="print">Cetak</button>
 </div>
 <p class="hint" id="hint"></p>
+<section class="edit" id="edit" hidden></section>
 <div class="stage" id="stage"></div>
 
 <script src="/js/common.js"></script>
@@ -69,7 +87,19 @@
   // Bahasa poster: 'ms' = BM dengan sari kata Inggeris, 'en' = Inggeris sahaja.
   let lang = 'ms';
   try { if (localStorage.getItem('sp_poster_lang') === 'en') lang = 'en'; } catch { /* abaikan */ }
-  const L = (ms, en) => (lang === 'en' ? en : ms);
+  // Tetapan poster yang admin simpan (teks, item, mod gambar). Kosong = reka bentuk asal.
+  let P = await fetch('/api/admin/poster').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const norm = (o) => ({ mode: o.mode === 'photo' ? 'photo' : 'art', text: o.text || {}, polaroid: o.polaroid || [], story: o.story || [], menu: o.menu || [] });
+  P = norm(P);
+  // Setiap teks poster boleh diubah. Kunci = teks asal BM. {alamat} = alamat laman.
+  let used = [];
+  const L = (ms, en) => {
+    const def = lang === 'en' ? en : ms;
+    const o = P.text[ms] || {};
+    const v = lang === 'en' ? (o.en ?? en) : (o.ms ?? ms);
+    if (def !== '' && !used.some((u) => u.key === ms)) used.push({ key: ms, def });
+    return def === '' && !v ? '' : v.replace(/\{alamat\}/g, HOST);
+  };
 
   // ---------- alat lukis ----------
   const txt = (x, y, size, s, { w = 800, fill = C.ink, anchor = 'middle', ls = 0, op = 1 } = {}) => s === '' ? '' :
@@ -79,14 +109,14 @@
   // Gambar item: foto sebenar (bucu bulat) jika ada, jika tidak ilustrasi.
   let clipN = 0;
   const pic = (item, x, y, size, r = size * 0.12) => {
-    if (!item || !PHOTO[item.code]) return item ? art(item, x, y, size) : '';
+    if (!item || P.mode !== 'photo' || !PHOTO[item.code]) return item ? art(item, x, y, size) : '';
     const id = `ph${clipN++}`;
     return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${r}"/></clipPath>
       <image href="${PHOTO[item.code]}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`;
   };
   // Foto gaya polaroid, senget sedikit. Tiada foto = ilustrasi (fallback).
   const polaroid = (item, cx, cy, size, deg, fallback) => {
-    if (!item || !PHOTO[item.code]) return fallback;
+    if (!item || P.mode !== 'photo' || !PHOTO[item.code]) return fallback;
     const f = size * 0.06, h = size + f * 2;
     return `<g transform="rotate(${deg} ${cx} ${cy})">
       <rect x="${cx - size / 2 - f + 8}" y="${cy - h / 2 + 22}" width="${size + f * 2}" height="${h}" rx="${f}" fill="#000" opacity=".35"/>
@@ -111,9 +141,15 @@
   const justScan = (x, y, size, anchor = 'middle') =>
     `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="900" text-anchor="${anchor}" letter-spacing="${-size * 0.02}"><tspan fill="${C.ink}">Just </tspan><tspan fill="${C.pop}">scan.</tspan></text>`;
   const byCode = (code) => menu.find((m) => m.code === code);
-  const hero = byCode('CB01') || menu.find((m) => /popcorn/i.test(`${m.name} ${m.description}`)) || { name: 'Popcorn Combo', description: 'popcorn + 1 drink' };
-  // Item kedua untuk poster: yang ada foto dahulu.
-  const side = [byCode('CB07'), byCode('BD02'), ...menu.filter((m) => m !== hero && PHOTO[m.code])].find((m) => m && m !== hero && PHOTO[m.code]) || null;
+  const defHero = byCode('CB01') || menu.find((m) => /popcorn/i.test(`${m.name} ${m.description}`)) || { name: 'Popcorn Combo', description: 'popcorn + 1 drink' };
+  const defSide = [byCode('CB07'), byCode('BD02'), ...menu].find((m) => m && m !== defHero && PHOTO[m.code]) || null;
+  // Item pilihan admin (jika ada), jika tidak item lalai.
+  const heroItem = () => byCode(P.polaroid[0]) || defHero;
+  const sideItem = () => byCode(P.polaroid[1]) || defSide;
+  const defStory = () => menu.filter((m) => /combo|bundle|duo/i.test(m.category)).slice(0, 3);
+  const storyItems = () => (P.story.length ? P.story.map(byCode).filter(Boolean) : defStory()).slice(0, 3);
+  const defMenu = () => menu.filter((m) => !/^minuman$/i.test(m.category)).slice(0, 12);
+  const menuItems = () => (P.menu.length ? menu.filter((m) => P.menu.includes(m.code)) : defMenu()).slice(0, 12);
 
   // Latar baldu dengan lampu sorot dan bijian popcorn bertaburan.
   function backdrop(W, H, id) {
@@ -165,10 +201,10 @@
       ${justScan(W / 2, 760, 260)}
       ${txt(W / 2, 900, 100, L('Kami hantar ke kerusi anda.', 'We deliver to your seat.'))}
       ${txt(W / 2, 1000, 54, L('Hungry? Just scan. We deliver to your seat.', 'Snacks and drinks, without missing a scene.'), { w: 600, fill: C.soft })}
-      ${polaroid(side, 300, 1640, 400, -8, partArt('cup', [], 170, 1330, 380))}
-      ${polaroid(hero, 1800, 1600, 420, 7, partArt('bucket', ['caramel'], 1490, 1250, 470))}
+      ${polaroid(sideItem(), 300, 1640, 400, -8, partArt('cup', [], 170, 1330, 380))}
+      ${polaroid(heroItem(), 1800, 1600, 420, 7, partArt('bucket', ['caramel'], 1490, 1250, 470))}
       ${qrCard(560, 1160, 860, 60)}
-      ${txt(W / 2, 2215, 50, L(`atau buka ${HOST}`, `or visit ${HOST}`), { w: 700, fill: C.pink })}
+      ${txt(W / 2, 2215, 50, L('atau buka {alamat}', 'or visit {alamat}'), { w: 700, fill: C.pink })}
       ${stepDots(W / 2, 2370, 620, 56, true)}
       <rect x="140" y="2650" width="${W - 280}" height="170" rx="85" fill="${C.pop}"/>
       ${txt(W / 2, 2728, 54, L('Bayar bila makanan sampai: DuitNow QR atau tunai', 'Pay when your food arrives: DuitNow QR or cash'), { fill: C.popInk })}
@@ -186,7 +222,7 @@
         ${justScan(w / 2, 390, 130)}
         ${txt(w / 2, 462, 44, L('Kami hantar terus ke kerusi anda.', 'We deliver straight to your seat.'), { w: 700 })}
         ${txt(w / 2, 515, 32, L('We deliver to your seat.', 'No queue. No missed scenes.'), { w: 500, fill: C.soft })}
-        ${polaroid(hero, 140, 820, 190, -8, partArt('bucket', ['classic'], 14, 1238, 140))}${polaroid(side, 912, 820, 190, 8, partArt('cup', [], 906, 1262, 120))}
+        ${polaroid(heroItem(), 140, 820, 190, -8, partArt('bucket', ['classic'], 14, 1238, 140))}${polaroid(sideItem(), 912, 820, 190, 8, partArt('cup', [], 906, 1262, 120))}
         ${qrCard(285, 570, 400, 40)}
         ${txt(w / 2, 1100, 34, HOST, { w: 800, fill: C.pop })}
         ${txt(w / 2, 1165, 34, L('Bayar bila sampai: DuitNow QR / tunai', 'Pay on delivery: DuitNow QR / cash'), { w: 700, fill: C.pink })}
@@ -201,7 +237,7 @@
 
   D.menu = { w: 2100, h: 2970, page: 'A4 portrait', hint: 'Poster menu dengan harga terkini dari sistem. Item yang ditutup (habis) tidak dipaparkan. Cetak semula bila harga berubah.', draw() {
     const W = 2100;
-    const list = menu.filter((m) => !/^minuman$/i.test(m.category)).slice(0, 12);
+    const list = menuItems();
     const cols = 3, cw = 600, ch = 470, gx = 45, x0 = (W - cols * cw - (cols - 1) * gx) / 2, y0 = 470;
     const cards = list.map((m, i) => {
       const x = x0 + (i % cols) * (cw + gx), y = y0 + Math.floor(i / cols) * (ch + 34);
@@ -221,12 +257,12 @@
       ${txt(W - 140, 175, 44, L('Pesan dari kerusi', 'Order from your seat'), { anchor: 'end', fill: C.pop })}
       ${txt(W - 140, 232, 34, L('Order from your seat', 'We deliver, you watch'), { anchor: 'end', w: 500, fill: C.soft })}
       <rect x="140" y="300" width="${W - 280}" height="8" rx="4" fill="${C.pop}"/>
-      ${txt(140, 410, 46, 'Combo, bundle & duo', { anchor: 'start', w: 700, fill: C.pink })}
+      ${txt(140, 410, 46, L('Combo, bundle & duo', 'Combo, bundle & duo'), { anchor: 'start', w: 700, fill: C.pink })}
       ${cards}
       <rect x="140" y="${by}" width="${W - 280}" height="460" rx="50" fill="#000" opacity=".28"/>
       ${qrCard(190, by + 40, 300, 40)}
       ${justScan(640, by + 150, 96, 'start')}
-      ${txt(640, by + 220, 44, L(`Scan untuk pesan, atau buka ${HOST}`, `Scan to order, or visit ${HOST}`), { anchor: 'start', w: 600, fill: C.soft })}
+      ${txt(640, by + 220, 44, L('Scan untuk pesan, atau buka {alamat}', 'Scan to order, or visit {alamat}'), { anchor: 'start', w: 600, fill: C.soft })}
       ${txt(640, by + 320, 40, L('Kami hantar ke kerusi. Bayar bila sampai:', 'We deliver to your seat. Pay on delivery:'), { anchor: 'start', w: 600, fill: C.pink })}
       ${txt(640, by + 380, 40, L('DuitNow QR atau tunai.', 'DuitNow QR or cash.'), { anchor: 'start', w: 800, fill: C.pop })}`;
   } };
@@ -242,14 +278,14 @@
       ${[['1', 'Scan QR', 222], ['2', L('Pilih dewan & kerusi', 'Choose hall & seat'), 470], ['3', L('Pilih menu', 'Choose food'), 860]].map(([n, s, x]) => `<circle cx="${x}" cy="${770}" r="32" fill="${C.pop}"/>${txt(x, 783, 34, n, { fill: C.popInk })}${txt(x + 46, 782, 30, s, { anchor: 'start', w: 700 })}`).join('')}
       <rect x="190" y="880" width="900" height="96" rx="48" fill="${C.pop}"/>
       ${txt(640, 940, 34, L('Bayar bila sampai: DuitNow QR atau tunai', 'Pay on delivery: DuitNow QR or cash'), { fill: C.popInk })}
-      ${polaroid(hero, 1330, 900, 185, -7, partArt('bucket', ['caramel'], 1110, 690, 250))}${polaroid(side, 1760, 900, 185, 7, partArt('cup', [], 1715, 770, 180))}
+      ${polaroid(heroItem(), 1330, 900, 185, -7, partArt('bucket', ['caramel'], 1110, 690, 250))}${polaroid(sideItem(), 1760, 900, 185, 7, partArt('cup', [], 1715, 770, 180))}
       ${qrCard(1290, 170, 460, 44)}
       ${txt(1564, 780, 34, HOST, { w: 800, fill: C.pop })}`;
   } };
 
   D.story = { w: 1080, h: 1920, page: 'A4 portrait', hint: 'Saiz 1080×1920 untuk Instagram Story, TikTok atau status WhatsApp. Tekan "Muat turun PNG".', draw() {
     const W = 1080, H = 1920;
-    const picks = menu.filter((m) => /combo|bundle|duo/i.test(m.category)).slice(0, 3);
+    const picks = storyItems();
     return `${backdrop(W, H, 'st')}
       ${BRAND(W / 2, 190, 70, 'middle')}
       ${txt(W / 2, 360, 46, L('LAPAR? JANGAN TERLEPAS BABAK.', "HUNGRY? DON'T MISS A SCENE."), { fill: C.pink, ls: 2 })}
@@ -271,10 +307,93 @@
     const st = document.getElementById('stage');
     st.className = `stage${d.w > d.h ? ' wide' : ''}`;
     clipN = 0;
+    used = [];
     st.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet">${d.draw()}</svg>`;
     document.querySelectorAll('[data-d]').forEach((b) => b.classList.toggle('on', b.dataset.d === cur));
     document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+    if (!ED.hidden) panel();
   }
+
+  // ---------- panel edit (admin) ----------
+  const ED = document.getElementById('edit');
+  const redraw = () => {
+    clipN = 0; used = [];
+    const d = D[cur];
+    document.querySelector('#stage').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet">${d.draw()}</svg>`;
+  };
+  const opts = (sel) => `<option value="">(lalai)</option>${menu.map((m) => `<option value="${esc(m.code)}"${m.code === sel ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}`;
+  let msg = '';
+  function panel() {
+    const nPhoto = Object.keys(PHOTO).length;
+    const items = [];
+    if (['a4', 'seat', 'screen'].includes(cur)) {
+      items.push(`<h3>Gambar tepi QR</h3><p class="note">Dipapar dalam mod "Gambar sebenar". Mod ilustrasi guna cawan dan baldi popcorn asal.</p>
+        <div class="picks">${['Kiri / utama', 'Kanan / kedua'].map((t, i) => `<label style="display:block">${t}<select data-pol="${i}">${opts(P.polaroid[i])}</select></label>`).join('')}</div>`);
+    }
+    if (cur === 'story') {
+      items.push(`<h3>3 item dalam story</h3><div class="picks">${[0, 1, 2].map((i) => `<select data-story="${i}">${opts(P.story[i])}</select>`).join('')}</div>`);
+    }
+    if (cur === 'menu') {
+      const on = menuItems().map((m) => m.code);
+      items.push(`<h3>Item dalam poster menu (maksimum 12)</h3><div class="checks">${menu.map((m) => `<label><input type="checkbox" data-menu="${esc(m.code)}"${on.includes(m.code) ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div>`);
+    }
+    ED.innerHTML = `<h3>Gambar item</h3>
+      <div class="btns seg" style="margin-top:0"><button data-mode="art" class="${P.mode === 'art' ? 'on' : ''}">Ilustrasi (asal)</button><button data-mode="photo" class="${P.mode === 'photo' ? 'on' : ''}">Gambar sebenar</button>
+        <span class="note">${nPhoto ? `${nPhoto} item ada gambar sebenar.` : 'Belum ada gambar sebenar. Muat naik di Admin › Menu.'}</span></div>
+      <h3>Teks (${lang === 'en' ? 'English' : 'BM + English'})</h3>
+      <p class="note">Kosongkan atau tekan ↺ untuk teks asal. {alamat} = alamat laman (${esc(HOST)}). Nama dan harga item diubah di Admin › Menu.</p>
+      ${used.map((u, i) => {
+        const o = P.text[u.key] || {};
+        const v = o[lang] ?? u.def;
+        return `<div class="row"><input type="text" maxlength="120" data-t="${i}" value="${esc(v)}" placeholder="${esc(u.def)}" class="${v !== u.def ? 'changed' : ''}"><button data-reset="${i}" title="Teks asal">↺</button></div>`;
+      }).join('')}
+      ${items.join('')}
+      <div class="btns"><button class="save" id="edSave">Simpan</button><button id="edAll">Kembali ke reka bentuk asal</button><span class="msg">${esc(msg)}</span></div>`;
+    msg = '';
+    const keys = used.slice();
+    ED.querySelectorAll('[data-t]').forEach((inp) => inp.addEventListener('input', () => {
+      const u = keys[inp.dataset.t];
+      const o = { ...(P.text[u.key] || {}) };
+      if (inp.value.trim() === '' || inp.value === u.def) delete o[lang]; else o[lang] = inp.value;
+      if (Object.keys(o).length) P.text[u.key] = o; else delete P.text[u.key];
+      inp.classList.toggle('changed', !!o[lang]);
+      redraw();
+    }));
+    ED.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => {
+      const u = keys[b.dataset.reset];
+      if (P.text[u.key]) { delete P.text[u.key][lang]; if (!Object.keys(P.text[u.key]).length) delete P.text[u.key]; }
+      show();
+    }));
+    ED.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { P.mode = b.dataset.mode; show(); }));
+    ED.querySelectorAll('[data-pol]').forEach((sel) => sel.addEventListener('change', () => { P.polaroid[sel.dataset.pol] = sel.value; P.polaroid = [P.polaroid[0] || '', P.polaroid[1] || '']; if (!P.polaroid.some(Boolean)) P.polaroid = []; redraw(); }));
+    ED.querySelectorAll('[data-story]').forEach((sel) => sel.addEventListener('change', () => {
+      const cur3 = P.story.length ? P.story.slice() : defStory().map((m) => m.code);
+      cur3[sel.dataset.story] = sel.value || (defStory()[sel.dataset.story] || {}).code || '';
+      P.story = cur3.filter(Boolean);
+      redraw();
+    }));
+    ED.querySelectorAll('[data-menu]').forEach((cb) => cb.addEventListener('change', () => {
+      let on = menuItems().map((m) => m.code);
+      on = cb.checked ? [...on, cb.dataset.menu] : on.filter((c) => c !== cb.dataset.menu);
+      if (on.length > 12) { cb.checked = false; alert('Maksimum 12 item.'); return; }
+      P.menu = on;
+      redraw();
+    }));
+    const save = async (body) => {
+      const r = await fetch('/api/admin/poster', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) { alert((await r.json().catch(() => ({}))).error || 'Gagal simpan.'); return; }
+      P = norm(await r.json());
+      msg = 'Disimpan ✓';
+      show();
+    };
+    ED.querySelector('#edSave').addEventListener('click', () => save(P));
+    ED.querySelector('#edAll').addEventListener('click', () => { if (confirm('Buang semua perubahan poster dan guna reka bentuk asal?')) save({}); });
+  }
+  document.getElementById('editBtn').addEventListener('click', () => {
+    ED.hidden = !ED.hidden;
+    document.getElementById('editBtn').classList.toggle('on', !ED.hidden);
+    if (!ED.hidden) panel();
+  });
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     lang = b.dataset.lang;
     try { localStorage.setItem('sp_poster_lang', lang); } catch { /* abaikan */ }

@@ -357,6 +357,27 @@ function createApp(config) {
     res.json(getSettings(db));
   }));
 
+  // Tetapan poster (teks, item, mod gambar) yang admin ubah di /poster.
+  const posterGet = () => {
+    const r = db.prepare("SELECT value FROM settings WHERE key = 'poster'").get();
+    try { return r ? JSON.parse(r.value) : {}; } catch { return {}; }
+  };
+  admin.get('/poster', wrap((req, res) => res.json(posterGet())));
+  admin.put('/poster', express.json({ limit: '50kb' }), wrap((req, res) => {
+    const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const codes = (a) => (Array.isArray(a) ? a : []).map((c) => String(c || '')).filter((c) => c === '' || /^[A-Z0-9_-]{1,20}$/.test(c)).slice(0, 12);
+    const text = {};
+    for (const [k, v] of Object.entries(b.text && typeof b.text === 'object' ? b.text : {}).slice(0, 200)) {
+      if (typeof k !== 'string' || k.length > 200 || !v || typeof v !== 'object') continue;
+      const o = {};
+      for (const l of ['ms', 'en']) if (typeof v[l] === 'string' && v[l].trim()) o[l] = v[l].replace(/\s+/g, ' ').slice(0, 120);
+      if (Object.keys(o).length) text[k] = o;
+    }
+    const out = { mode: b.mode === 'photo' ? 'photo' : 'art', text, polaroid: codes(b.polaroid).slice(0, 2), story: codes(b.story).filter(Boolean).slice(0, 3), menu: codes(b.menu).filter(Boolean) };
+    db.prepare("INSERT INTO settings (key, value) VALUES ('poster', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(out));
+    res.json(out);
+  }));
+
   admin.post('/duitnow', express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '3mb' }), wrap((req, res) => {
     const type = req.headers['content-type'];
     if (!req.body || !req.body.length) return res.status(400).json({ error: 'Pilih gambar PNG atau JPG.' });
