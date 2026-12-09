@@ -265,7 +265,7 @@ function createApp(config) {
   const duitnowFile = path.join(dataDir, 'duitnow');
   // QR bayaran tidak wajib: staff boleh guna QR sendiri. Skrin staff tanya sama ada admin ada muat naik satu.
   // Tetapan yang skrin staff perlukan.
-  api.get('/staff/config', requireRole('kitchen', 'runner'), (req, res) => { const s = getSettings(db); res.json({ voice: !!s.staff_voice, big: s.big_order_items }); });
+  api.get('/staff/config', requireRole('kitchen', 'runner'), (req, res) => { const s = getSettings(db); res.json({ voice: !!s.staff_voice, big: s.big_order_items, overdue: s.unstarted_alert_minutes }); });
   api.get('/staff/duitnow/status', requireRole('kitchen', 'runner'), (req, res) => res.json({ uploaded: fs.existsSync(duitnowFile) }));
   api.get('/staff/duitnow', requireRole('kitchen', 'runner'), (req, res) => {
     if (!fs.existsSync(duitnowFile)) return res.status(404).json({ error: 'QR DuitNow belum dimuat naik.' });

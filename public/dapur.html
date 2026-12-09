@@ -35,6 +35,8 @@
   <div class="stat s-done"><span class="ico" aria-hidden="true">✅</span><div><b id="sDone">0</b><small data-i18n>Sampai (30 minit)</small></div></div>
   <div class="stat s-avg"><span class="ico" aria-hidden="true">⏱️</span><div><b id="sAvg">–</b><small data-i18n>Purata masa sampai</small></div></div>
 </div>
+<!-- Amaran: pesanan masih di kolum Baru melebihi had minit -->
+<div class="od-bar" id="overdue" role="alert" hidden></div>
 <div class="cols">
   <section class="col col-new"><h2><span class="col-ico" aria-hidden="true">🔔</span><span data-i18n>Baru</span><b class="cnt" id="h-new">0</b></h2><div id="c-new"></div></section>
   <section class="col col-prep"><h2><span class="col-ico" aria-hidden="true">🍿</span><span data-i18n>Sedang sedia</span><b class="cnt" id="h-prep">0</b></h2><div id="c-prep"></div></section>
@@ -118,7 +120,8 @@
   let voiceOn = SP.store.get('sp_voice') !== false;
   let voiceAllowed = false; // admin hidupkan di Tetapan
   let bigMin = 5; // jumlah item untuk dikira "pesanan besar" (0 = tiada amaran)
-  const loadConfig = () => api('/api/staff/config').then((c) => { voiceAllowed = !!c.voice; bigMin = Number(c.big) || 0; if (board) board.refresh(); paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
+  let overdueMin = 5; // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
+  const loadConfig = () => api('/api/staff/config').then((c) => { voiceAllowed = !!c.voice; bigMin = Number(c.big) || 0; overdueMin = c.overdue == null ? 5 : Number(c.overdue) || 0; if (board) board.refresh(); paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
   window.addEventListener('sp:config', loadConfig);
   const paintVoice = () => {
     $('voice').hidden = !voiceAllowed;
@@ -139,6 +142,34 @@
     SP.primeSpeech();
     if (voiceOn) SP.speak(t('Suara dihidupkan.'));
   });
+  // Pesanan lewat dimula: masih "Baru" melebihi overdueMin minit.
+  const isOverdue = (o) => o.status === 'new' && overdueMin > 0 && Date.now() - o.created_at >= overdueMin * 60000;
+  const overdueRung = new Set();
+  let overdueKey = '';
+  let lastUrgent = 0;
+  function checkOverdue() {
+    const list = (board ? board.orders : []).filter(isOverdue).sort((a, b) => a.created_at - b.created_at);
+    const box = $('overdue');
+    box.hidden = !list.length;
+    if (list.length) {
+      box.innerHTML = `<span class="od-ico" aria-hidden="true">⏰</span><div><b>${t('{n} pesanan belum dimula lebih {m} minit', { n: list.length, m: overdueMin })}</b>
+        <div class="od-list">${list.map((o) => `<span>#${esc(o.number)} · ${esc(o.seat)} · ${mins(o.created_at)} min</span>`).join('')}</div></div>`;
+    }
+    // Tiket perlu dilukis semula bila set berubah (tanda merah).
+    const key = list.map((o) => o.id).join(',');
+    if (key !== overdueKey) { overdueKey = key; if (board) render(board.orders, true); }
+    if (!list.length || !alert.ready) return;
+    // Bunyi sekali bila pesanan baru melepasi had, kemudian ulang setiap minit selagi belum dimula.
+    const crossed = list.some((o) => !overdueRung.has(o.id));
+    list.forEach((o) => overdueRung.add(o.id));
+    if (crossed || Date.now() - lastUrgent >= 60000) {
+      lastUrgent = Date.now();
+      SP.urgent();
+      try { navigator.vibrate && navigator.vibrate([600, 200, 600, 200, 600]); } catch { /* iPhone */ }
+    }
+  }
+  setInterval(checkOverdue, 5000);
+
   const qtyOf = (o) => o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
   const isBig = (o) => bigMin > 0 && qtyOf(o) >= bigMin;
 
@@ -190,8 +221,9 @@
     if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
     if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
+    const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
-    return `<article class="ticket ${cls}${big ? ' big' : ''}" data-st="${o.status}">${big}
+    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}">${od}${big}
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
@@ -253,6 +285,7 @@
     const got = orders.filter((o) => o.status === 'delivered' && o.delivered_at);
     $('sDone').textContent = got.length;
     $('sAvg').textContent = got.length ? `${Math.round(got.reduce((a, o) => a + (o.delivered_at - o.created_at), 0) / got.length / 60000)} min` : '–';
+    checkOverdue();
     const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();
     $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(o.seat)}:
         ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}</div>`).join('') ||
