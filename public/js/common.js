@@ -249,7 +249,7 @@
       if (sirenNodes) return;
       const a = ctx();
       if (a.state !== 'running') a.resume();
-      const out = a.createGain(); out.gain.value = 0.32; out.connect(a.destination);
+      const out = a.createGain(); out.gain.value = 0.45; out.connect(a.destination);
       // Dua nada kasar sedikit berbeza untuk bunyi yang menusuk.
       const o1 = a.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 950;
       const o2 = a.createOscillator(); o2.type = 'square'; o2.frequency.value = 955;

@@ -63,6 +63,7 @@
     <div class="sos-ico" aria-hidden="true">🚨</div>
     <h2 id="sosTitle" data-i18n>Penonton memanggil candy bar!</h2>
     <p class="sos-sub" data-i18n>Pesanan ini sudah lama belum dimula.</p>
+    <button type="button" id="sosTap" class="sos-tap" hidden data-i18n>🔊 Ketik di sini untuk bunyikan siren</button>
     <div id="sosList" class="sos-list"></div>
   </div>
 </div>
@@ -173,10 +174,21 @@
     }
     if (!list.length) { SP.siren(false); return; }
     // Sambung semula audio jika tergantung, kemudian pastikan siren berbunyi.
-    SP.wakeAudio().then((ok) => { if (ok && $('sos').hidden === false) SP.siren(true); });
+    // Siren tetap dimulakan walaupun audio tergantung (ia berbunyi sebaik audio disambung semula).
+    SP.wakeAudio().then((ok) => {
+      if ($('sos').hidden) return;
+      SP.siren(true);
+      $('sosTap').hidden = ok; // iPad/iPhone: perlukan sentuhan untuk benarkan bunyi semula
+    });
     try { navigator.vibrate && navigator.vibrate([800, 200, 800]); } catch { /* iPhone */ }
   }
   setInterval(checkSos, 3000);
+  // Apa-apa sentuhan pada skrin SOS membuka semula audio (lapisan "ketik untuk bunyi" berada di bawahnya).
+  $('sos').addEventListener('pointerdown', () => {
+    SP.unlockAudio();
+    SP.siren(false); SP.siren(true);
+    SP.wakeAudio().then((ok) => { $('sosTap').hidden = ok; });
+  });
   $('sos').addEventListener('click', async (e) => {
     const st = e.target.closest('[data-sos-start]');
     const ack = e.target.closest('[data-sos-ack]');

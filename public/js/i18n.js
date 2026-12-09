@@ -172,6 +172,7 @@ window.SP_EN = {
   'Pesanan ini sudah lama belum dimula.': 'This order has been waiting too long without being started.',
   'Menunggu {n} min': 'Waiting {n} min',
   'Mula sedia sekarang': 'Start preparing now',
+  '🔊 Ketik di sini untuk bunyikan siren': '🔊 Tap here to sound the siren',
   'Faham, berhenti siren': 'Got it, stop the siren',
   'Penonton memanggil!': 'Customer calling!',
   '{n} pesanan belum dimula lebih {m} minit': '{n} order(s) not started for over {m} minutes',
