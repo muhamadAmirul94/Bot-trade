@@ -198,7 +198,7 @@
 
   // ---------- pelan dewan ----------
   function drawMap(o) {
-    const key = JSON.stringify([o.hall_name, o.rows, o.seat, o.entry]);
+    const key = JSON.stringify([o.hall_name, o.rows, o.seat, o.seats, o.entry]);
     if (key === layoutKey) return;
     layoutKey = key;
     const rows = o.rows.length ? o.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
@@ -219,6 +219,7 @@
     let labels = '';
     let target = null;
     const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
+    const group = new Set(o.seats || [o.seat]); // kumpulan: semua kerusi menyala, crew hantar ke kerusi utama
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
     const nfs = Math.min(sh * 0.5, (cw * 0.84) / 1.7); // nombor dalam kerusi, kecil supaya dua digit muat
     rows.forEach((r, i) => {
@@ -242,16 +243,17 @@
             const half = pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0;
             target = { x: bx + bw / 2 + half, y: by, lane: top + i * rh, cy: by + sh * 0.45, r: Math.min(bw / 2, 9) };
           }
-          const fill = me ? '#ffcc33' : '#c995c0';
-          const dark = me ? '#d9a400' : '#9c6a94';
+          const lit = me || pair.some((k) => group.has(`${r.row}${k}`));
+          const fill = lit ? '#ffcc33' : '#c995c0';
+          const dark = lit ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
-          seats += `<g${me ? ' class="my-seat"' : ''}>
+          seats += `<g${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ''}>
             <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
             <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
             <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/>
           </g>`;
           const lbl = pair.join(' · ');
-          seats += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by + sh * 0.31).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${Math.min(sh * 0.42, 9).toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#4a2a45'}">${lbl}</text>`;
+          seats += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by + sh * 0.31).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${Math.min(sh * 0.42, 9).toFixed(1)}" font-weight="${lit ? 800 : 700}" fill="${lit ? '#3b2a00' : '#4a2a45'}">${lbl}</text>`;
         }
         return;
       }
@@ -262,8 +264,9 @@
         const sy = top + i * rh + (rh - sh) / 2;
         const me = `${r.row}${n}` === o.seat;
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
-        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : ''}/>`;
-        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 600}" fill="${me ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
+        const lit = me || group.has(`${r.row}${n}`);
+        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${lit ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ''}/>`;
+        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${lit ? 800 : 600}" fill="${lit ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
       }
     });
     if (!target) target = { x: W / 2, y: top, lane: top };
@@ -392,10 +395,11 @@
     $('loading').hidden = true;
     $('view').hidden = false;
     document.title = `${o.number}: ${t(o.status_label)}`;
-    $('meta').textContent = t('Pesanan {num}, {hall}, kerusi {seat}', { num: o.number, hall: o.hall_name, seat: o.seat });
+    $('meta').textContent = t('Pesanan {num}, {hall}, kerusi {seat}', { num: o.number, hall: o.hall_name, seat: o.seat_label || o.seat });
     $('mNum').textContent = `#${o.number}`;
     $('mHall').textContent = o.hall_name;
-    $('mSeat').textContent = o.seat;
+    $('mSeat').textContent = o.seat_label || o.seat;
+    $('mSeat').classList.toggle('multi', (o.seats || []).length > 1);
     $('mName').hidden = !o.customer_name;
     $('mName').textContent = o.customer_name ? t('Untuk {name}', { name: o.customer_name }) : '';
     document.body.dataset.st = o.status;
@@ -542,7 +546,7 @@
     const o = order;
     document.body.classList.add('crew-seen');
     $('crewAva').innerHTML = `<svg viewBox="-22 -40 44 44" class="${o.status === 'delivered' ? 'crew-map cheer' : ''}">${crew(o.status === 'delivered' ? 'cheer' : ['ready', 'on_the_way'].includes(o.status))}</svg>`;
-    $('crewSay').textContent = t(SAY[o.status] || SAY.new, { name: o.customer_name ? ` ${o.customer_name}` : '', seat: o.seat });
+    $('crewSay').textContent = t(SAY[o.status] || SAY.new, { name: o.customer_name ? ` ${o.customer_name}` : '', seat: o.seat_label || o.seat });
     const row = (l, m) => {
       const pic = m && m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m || { name: l.name });
       return `<li><div class="ci-pic">${pic}</div><div class="grow"><b>${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}</b>${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</div><span class="ci-qty">×${l.qty}</span></li>`;
@@ -654,12 +658,12 @@
     const same = mvPick && order && mvPick.id === order.showing_id && seat === order.seat;
     $('mvGo').disabled = bad || same;
     $('mvTo').hidden = bad || same;
-    if (!bad && !same) $('mvTo').innerHTML = `<span>${esc(order.hall_name)} · ${esc(order.seat)}</span><b aria-hidden="true">→</b><strong>${esc(mvPick.hall_name)} · ${esc(seat)}</strong>`;
+    if (!bad && !same) $('mvTo').innerHTML = `<span>${esc(order.hall_name)} · ${esc(order.seat_label || order.seat)}</span><b aria-hidden="true">→</b><strong>${esc(mvPick.hall_name)} · ${esc(seat)}</strong>`;
   }
   async function openMv() {
     closeSc();
     $('mvErr').hidden = true; $('mvNum').value = '';
-    $('mvNow').textContent = t('Sekarang: {hall}, kerusi {seat}', { hall: order.hall_name, seat: order.seat });
+    $('mvNow').textContent = t('Sekarang: {hall}, kerusi {seat}', { hall: order.hall_name, seat: order.seat_label || order.seat });
     try { mvShowings = await api('/api/public/showings'); } catch { mvShowings = []; }
     // Tayangan semasa sentiasa ada (walaupun sudah ditutup untuk pesanan baru).
     if (!mvShowings.some((s) => s.id === order.showing_id)) {
@@ -747,7 +751,7 @@
     kv(t('Pesanan'), `#${o.number}`, true);
     kv(t('Tarikh'), `${date}, ${clock(o.times.delivered || o.times.created)}`);
     kv(t('Dewan'), o.hall_name);
-    kv(t('Kerusi'), o.seat);
+    kv(t('Kerusi'), o.seat_label || o.seat);
     if (o.customer_name) kv(t('Nama'), o.customer_name);
     if (o.runner_name) kv(t('Dihantar oleh'), o.runner_name);
     y += 2; dash(); y += 42;

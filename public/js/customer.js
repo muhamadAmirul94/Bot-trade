@@ -12,6 +12,9 @@
     showings: [],
     showing: null,
     seat: '',
+    seats: [],
+    seatLabel: '',
+    groupMax: 1,
     menu: [],
     cashLimit: 0,
     cart: new Map(), // kunci (kod + pilihan) -> { code, options, qty }
@@ -39,7 +42,7 @@
       .then((o) => {
         if (['delivered', 'cancelled'].includes(o.status)) return;
         $('activeOrder').hidden = false;
-        $('activeOrderText').textContent = `${o.number}, ${o.hall_name} ${o.seat}: ${t(o.status_label)}`;
+        $('activeOrderText').textContent = `${o.number}, ${o.hall_name} ${o.seat_label || o.seat}: ${t(o.status_label)}`;
         $('activeOrderLink').href = `/pesanan?id=${o.id}&t=${encodeURIComponent(last.t)}`;
       })
       .catch(() => {});
@@ -67,7 +70,7 @@
     if (pre) {
       pickShowing(pre.id);
       const p = /^([A-Z]{1,2})(\d+)$/.exec(saved.seat || '');
-      if (p) { $('seatRow').value = p[1]; $('seatNum').value = p[2]; }
+      if (p) { $('seatRow').value = p[1]; $('seatNum').value = p[2]; $('seatTo').value = saved.to || ''; drawPlan(); }
     } else if (state.showings.length === 1) pickShowing(state.showings[0].id);
     updateSeatCta();
   }
@@ -128,6 +131,7 @@
     if (rows.some((r) => r.row === prev)) $('seatRow').value = prev;
     seatHint();
     updateSeatCta();
+    drawPlan();
   }
 
   function seatHint() {
@@ -142,6 +146,85 @@
     return row && num ? `${row}${Number(num)}` : '';
   }
 
+  // ---------- kumpulan: beberapa kerusi bersebelahan (Dari ... Hingga) ----------
+  api('/api/public/info').then((d) => { state.groupMax = Math.max(1, Number(d.group_max) || 1); $('seatToBox').hidden = state.groupMax < 2; drawPlan(); }).catch(() => {});
+  const missOf = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
+  const curRow = () => state.showing && state.showing.rows.find((x) => x.row === $('seatRow').value);
+  /** Semua kerusi dalam julat Dari–Hingga (kerusi yang tiada dilangkau). Kerusi utama (Dari) dahulu. */
+  function rangeSeats() {
+    const r = curRow();
+    const a = Number($('seatNum').value);
+    const b = Number($('seatTo').value) || a;
+    if (!r || !a) return [];
+    const miss = missOf(r);
+    const out = [];
+    for (let n = Math.min(a, b); n <= Math.max(a, b); n++) if (n >= r.from && n <= r.to && !miss.has(n)) out.push(`${r.row}${n}`);
+    const first = `${r.row}${a}`;
+    return out.includes(first) ? [first, ...out.filter((x) => x !== first)] : out;
+  }
+  function labelOf(list) {
+    if (list.length < 2) return list[0] || '';
+    const row = list[0].replace(/\d+$/, '');
+    const nums = list.map((x) => Number(x.replace(/^[A-Z]+/, ''))).sort((x, y) => x - y);
+    return list.every((x) => x.startsWith(row) && /^\d+$/.test(x.slice(row.length))) && nums.every((n, i) => !i || n === nums[i - 1] + 1)
+      ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : list.join(', ');
+  }
+
+  // Pelan kerusi: tekan untuk pilih; kerusi dipilih menyala.
+  function drawPlan() {
+    const box = $('seatPlanBox');
+    if (!state.showing || !state.showing.rows || !state.showing.rows.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const rows = state.showing.rows;
+    const maxSeat = Math.max(...rows.map((r) => r.to));
+    const W = 340, side = 20, top = 22;
+    const cw = (W - side * 2) / maxSeat;
+    const rh = Math.min(22, Math.max(14, cw * 1.15));
+    const H = top + rows.length * rh + 6;
+    const picked = new Set(rangeSeats());
+    const main = seatValue();
+    let g = '';
+    rows.forEach((r, i) => {
+      const y = top + i * rh;
+      const miss = missOf(r);
+      const mine = r.row === $('seatRow').value;
+      g += `<text x="${side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
+      g += `<text x="${W - side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
+      for (let n = r.from; n <= r.to; n++) {
+        if (miss.has(n)) continue;
+        const id = `${r.row}${n}`;
+        const on = picked.has(id);
+        const x = side + (n - 1) * cw;
+        g += `<g class="sp-seat${on ? ' on' : ''}${id === main ? ' main' : ''}" data-s="${esc(id)}" role="button" aria-pressed="${on}" aria-label="${esc(id)}">
+          <rect x="${(x + 0.8).toFixed(1)}" y="${(y + 1.5).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(rh - 3).toFixed(1)}" rx="3"/>
+          ${cw >= 13 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + rh / 2).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(8, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
+      }
+    });
+    $('seatPlan').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    $('seatPlan').innerHTML = `<rect x="${W * 0.2}" y="4" width="${W * 0.6}" height="4" rx="2" fill="#f4f1f2" opacity=".85"/>
+      <text x="${W / 2}" y="17" text-anchor="middle" font-size="7" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>${g}`;
+    const list = [...picked];
+    $('seatPick').hidden = !list.length;
+    if (list.length) {
+      const over = list.length > state.groupMax;
+      $('seatPick').innerHTML = `<b>${esc(labelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: main }))}</span>${over ? `<em>${esc(t('Maksimum {n} kerusi', { n: state.groupMax }))}</em>` : ''}`;
+      $('seatPick').classList.toggle('over', over);
+    }
+  }
+  $('seatPlan').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-s]');
+    if (!s) return;
+    const [, row, num] = /^([A-Z]+)(\d+)$/.exec(s.dataset.s);
+    const cur = rangeSeats();
+    const sameRow = row === $('seatRow').value && $('seatNum').value;
+    if (sameRow && cur.length === 1 && cur[0] === s.dataset.s) { $('seatNum').value = ''; $('seatTo').value = ''; }
+    else if (sameRow && !$('seatTo').value && state.groupMax > 1) $('seatTo').value = num;
+    else { $('seatRow').value = row; $('seatNum').value = num; $('seatTo').value = ''; }
+    $('seatErr').hidden = true;
+    seatHint(); updateSeatCta(); drawPlan();
+    try { navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate(15); } catch { /* iPhone */ }
+  });
+
   function updateSeatCta() {
     if (state.step !== 'seat') return;
     $('ctaL').textContent = t('Teruskan ke menu');
@@ -155,8 +238,9 @@
     pickShowing(Number(b.dataset.id));
     $('seatBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
-  $('seatRow').addEventListener('change', () => { seatHint(); updateSeatCta(); $('seatErr').hidden = true; });
-  $('seatNum').addEventListener('input', () => { updateSeatCta(); $('seatErr').hidden = true; });
+  $('seatRow').addEventListener('change', () => { seatHint(); updateSeatCta(); $('seatErr').hidden = true; drawPlan(); });
+  $('seatNum').addEventListener('input', () => { updateSeatCta(); $('seatErr').hidden = true; drawPlan(); });
+  $('seatTo').addEventListener('input', () => { updateSeatCta(); $('seatErr').hidden = true; drawPlan(); });
 
   function checkSeatLocally() {
     const r = state.showing.rows.find((x) => x.row === $('seatRow').value);
@@ -166,6 +250,17 @@
       $('seatErr').textContent = !r ? t('Pilih baris kerusi.') : missing.includes(n)
         ? t('Kerusi {seat} tiada dalam dewan ini. Sila semak tiket anda.', { seat: `${r.row}${n}` })
         : t('Baris {row} hanya ada kerusi {from} hingga {to}.', r);
+      $('seatErr').hidden = false;
+      return false;
+    }
+    const to = $('seatTo').value.trim();
+    if (to && (Number(to) < r.from || Number(to) > r.to)) {
+      $('seatErr').textContent = t('Baris {row} hanya ada kerusi {from} hingga {to}.', r);
+      $('seatErr').hidden = false;
+      return false;
+    }
+    if (rangeSeats().length > state.groupMax) {
+      $('seatErr').textContent = t('Maksimum {n} kerusi untuk satu pesanan.', { n: state.groupMax });
       $('seatErr').hidden = false;
       return false;
     }
@@ -370,8 +465,8 @@
   { const nm = store.get('sp_name'); if (typeof nm === 'string') $('custName').value = nm; }
   function renderConfirm() {
     $('confirmSeat').textContent = IS_ADD
-      ? t('Tambah ke pesanan {n} · {hall}, {seat}', { n: `#${ADD.order.number}`, hall: state.showing.hall_name, seat: state.seat })
-      : AGAIN ? `🍿 ${t('Pesan lagi ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat })}` : t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
+      ? t('Tambah ke pesanan {n} · {hall}, {seat}', { n: `#${ADD.order.number}`, hall: state.showing.hall_name, seat: state.seatLabel || state.seat })
+      : AGAIN ? `🍿 ${t('Pesan lagi ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seatLabel || state.seat })}` : t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seatLabel || state.seat });
     const lines = cartLines();
     $('summary').innerHTML =
       lines.map((l) => `<div class="line"><span class="row" style="gap:10px;align-items:flex-start"><span class="thumb xs">${pic(l.m)}</span><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span></span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
@@ -429,6 +524,7 @@
         body: {
           showingId: state.showing.id,
           seat: state.seat,
+          seats: state.seats.length > 1 ? state.seats : undefined,
           parent: AGAIN ? { id: Number(ADD.id), t: ADD.t } : undefined,
           items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty, options: l.options })),
           payment: state.pay,
@@ -485,8 +581,8 @@
     if (step === 'seat') { await loadShowings(); updateSeatCta(); }
     if (step === 'menu') {
       $('changeSeat').textContent = IS_ADD
-        ? `➕ ${t('Tambah ke pesanan {n}', { n: `#${ADD.order.number}` })} · ${state.seat} ✕`
-        : AGAIN ? `🍿 ${t('Pesan lagi')} · ${state.showing.hall_name}, ${state.seat} ✕` : `${state.showing.hall_name}, ${state.seat} ✎`;
+        ? `➕ ${t('Tambah ke pesanan {n}', { n: `#${ADD.order.number}` })} · ${state.seatLabel || state.seat} ✕`
+        : AGAIN ? `🍿 ${t('Pesan lagi')} · ${state.showing.hall_name}, ${state.seatLabel || state.seat} ✕` : `${state.showing.hall_name}, ${state.seatLabel || state.seat} ✎`;
       $('items').innerHTML = `<div class="empty">${t('Memuatkan menu…')}</div>`;
       updateMenuCta();
       try { await loadMenu(); } catch (e) { $('items').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
@@ -506,7 +602,9 @@
     if (state.step === 'seat') {
       if (!checkSeatLocally()) return;
       state.seat = seatValue();
-      store.set('sp_seat', { showingId: state.showing.id, seat: state.seat });
+      state.seats = rangeSeats();
+      state.seatLabel = labelOf(state.seats) || state.seat;
+      store.set('sp_seat', { showingId: state.showing.id, seat: state.seat, to: $('seatTo').value.trim() });
       go('menu');
     } else if (state.step === 'menu') afterMenu();
     else if (state.step === 'addon') go('confirm');
@@ -516,7 +614,7 @@
   // ---------- pengesahan terakhir ----------
   function openOk() {
     $('okHall').textContent = state.showing.hall_name;
-    $('okSeat').textContent = state.seat;
+    $('okSeat').textContent = state.seatLabel || state.seat;
     $('okItems').innerHTML = cartLines().map((l) => `<li><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></li>`).join('');
     $('okPay').textContent = `${t('Jumlah')} · ${state.pay === 'qr' ? 'DuitNow QR' : t('Tunai')} ${t('bila sampai')}`;
     $('okTotal').textContent = rm(cartTotal());
@@ -691,6 +789,7 @@
       ADD.order = o;
       state.showing = { id: null, hall_name: o.hall_name };
       state.seat = o.seat;
+      state.seatLabel = o.seat_label || o.seat;
       go('menu');
     }).catch((e) => toast(e.message));
     return;

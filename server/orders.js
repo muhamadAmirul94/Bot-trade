@@ -81,21 +81,36 @@ function createOrder(db, input, now = new Date()) {
       throw new RuleError('Pesanan untuk tayangan ini sudah ditutup.', 'closed');
     }
 
-    const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
+    const hallLayout = hallRows(db, showing.hall_code);
+    const seat = L.validateSeat(hallLayout, input.seat);
+    // Kumpulan: beberapa kerusi dalam satu pesanan (dihantar ke kerusi utama).
+    const extra = Array.isArray(input.seats) ? input.seats : [];
+    const all = [...new Set([seat, ...extra.map((x) => L.validateSeat(hallLayout, String(x)))])];
+    const maxSeats = Math.max(1, settings.group_max_seats || 1);
+    if (all.length > maxSeats) throw new RuleError(`Maksimum ${maxSeats} kerusi untuk satu pesanan.`, 'group_max', { max: maxSeats });
 
-    const block = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat);
-    // Sekatan sementara sahaja (lalai 2 minit): penonton mungkin ke tandas, boleh pesan semula selepas itu.
-    if (block && now.getTime() - block.created_at < settings.seat_block_minutes * 60000) {
-      throw new RuleError('Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.', 'blocked');
+    const blockQ = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?');
+    for (const s of all) {
+      const block = blockQ.get(showing.id, s);
+      // Sekatan sementara sahaja (lalai 2 minit): penonton mungkin ke tandas, boleh pesan semula selepas itu.
+      if (block && now.getTime() - block.created_at < settings.seat_block_minutes * 60000) {
+        throw new RuleError('Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.', 'blocked');
+      }
     }
 
     const active = L.ACTIVE_STATUSES.map(() => '?').join(',');
     // "Pesan lagi" dari pesanan sendiri: dibenarkan walaupun pesanan pertama masih dalam perjalanan.
     if (settings.one_order_per_seat && !input.groupId) {
-      const dup = db
-        .prepare(`SELECT id FROM orders WHERE showing_id = ? AND seat = ? AND status IN (${active})`)
-        .get(showing.id, seat, ...L.ACTIVE_STATUSES);
-      if (dup) throw new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
+      const taken = new Set();
+      db.prepare(`SELECT seat, seats FROM orders WHERE showing_id = ? AND status IN (${active})`)
+        .all(showing.id, ...L.ACTIVE_STATUSES)
+        .forEach((r) => L.seatList(r.seat, r.seats).forEach((x) => taken.add(x)));
+      const clash = all.find((x) => taken.has(x));
+      if (clash) {
+        throw all.length > 1
+          ? new RuleError(`Kerusi ${clash} sudah ada pesanan yang sedang diproses.`, 'duplicate_seat', { seat: clash })
+          : new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
+      }
     }
 
     // Perlindungan pesanan palsu: had pesanan aktif setiap telefon, dan telefon yang pernah 'tiada orang' disekat sementara.
@@ -131,10 +146,10 @@ function createOrder(db, input, now = new Date()) {
     const token = crypto.randomBytes(12).toString('hex');
     const info = db
       .prepare(
-        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device, customer_name, group_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device, customer_name, group_id, seats)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device, name, input.groupId || null);
+      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device, name, input.groupId || null, all.length > 1 ? all.join(',') : '');
     return { id: Number(info.lastInsertRowid), token };
   });
   return tx();
@@ -211,9 +226,9 @@ function moveOrder(db, id, input, now = new Date()) {
         .find((r) => (r.group_id || r.id) !== root);
       if (dup) throw new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
     }
-    const from = `${o.hall_name} · ${o.seat}`;
-    const up = db.prepare('UPDATE orders SET showing_id = ?, hall_code = ?, seat = ?, moved_at = ?, moved_from = ?, move_count = move_count + 1 WHERE id = ?');
-    for (const m of mates) up.run(showing.id, showing.hall_code, seat, now.getTime(), from, m);
+    const from = `${o.hall_name} · ${L.seatLabel(o.seat, o.seats)}`;
+    const up = db.prepare('UPDATE orders SET showing_id = ?, hall_code = ?, seat = ?, seats = ?, moved_at = ?, moved_from = ?, move_count = move_count + 1 WHERE id = ?');
+    for (const m of mates) up.run(showing.id, showing.hall_code, seat, '', now.getTime(), from, m);
     return { order: getOrderRow(db, o.id), ids: mates };
   })();
 }
@@ -259,6 +274,7 @@ function reorder(db, parent, input, now = new Date()) {
     ...input,
     showingId: parent.showing_id,
     seat: parent.seat,
+    seats: L.seatList(parent.seat, parent.seats),
     name: input.name || parent.customer_name || '',
     groupId: parent.group_id || parent.id,
   }, now);
@@ -314,6 +330,8 @@ function publicView(db, order, now = new Date()) {
     entry: L.entrySide(order.door, order.seat, order.max_seat),
     film: order.film,
     seat: order.seat,
+    seats: L.seatList(order.seat, order.seats),
+    seat_label: L.seatLabel(order.seat, order.seats),
     items: JSON.parse(order.items),
     total_cents: order.total_cents,
     payment_method: order.payment_method,
@@ -363,6 +381,8 @@ function staffView(order, now = new Date(), settings) {
     entry: L.entrySide(order.door, order.seat, order.max_seat),
     film: order.film,
     seat: order.seat,
+    seats: L.seatList(order.seat, order.seats),
+    seat_label: L.seatLabel(order.seat, order.seats),
     items: JSON.parse(order.items),
     total_cents: order.total_cents,
     payment_method: order.payment_method,
@@ -516,10 +536,11 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
     db.prepare(`UPDATE orders SET status = 'cancelled', cancel_reason = ?, cancelled_at = ?, cancelled_by = ? WHERE id = ?`)
       .run(why, now.getTime(), user.staffId || null, o.id);
     if (blockSeat) {
-      db.prepare(
+      const blk = db.prepare(
         `INSERT INTO blocked_seats (showing_id, seat, created_at) VALUES (?, ?, ?)
          ON CONFLICT(showing_id, seat) DO UPDATE SET created_at = excluded.created_at`
-      ).run(o.showing_id, o.seat, now.getTime());
+      );
+      for (const s of L.seatList(o.seat, o.seats)) blk.run(o.showing_id, s, now.getTime());
       // Telefon yang buat pesanan ini tidak boleh pesan lagi buat sementara (elak pesanan palsu berulang).
       const mins = getSettings(db).seat_block_minutes;
       if (o.device && mins > 0) {
@@ -579,7 +600,7 @@ function orderHistory(db, f = {}) {
     hall_code: o.hall_code,
     hall_name: o.hall_name,
     film: o.film || '',
-    seat: o.seat,
+    seat: L.seatLabel(o.seat, o.seats),
     items: JSON.parse(o.items),
     total_cents: o.total_cents,
     payment_method: o.payment_method,
@@ -653,7 +674,7 @@ function ratingSummary(delivered) {
     stars: [1, 2, 3, 4, 5].map((n) => rated.filter((o) => o.rating === n).length),
     by_runner: [...byRunner].map(([name, arr]) => ({ name, count: arr.length, avg: avg(arr) })).sort((a, b) => b.count - a.count),
     comments: rated.filter((o) => o.rating_note || o.rating <= 2).sort((a, b) => b.rated_at - a.rated_at).slice(0, 30)
-      .map((o) => ({ number: orderNumber(o.id), seat: o.seat, stars: o.rating, note: o.rating_note || '', runner: o.runner_name || '', at: o.rated_at })),
+      .map((o) => ({ number: orderNumber(o.id), seat: L.seatLabel(o.seat, o.seats), stars: o.rating, note: o.rating_note || '', runner: o.runner_name || '', at: o.rated_at })),
   };
 }
 
@@ -703,7 +724,7 @@ function dailyReport(db, dateStr) {
     qr_count: delivered.filter((o) => o.paid_method === 'qr').length,
     rating: ratingSummary(delivered),
     cancelled_list: rows.filter((o) => o.status === STATUS.CANCELLED).sort((a, b) => a.created_at - b.created_at)
-      .map((o) => ({ number: orderNumber(o.id), seat: o.seat, hall_code: o.hall_code, time: o.created_at, reason: o.cancel_reason || '', cents: o.total_cents })),
+      .map((o) => ({ number: orderNumber(o.id), seat: L.seatLabel(o.seat, o.seats), hall_code: o.hall_code, time: o.created_at, reason: o.cancel_reason || '', cents: o.total_cents })),
   };
 }
 

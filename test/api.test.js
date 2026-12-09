@@ -913,3 +913,41 @@ test('admin padam data test: perlu PIN + PADAM, backup dibuat, nombor mula semul
   const fresh = (await order('A3')).body;
   assert.equal(fresh.number || `A${String(fresh.id).padStart(3, '0')}`, 'A001');
 });
+
+test('kumpulan kerusi: satu pesanan untuk beberapa kerusi, label N2–N4, kerusi lain disekat', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0, group_max_seats: 4 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const guest = mk(); const runner = mk();
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const order = (seat, seats) => guest('POST', '/api/public/orders', { showingId: sh.id, seat, seats, items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  assert.equal((await order('A1', ['A2', 'A3', 'A4', 'A5'])).body.code, 'group_max');
+  assert.equal((await order('A1', ['A2', 'ZZ9'])).status, 400);
+  const g = await order('A2', ['A3', 'A4']);
+  assert.equal(g.status, 201, JSON.stringify(g.body));
+  const v = (await guest('GET', `/api/public/orders/${g.body.id}?t=${g.body.token}`)).body;
+  assert.equal(v.seat, 'A2');
+  assert.deepEqual(v.seats, ['A2', 'A3', 'A4']);
+  assert.equal(v.seat_label, 'A2–A4');
+  // Kerusi dalam kumpulan sudah diambil.
+  const dup = await order('A4');
+  assert.equal(dup.body.code, 'duplicate');
+  const dup2 = await order('A5', ['A3']);
+  assert.equal(dup2.body.code, 'duplicate_seat');
+  await runner('POST', '/api/auth/login', { role: 'runner', name: 'Ali', pin: '1111' });
+  const list = (await runner('GET', '/api/staff/orders')).body;
+  const so = (list.orders || list).find((x) => x.id === g.body.id);
+  assert.equal(so.seat_label, 'A2–A4');
+  // Tidak bersambung: senarai.
+  const L = require('../server/logic');
+  assert.equal(L.seatLabel('A2', 'A2,A5,B3'), 'A2, A5, B3');
+  assert.equal(L.seatLabel('A2', ''), 'A2');
+});

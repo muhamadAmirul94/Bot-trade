@@ -146,6 +146,7 @@
       <label class="field"><span class="small muted">Satu pesanan aktif setiap kerusi</span>
         <select class="input" name="one_order_per_seat"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
       <label class="field"><span class="small muted">Butang "panggil candy bar" untuk penonton bila pesanan belum dimula selepas (minit, 0 = tiada butang). Staff dengar siren sehingga tekan terima.</span><input class="input" type="number" min="0" name="nudge_minutes"></label>
+      <label class="field"><span class="small muted">Maksimum kerusi dalam satu pesanan (penonton datang ramai pilih Dari–Hingga; 1 = satu kerusi sahaja)</span><input class="input" type="number" min="1" max="20" name="group_max_seats"></label>
       <label class="field"><span class="small muted">Penonton boleh tukar dewan/kerusi sendiri (berapa kali sebelum pesanan sampai; 0 = tidak). Candy bar dapat alarm kuat.</span><input class="input" type="number" min="0" max="5" name="customer_move_limit"></label>
       <label class="field"><span class="small muted">Penonton boleh batal sendiri dalam (minit selepas pesan, sebelum candy bar mula sedia; 0 = tidak)</span><input class="input" type="number" min="0" max="30" name="customer_cancel_minutes"></label>
       <label class="field"><span class="small muted">Bunyi amaran bila pesanan belum dimula selepas (minit, 0 = tidak)</span><input class="input" type="number" min="0" name="unstarted_alert_minutes"></label>

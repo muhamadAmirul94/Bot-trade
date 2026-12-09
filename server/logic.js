@@ -46,6 +46,28 @@ function parseSeat(input) {
   return { row: m[1], num, label: `${m[1]}${num}` };
 }
 
+/**
+ * Label kerusi untuk kumpulan: ["N2","N3","N4"] -> "N2–N4" (baris sama, bersambung), selain itu "N2, N5, M3".
+ * seats kosong -> kerusi utama sahaja.
+ */
+function seatLabel(seat, seats) {
+  const list = seatList(seat, seats);
+  if (list.length < 2) return list[0] || seat || '';
+  const parsed = list.map(parseSeat).filter(Boolean);
+  const sameRow = parsed.every((p) => p.row === parsed[0].row);
+  if (sameRow) {
+    const nums = parsed.map((p) => p.num).sort((a, b) => a - b);
+    if (nums.every((n, i) => i === 0 || n === nums[i - 1] + 1)) return `${parsed[0].row}${nums[0]}–${parsed[0].row}${nums[nums.length - 1]}`;
+  }
+  return list.join(', ');
+}
+
+/** Semua kerusi pesanan (kerusi utama dahulu). */
+function seatList(seat, seats) {
+  const extra = String(seats || '').split(',').map((x) => x.trim()).filter(Boolean);
+  return extra.length ? [...new Set([seat, ...extra])] : [seat];
+}
+
 /** "9, 10 ,11" -> Set {9,10,11}. Nilai bukan nombor diabaikan. */
 function parseMissing(str) {
   const out = new Set();
@@ -244,6 +266,8 @@ module.exports = {
   parseMissing,
   rowSeatCount,
   validateSeat,
+  seatLabel,
+  seatList,
   toMinutes,
   localDate,
   localDateString,

@@ -40,6 +40,8 @@
     const ky = H - 18;
     const want = new Map(orders.map((o) => [String(o.seat).toUpperCase(), o]));
     const myRows = new Set(orders.map((o) => rowOf(o.seat).toUpperCase()));
+    // Kumpulan: kerusi lain dalam pesanan yang sama menyala juga (pin di kerusi utama sahaja).
+    const grp = new Set(orders.flatMap((o) => (o.seats || []).map((x) => String(x).toUpperCase())));
     const spots = new Map(); // kerusi -> kedudukan
     let seats = '';
     let labels = '';
@@ -65,7 +67,7 @@
             const half = pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0;
             spots.set(`${r.row}${k}`.toUpperCase(), { x: bx + bw / 2 + half, y: by, lane, cy: by + sh * 0.45, r: Math.min(bw / 2, 9), i });
           });
-          const me = hits.length > 0;
+          const me = hits.length > 0 || pair.some((k) => grp.has(`${r.row}${k}`.toUpperCase()));
           const fill = me ? '#ffcc33' : '#c995c0';
           const dark = me ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
@@ -83,8 +85,9 @@
         const x = side + (n - 1) * cw + cw * 0.08;
         const sy = lane + (rh - sh) / 2;
         const key = `${r.row}${n}`.toUpperCase();
-        const me = want.has(key);
-        if (me) spots.set(key, { x: x + sw / 2, y: sy, lane, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
+        const main = want.has(key);
+        const me = main || grp.has(key);
+        if (main) spots.set(key, { x: x + sw / 2, y: sy, lane, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
         seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : ''}/>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 600}" fill="${me ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
       }
@@ -170,7 +173,7 @@
       <header class="rm-head"><b>${esc(o0.hall_name)}</b><span class="rm-seats">${esc(t('{n} kerusi', { n: SP.seatCount(rows) }))}</span><span class="rm-door">🚪 ${esc(t(`Masuk pintu ${entry.toLowerCase()}`))}</span>
         <span class="rm-count">${esc(t('{n} hantaran', { n: orders.length }))}</span></header>
       ${svg}
-      <ol class="rm-seq">${stops.map((st) => { const o = st.orders[0]; return `<li><span class="rm-n">${st.n}</span><b>${esc(o.seat)}</b>${o.customer_name ? `<span class="muted">${esc(o.customer_name)}</span>` : ''}${st.orders.length > 1 ? `<span class="rm-x">×${st.orders.length}</span>` : ''}</li>`; }).join('<li class="rm-arrow" aria-hidden="true">→</li>')}</ol>
+      <ol class="rm-seq">${stops.map((st) => { const o = st.orders[0]; return `<li><span class="rm-n">${st.n}</span><b>${esc(o.seat_label || o.seat)}</b>${o.customer_name ? `<span class="muted">${esc(o.customer_name)}</span>` : ''}${st.orders.length > 1 ? `<span class="rm-x">×${st.orders.length}</span>` : ''}</li>`; }).join('<li class="rm-arrow" aria-hidden="true">→</li>')}</ol>
     </section>`;
     return { html, seq, entry, stopOf, nStops: stops.length };
   }

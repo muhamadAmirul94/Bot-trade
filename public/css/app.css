@@ -992,3 +992,30 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .danger-zone { border: 1.5px solid rgba(226,64,92,.55); background: linear-gradient(180deg, rgba(226,64,92,.08), transparent); }
 .danger-zone h2 { color: #ff8a9a; }
 .ok-msg { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(46,204,113,.14); color: #6ff0a4; font-weight: 700; }
+
+/* Pilih beberapa kerusi (kumpulan) */
+#seatBox .seat-in { grid-template-columns: 1fr 1fr 1fr; }
+#seatBox .seat-in .seat-to[hidden] { display: none; }
+#seatBox .seat-in:has(.seat-to[hidden]) { grid-template-columns: 1fr 1.2fr; }
+.seat-to .input::placeholder { color: var(--mute); opacity: .6; }
+.seat-plan { margin-top: 12px; padding: 10px 8px 8px; border-radius: 16px; background: var(--panel2); border: 1px solid var(--line); }
+.sp-head { padding: 0 4px 6px; line-height: 1.35; }
+.sp-svg { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.sp-seat { cursor: pointer; }
+.sp-seat rect { fill: #3a2f35; stroke: rgba(255,255,255,.06); transition: fill .15s; }
+.sp-seat text { fill: #9d8f95; font-weight: 700; pointer-events: none; }
+.sp-seat.on rect { fill: #ffcc33; stroke: #fff3c4; stroke-width: .8; filter: drop-shadow(0 0 3px rgba(255,204,51,.9)); }
+.sp-seat.on text { fill: #3b2a00; font-weight: 900; }
+.sp-seat.main rect { fill: #ff6b82; stroke: #fff; }
+.sp-seat.main text { fill: #fff; }
+.sp-seat.on:not(.main) rect { animation: spGlow 1.6s ease-in-out infinite; }
+@keyframes spGlow { 50% { filter: drop-shadow(0 0 6px rgba(255,204,51,1)); } }
+@media (prefers-reduced-motion: reduce) { .sp-seat.on:not(.main) rect { animation: none; } }
+.sp-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 4px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,204,51,.12); }
+.sp-pick b { color: var(--pop); font-size: 20px; }
+.sp-pick span { color: var(--mute); font-size: 13px; font-weight: 600; }
+.sp-pick em { flex-basis: 100%; font-style: normal; color: #ff8a9a; font-size: 13px; font-weight: 700; }
+.sp-pick.over { background: rgba(226,64,92,.14); }
+.t-seat.multi { font-size: 19px; white-space: nowrap; letter-spacing: -.03em; }
+.mc-seat.multi { font-size: 26px; }
+.seatcell b#mSeat.multi { font-size: 34px; white-space: nowrap; letter-spacing: -.02em; }

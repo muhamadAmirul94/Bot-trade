@@ -171,7 +171,7 @@ function createApp(config) {
     res.redirect(302, '/');
   });
   api.get('/public/pass', (req, res) => res.json(passInfo(req)));
-  api.get('/public/info', (req, res) => res.json({ cinema: getCinemaName(db) }));
+  api.get('/public/info', (req, res) => res.json({ cinema: getCinemaName(db), group_max: Math.max(1, getSettings(db).group_max_seats || 1) }));
 
   api.post('/public/orders', wrap((req, res) => {
     const b = req.body || {};
@@ -188,7 +188,7 @@ function createApp(config) {
       return res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
     }
     if (!req.session.dev) req.session.dev = crypto.randomBytes(9).toString('base64url');
-    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
+    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, seats: Array.isArray(b.seats) ? b.seats.slice(0, 20) : [], items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
     notify(out.id);
     res.status(201).json(out);
   }));

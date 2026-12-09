@@ -70,6 +70,8 @@ const DYNAMIC = {
   seat_number: (p) => `Seat ${p.seat} does not exist in this hall.`,
   sold_out: (p) => `${p.item} is sold out.`,
   option: (p) => `Please choose a ${groupEn(p.group)} for ${p.item}.`,
+  group_max: (p) => `Maximum ${p.max} seats per order.`,
+  duplicate_seat: (p) => `Seat ${p.seat} already has an order in progress.`,
   cancel_late: (p) => `The ${p.minutes}-minute window to cancel has passed.`,
   cash_limit: (p) => `Cash orders are limited to RM${p.limit}. Please choose DuitNow QR.`,
 };
