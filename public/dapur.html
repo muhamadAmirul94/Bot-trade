@@ -55,6 +55,18 @@
     <button class="btn block" id="qrClose" style="margin-top:12px;background:#eee;color:#111" data-i18n>Tutup</button>
   </div>
 </div>
+<!-- Amaran pesanan besar: kekal sehingga staff tekan "Faham" -->
+<div id="bigAlert" class="big-alert" role="alertdialog" aria-modal="true" aria-labelledby="bigTitle" hidden>
+  <div class="big-card">
+    <div class="big-ico" aria-hidden="true">📦</div>
+    <h2 id="bigTitle" data-i18n>Pesanan besar!</h2>
+    <div class="big-seat" id="bigSeat"></div>
+    <div class="big-count" id="bigCount"></div>
+    <ul class="t-items" id="bigItems"></ul>
+    <p class="small muted" id="bigMore" hidden></p>
+    <button class="btn primary block" id="bigOk" type="button" data-i18n>Faham</button>
+  </div>
+</div>
 <!-- Tambah masa: berapa minit lagi dan sebab yang penonton nampak -->
 <div id="delayPanel" class="sheet-bg" hidden role="dialog" aria-modal="true" aria-labelledby="dlTitle">
   <form class="sheet" id="dlForm">
@@ -105,7 +117,8 @@
   // Suara: sebut pesanan baru selepas loceng, cth. "Pesanan baru. Cinema 1, kerusi E 5. 2 Royale Popcorn Combo."
   let voiceOn = SP.store.get('sp_voice') !== false;
   let voiceAllowed = false; // admin hidupkan di Tetapan
-  const loadConfig = () => api('/api/staff/config').then((c) => { voiceAllowed = !!c.voice; paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
+  let bigMin = 5; // jumlah item untuk dikira "pesanan besar" (0 = tiada amaran)
+  const loadConfig = () => api('/api/staff/config').then((c) => { voiceAllowed = !!c.voice; bigMin = Number(c.big) || 0; if (board) board.refresh(); paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
   window.addEventListener('sp:config', loadConfig);
   const paintVoice = () => {
     $('voice').hidden = !voiceAllowed;
@@ -117,7 +130,7 @@
   const seatSay = (seat) => String(seat || '').replace(/^([A-Z]+)(\d+)$/i, '$1 $2');
   const sayOrder = (o) => {
     const items = o.items.slice(0, 3).map((i) => `${i.qty} ${i.name}`).join(', ') + (o.items.length > 3 ? `, ${t('dan lain-lain')}` : '');
-    return `${t('Pesanan baru.')} ${o.hall_name}, ${t('kerusi')} ${seatSay(o.seat)}. ${items}.`;
+    return `${t('Pesanan besar.')} ${t('{n} item', { n: qtyOf(o) })}. ${o.hall_name}, ${t('kerusi')} ${seatSay(o.seat)}. ${items}.`;
   };
   $('voice').addEventListener('click', () => {
     voiceOn = !voiceOn;
@@ -126,12 +139,35 @@
     SP.primeSpeech();
     if (voiceOn) SP.speak(t('Suara dihidupkan.'));
   });
+  const qtyOf = (o) => o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+  const isBig = (o) => bigMin > 0 && qtyOf(o) >= bigMin;
+
+  // Pesanan besar: popup + bunyi amaran khas (+ suara jika admin benarkan). Pesanan biasa hanya loceng.
+  const bigQueue = [];
+  const bigSeen = new Set();
+  function showBig() {
+    const o = bigQueue[0];
+    if (!o) { $('bigAlert').hidden = true; return; }
+    $('bigSeat').textContent = `${o.hall_name} · ${t('Kerusi')} ${o.seat} · #${o.number}`;
+    $('bigCount').textContent = t('{n} item', { n: qtyOf(o) });
+    const shown = o.items.slice(0, 6);
+    $('bigItems').innerHTML = shown.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('');
+    $('bigMore').hidden = o.items.length <= shown.length;
+    $('bigMore').textContent = t('+{n} lagi dalam tiket', { n: o.items.length - shown.length });
+    $('bigAlert').hidden = false;
+  }
+  $('bigOk').addEventListener('click', () => { bigQueue.shift(); showBig(); });
   function announce(list) {
-    if (!voiceAllowed || !voiceOn || !alert.ready || !list.length) return;
-    // Tunggu loceng (~3 saat) habis dahulu.
+    const big = list.filter((o) => isBig(o) && !bigSeen.has(o.id));
+    if (!big.length) return;
+    big.forEach((o) => { bigSeen.add(o.id); bigQueue.push(o); });
+    showBig();
+    try { navigator.vibrate && navigator.vibrate([300, 100, 300, 100, 300, 100, 900]); } catch { /* iPhone */ }
+    if (!alert.ready) return;
+    // Tunggu loceng (~3 saat) habis dahulu, kemudian bunyi amaran khas.
     setTimeout(() => {
-      if (list.length > 3) SP.speak(t('{n} pesanan baru.', { n: list.length }));
-      else list.forEach((o) => SP.speak(sayOrder(o)));
+      SP.alarm();
+      if (voiceAllowed && voiceOn) setTimeout(() => big.forEach((o) => SP.speak(sayOrder(o))), 2600);
     }, 3200);
   }
 
@@ -156,7 +192,8 @@
     if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
     if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
-    return `<article class="ticket ${cls}" data-st="${o.status}">
+    const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
+    return `<article class="ticket ${cls}${big ? ' big' : ''}" data-st="${o.status}">${big}
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}

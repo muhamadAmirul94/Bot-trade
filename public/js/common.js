@@ -192,6 +192,25 @@
     } catch { /* tiada bunyi */ }
   }
 
+  /** Bunyi amaran pesanan besar: dua nada bergilir laju (lain daripada loceng biasa), ~2.4 saat. */
+  function alarm() {
+    try {
+      const a = ctx();
+      if (a.state !== 'running') a.resume();
+      const t0 = a.currentTime + 0.02;
+      const master = a.createGain(); master.gain.value = 0.8; master.connect(a.destination);
+      for (let i = 0; i < 12; i++) {
+        const start = t0 + i * 0.2;
+        const o = a.createOscillator(); const g = a.createGain();
+        o.type = 'square'; o.frequency.value = i % 2 ? 740 : 1100;
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.35, start + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+        o.connect(g).connect(master); o.start(start); o.stop(start + 0.19);
+      }
+    } catch { /* tiada bunyi */ }
+  }
+
   // Suara (text-to-speech pelayar). Pilih suara Melayu jika ada, kemudian Indonesia, selain itu bahasa semasa.
   const synth = window.speechSynthesis;
   function pickVoice() {
@@ -340,7 +359,7 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, logout, beep, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { esc, rm, clock, api, toast, store, logout, beep, alarm, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

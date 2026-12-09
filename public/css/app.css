@@ -664,3 +664,19 @@ body[data-st=delivered] .my-seat, body[data-st=delivered] .my-seat rect, body[da
 .tint-stop { animation: tintColor 7s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .scr, .scr-halo, .scr-glow, .scr-tint, .tint-stop { animation: none; } }
 .staff-page #voice.off { opacity: .6; }
+
+/* Pesanan besar */
+.big-tag { margin: -4px -4px 0; padding: 6px 10px; border-radius: 10px; background: repeating-linear-gradient(-45deg, #ff7a1a 0 10px, #ff9a3d 10px 20px); color: #2a0d00; font-weight: 900; font-size: 14px; letter-spacing: .02em; animation: bigStripe 1s linear infinite; background-size: 28px 28px; }
+@keyframes bigStripe { to { background-position: 28px 0; } }
+.staff-page .ticket.big { box-shadow: 0 0 0 2px rgba(255,122,26,.7), 0 8px 24px rgba(255,122,26,.2); }
+.big-alert { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; background: rgba(40,10,0,.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: bigBg 1s ease-in-out infinite alternate; }
+@keyframes bigBg { to { background: rgba(90,24,0,.86); } }
+.big-card { width: 100%; max-width: 460px; max-height: 92vh; overflow: auto; padding: 22px 18px 18px; border-radius: 24px; background: var(--panel); border: 3px solid #ff7a1a; box-shadow: 0 0 0 8px rgba(255,122,26,.18), 0 20px 60px rgba(0,0,0,.6); text-align: center; animation: bigPop .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes bigPop { from { transform: scale(.7); opacity: 0; } }
+.big-ico { font-size: 54px; line-height: 1; animation: ring 1.2s ease-in-out infinite; }
+.big-card h2 { margin: 6px 0 2px; font-size: 28px; color: #ff9a3d; }
+.big-card .big-seat { font-size: 22px; }
+.big-count { display: inline-block; margin: 6px 0 12px; padding: 4px 14px; border-radius: 99px; background: #ff7a1a; color: #2a0d00; font-weight: 900; font-size: 18px; }
+.big-card .t-items { text-align: left; margin-bottom: 10px; }
+.big-card .btn { margin-top: 8px; font-size: 18px; padding: 14px; }
+@media (prefers-reduced-motion: reduce) { .big-tag, .big-alert, .big-ico, .big-card { animation: none; } }

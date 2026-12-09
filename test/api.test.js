@@ -594,7 +594,9 @@ test('suara skrin staff dikawal admin (mati secara lalai)', async (t) => {
   await login(admin, 'admin', '9999');
   assert.equal((await guest('GET', '/api/staff/config')).status, 401);
   assert.equal((await admin('GET', '/api/staff/config')).body.voice, false);
-  await admin('PUT', '/api/admin/settings', { staff_voice: 1 });
+  assert.equal((await admin('GET', '/api/staff/config')).body.big, 5);
+  await admin('PUT', '/api/admin/settings', { staff_voice: 1, big_order_items: 8 });
+  assert.equal((await admin('GET', '/api/staff/config')).body.big, 8);
   assert.equal((await admin('GET', '/api/staff/config')).body.voice, true);
   await admin('PUT', '/api/admin/settings', { staff_voice: 0 });
   assert.equal((await admin('GET', '/api/staff/config')).body.voice, false);

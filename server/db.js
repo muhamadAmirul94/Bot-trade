@@ -105,6 +105,7 @@ const DEFAULT_SETTINGS = {
   seat_block_minutes: 2, // kerusi dan telefon disekat selama ini selepas 'tiada orang di kerusi' (0 = tidak)
   scan_pass_minutes: 180, // pesanan dibenarkan selama ini selepas imbas QR di panggung (0 = tiada had)
   device_active_limit: 2, // pesanan aktif serentak setiap telefon
+  big_order_items: 5, // amaran 'pesanan besar' di skrin staff bila jumlah item >= ini (0 = tidak)
   staff_voice: 0, // 1: skrin staff sebut pesanan baru dengan suara selepas loceng
 };
 
