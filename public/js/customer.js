@@ -1,5 +1,6 @@
 (function () {
   const { esc, rm, api, store, t, groupLabel } = window.SP;
+  SP.popcornSky(document.getElementById('pops'));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pic = (m) => (m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m));
   const BADGE = { hot: () => `<span class="badge hot">${t('Paling laris')}</span>`, new: () => `<span class="badge new">${t('Baru')}</span>` };

@@ -149,6 +149,27 @@
     } catch { return false; }
   }
 
+  // Popcorn terapung di latar belakang (kedudukan, saiz dan kelajuan rawak).
+  function popcornSky(el) {
+    if (!el) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const kernel = (c) => `<svg viewBox="0 0 40 40"><g fill="${c}"><circle cx="14" cy="16" r="9"/><circle cx="25" cy="13" r="9"/><circle cx="27" cy="25" r="9"/><circle cx="15" cy="27" r="8"/><circle cx="20" cy="20" r="8"/></g><g fill="#fff" opacity=".55"><circle cx="12" cy="13" r="3"/><circle cx="23" cy="10" r="2.5"/></g><circle cx="21" cy="22" r="3" fill="#e9a91a" opacity=".55"/></svg>`;
+    const html = [];
+    const n = still ? 8 : 14;
+    for (let i = 0; i < n; i++) {
+      const size = 14 + Math.random() * 22;
+      const style = `left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;` +
+        `animation-duration:${(16 + Math.random() * 18).toFixed(1)}s,${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 30).toFixed(1)}s,-${(Math.random() * 3).toFixed(1)}s;` +
+        (still ? `top:${(Math.random() * 100).toFixed(1)}%;` : '');
+      html.push(`<i style="${style}">${kernel(i % 4 ? '#fff3d6' : '#ffd36b')}</i>`);
+    }
+    for (let i = 0; i < 18; i++) {
+      html.push(`<b style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;animation-delay:-${(Math.random() * 4).toFixed(1)}s"></b>`);
+    }
+    el.innerHTML = html.join('');
+  }
+
+
   const PAY_LABEL = { qr: 'DuitNow QR', cash: t('Tunai') };
   const LOGO = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1.6 12H6.6z" fill="#fff"/><path d="M5 9h3l1 12H6.6zM10.5 9h3v12h-3zM16 9h3l-1.6 12H15z" fill="#e2405c"/><g fill="#ffe7a0"><circle cx="7.5" cy="7.5" r="2.4"/><circle cx="11" cy="6" r="2.6"/><circle cx="14.5" cy="6.4" r="2.6"/><circle cx="17" cy="8" r="2.2"/></g></svg>';
 
@@ -227,6 +248,6 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, logout, beep, unlockAudio, alerter, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { esc, rm, clock, api, toast, store, logout, beep, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
 })();

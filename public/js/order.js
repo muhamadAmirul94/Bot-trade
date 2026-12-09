@@ -8,23 +8,7 @@
   const tok = q.get('t');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Popcorn terapung di latar belakang (kedudukan, saiz dan kelajuan rawak).
-  (function popcornSky() {
-    const kernel = (c) => `<svg viewBox="0 0 40 40"><g fill="${c}"><circle cx="14" cy="16" r="9"/><circle cx="25" cy="13" r="9"/><circle cx="27" cy="25" r="9"/><circle cx="15" cy="27" r="8"/><circle cx="20" cy="20" r="8"/></g><g fill="#fff" opacity=".55"><circle cx="12" cy="13" r="3"/><circle cx="23" cy="10" r="2.5"/></g><circle cx="21" cy="22" r="3" fill="#e9a91a" opacity=".55"/></svg>`;
-    const html = [];
-    const n = still ? 8 : 14;
-    for (let i = 0; i < n; i++) {
-      const size = 14 + Math.random() * 22;
-      const style = `left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;` +
-        `animation-duration:${(16 + Math.random() * 18).toFixed(1)}s,${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 30).toFixed(1)}s,-${(Math.random() * 3).toFixed(1)}s;` +
-        (still ? `top:${(Math.random() * 100).toFixed(1)}%;` : '');
-      html.push(`<i style="${style}">${kernel(i % 4 ? '#fff3d6' : '#ffd36b')}</i>`);
-    }
-    for (let i = 0; i < 18; i++) {
-      html.push(`<b style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;animation-delay:-${(Math.random() * 4).toFixed(1)}s"></b>`);
-    }
-    $('pops').innerHTML = html.join('');
-  })();
+  SP.popcornSky($('pops'));
 
   const STEPS = [
     { key: 'created', label: t('Pesanan diterima') },
@@ -104,51 +88,46 @@
     const rows = o.rows.length ? o.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
     const maxSeat = Math.max(...rows.map((r) => r.to));
     const W = 340;
-    const side = 30; // lorong tepi
+    const side = 34; // lorong tepi: huruf baris di kiri dan kanan, laluan runner di sebelah luar
     const top = 34;
     const cw = (W - side * 2) / maxSeat;
     const rh = Math.min(22, Math.max(12, 220 / rows.length));
-    const sh = rh * 0.6;
-    const H = top + rows.length * rh + 46;
+    const sh = rh * 0.72;
+    const H = top + rows.length * rh + 40;
     const left = (o.entry || o.door) !== 'Kanan';
-    const aisleX = left ? side / 2 : W - side / 2;
+    const aisleX = left ? 12 : W - 12;
     let seats = '';
     let labels = '';
     let target = null;
     const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
-    const myNum = Number(String(o.seat || '').replace(/^[A-Za-z]+/, ''));
-    const fs = Math.max(6, Math.min(9, cw * 0.5, rh * 0.6));
-    const labelX = left ? W - side / 2 : side / 2; // huruf baris di sebelah yang bukan lorong
+    const fs = Math.max(6, Math.min(9.5, rh * 0.6));
+    const nfs = Math.min(sh * 0.5, (cw * 0.84) / 1.7); // nombor dalam kerusi, kecil supaya dua digit muat
     rows.forEach((r, i) => {
       const mine = r.row === myRow;
-      labels += `<text x="${labelX}" y="${(top + i * rh + rh / 2).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${mine ? 800 : 600}" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
+      const y = (top + i * rh + rh / 2).toFixed(1);
+      const style = `dy=".35em" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${mine ? 800 : 600}" fill="${mine ? '#ffcc33' : '#8c7d83'}"`;
+      labels += `<text x="${side - 11}" y="${y}" ${style}>${esc(r.row)}</text><text x="${W - side + 11}" y="${y}" ${style}>${esc(r.row)}</text>`;
       const miss = new Set(String(r.missing || '').split(',').map((x) => Number(x.trim())));
       for (let n = r.from; n <= r.to; n++) {
         if (miss.has(n)) continue;
-        const x = side + (n - 1) * cw + cw * 0.12;
-        const y = top + i * rh + (rh - sh) / 2;
+        const sw = cw * 0.84;
+        const x = side + (n - 1) * cw + cw * 0.08;
+        const sy = top + i * rh + (rh - sh) / 2;
         const me = `${r.row}${n}` === o.seat;
-        if (me) target = { x: x + (cw * 0.76) / 2, y, lane: top + i * rh };
-        seats += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cw * 0.76).toFixed(1)}" height="${sh.toFixed(1)}" rx="2" fill="${me ? '#ffcc33' : '#3a2a2f'}"/>`;
+        if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh };
+        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"/>`;
+        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 600}" fill="${me ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
       }
     });
     if (!target) target = { x: W / 2, y: top, lane: top };
-    // Nombor kerusi di bawah baris terakhir (selang satu jika terlalu rapat); nombor kerusi sendiri sentiasa ditunjuk.
-    const numY = top + rows.length * rh + 9;
-    const step = cw < 11 ? 2 : 1;
-    for (let n = 1; n <= maxSeat; n++) {
-      const mine = n === myNum;
-      if (!mine && (n - 1) % step) continue;
-      labels += `<text x="${(side + (n - 1) * cw + cw / 2).toFixed(1)}" y="${numY.toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${mine ? 800 : 500}" fill="${mine ? '#ffcc33' : '#8c7d83'}">${n}</text>`;
-    }
     const kx = aisleX;
     const ky = H - 18;
     const d = `M${kx} ${ky} V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
     // Kotak label candy bar: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
     const kText = 'CANDY BAR';
     const kW = 30 + kText.length * 8;
-    const kBox = `<rect x="${left ? 4 : W - 4 - kW}" y="${H - 30}" width="${kW}" height="24" rx="6" fill="#f4f1f2"/>`;
-    const kLabelX = left ? 4 + 22 + (kW - 22) / 2 : W - 4 - 22 - (kW - 22) / 2;
+    const kBox = `<rect x="${left ? 1 : W - 1 - kW}" y="${H - 30}" width="${kW}" height="24" rx="6" fill="#f4f1f2"/>`;
+    const kLabelX = left ? 1 + 22 + (kW - 22) / 2 : W - 1 - 22 - (kW - 22) / 2;
     $('map').setAttribute('viewBox', `0 0 ${W} ${H}`);
     $('map').innerHTML = `
       <defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
