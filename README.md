@@ -108,7 +108,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - **Amaran pesanan hampir tutup.** Dalam 10 minit terakhir sebelum pesanan untuk tayangan ditutup, penonton nampak jalur oren melekat di atas ("Pesanan tutup dalam N minit, hantar sebelum HH:MM") dan kad dewan bertanda "⏰ Tutup dalam N min". Selepas tutup, jalur bertukar merah.
 ### Crew gembira selepas sampai
 
-- Bila pesanan sampai (runner tekan bayaran diterima), crew dalam pelan dewan penonton lepaskan dulang popcorn, angkat dua tangan melambai, senyum lebar dan melompat-lompat di kerusi dengan bintang berkelip.
+- Bila pesanan sampai (runner tekan bayaran diterima), crew dalam pelan dewan penonton lepaskan dulang popcorn, angkat dua tangan melambai, senyum lebar dan melompat-lompat di kerusi dengan bintang berkelip. Animasi guna SVG terus (SMIL) supaya jalan di Safari iPhone; telefon dengan "Kurangkan Gerakan" dapat lompatan kecil yang perlahan.
 - Pin kerusi disorok supaya crew nampak jelas; laluan dimalapkan.
 - Gambar crew dalam popup "Sentuh saya!" pun ikut gaya gembira.
 

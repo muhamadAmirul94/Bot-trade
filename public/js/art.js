@@ -273,12 +273,21 @@
 
   // Selepas berjaya hantar: tiada dulang, dua tangan diangkat melambai, senyum lebar, melompat.
   function crewCheer() {
-    return `<ellipse class="jump-shadow" cx="0" cy="0" rx="7.5" ry="2" fill="#000" opacity=".35"/>
+    // Animasi SVG (SMIL) terus dalam gambar: berjalan di Safari iPhone juga, tidak bergantung pada CSS.
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hop = calm ? 6 : 20;
+    const dur = calm ? '1.4s' : '0.7s';
+    const ease = 'keySplines=".3 0 .5 1;.5 0 .7 1" calcMode="spline" keyTimes="0;.5;1"';
+    const wave = (cx, from, to) => `<animateTransform attributeName="transform" type="rotate" values="${from} ${cx} -18;${to} ${cx} -18;${from} ${cx} -18" dur="0.7s" repeatCount="indefinite"/>`;
+    return `<ellipse cx="0" cy="0" rx="7.5" ry="2" fill="#000" opacity=".35">
+        <animate attributeName="rx" values="7.5;4.2;7.5" dur="${dur}" repeatCount="indefinite" ${ease}/>
+        <animate attributeName="opacity" values=".35;.15;.35" dur="${dur}" repeatCount="indefinite" ${ease}/></ellipse>
       <g class="jump">
-      <path class="leg l" d="M-2.6 -11 L-3.4 -1.6" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
-      <path class="leg r" d="M2.6 -11 L3.4 -1.6" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
-      <g class="arm l"><path d="M-5.5 -18 Q-10 -22 -10.5 -30" stroke="#c21a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="-10.6" cy="-30.6" r="1.9" fill="#f6c9a0"/></g>
-      <g class="arm r"><path d="M5.5 -18 Q10 -22 10.5 -30" stroke="#c21a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="10.6" cy="-30.6" r="1.9" fill="#f6c9a0"/></g>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -${hop};0 0" dur="${dur}" repeatCount="indefinite" ${ease}/>
+      <path d="M-2.6 -11 L-3.4 -1.6" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M2.6 -11 L3.4 -1.6" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
+      <g><path d="M-5.5 -18 Q-10 -22 -10.5 -30" stroke="#c21a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="-10.6" cy="-30.6" r="1.9" fill="#f6c9a0"/>${calm ? '' : wave(-5.5, -14, 14)}</g>
+      <g><path d="M5.5 -18 Q10 -22 10.5 -30" stroke="#c21a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="10.6" cy="-30.6" r="1.9" fill="#f6c9a0"/>${calm ? '' : wave(5.5, 14, -14)}</g>
       <path d="M-7.5 -10 Q-8 -22.5 0 -22.5 Q8 -22.5 7.5 -10 Z" fill="#c21a3a"/>
       <rect x="-7.6" y="-13" width="15.2" height="3" fill="#7d0d22"/>
       <path d="M-2.4 -22.4 L0 -18.6 L2.4 -22.4 Z" fill="#ffcc33"/>
@@ -289,7 +298,8 @@
       <path d="M-7 -30 A7 7 0 0 1 7 -30 Z" fill="#7d0d22"/>
       <path d="M4.2 -30.6 H10.6 a1.3 1.3 0 0 1 0 2.6 H4.2 Z" fill="#ffcc33"/>
       <circle cx="-0.4" cy="-33" r="1.3" fill="#ffcc33"/>
-      <g class="sparkle" fill="#ffcc33"><path d="M-15 -36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/><path d="M15 -38 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 z"/></g>
+      <g fill="#ffcc33"><animate attributeName="opacity" values=".2;1;.2" dur="0.7s" repeatCount="indefinite"/>
+        <path d="M-15 -36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/><path d="M15 -38 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 z"/></g>
       </g>`;
   }
 
