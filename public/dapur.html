@@ -50,6 +50,8 @@
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
   let me = null;
+  // QR bayaran berfungsi macam tunai: penonton imbas QR staff sendiri. Butang tunjuk QR hanya jika admin muat naik satu.
+  let hasQr = false;
   // Berbunyi bila pesanan baru masuk, dan setiap 20 saat selagi ada pesanan belum dimula.
   const alert = SP.alerter($('sound'), { every: 20000 });
 
@@ -88,7 +90,7 @@
       ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
       <div style="margin:10px 0"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
       <div class="stack">
-        ${qr ? `<button class="btn primary block" data-qr="${o.id}">${t('Tunjuk DuitNow QR')}</button>` : ''}
+        ${qr && hasQr ? `<button class="btn primary block" data-qr="${o.id}">${t('Tunjuk DuitNow QR')}</button>` : ''}
         <div class="row">
           <button class="btn go grow" data-pay="qr" data-id="${o.id}">${t('Bayaran QR diterima')}</button>
           <button class="btn grow" style="background:#3a2f12;color:#ffd77a" data-pay="cash" data-id="${o.id}">${t('Terima tunai')}</button>
@@ -123,6 +125,7 @@
 
   const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; } });
   board.me().then((u) => { me = u; $('me').textContent = u ? u.name : ''; board.refresh(); });
+  api('/api/staff/duitnow/status').then((r) => { hasQr = !!r.uploaded; if (hasQr) board.refresh(); }).catch(() => {});
   const advance = (id) => api(`/api/staff/orders/${id}/advance`, { method: 'POST', body: {} });
 
   document.body.addEventListener('click', async (e) => {

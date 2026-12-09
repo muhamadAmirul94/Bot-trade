@@ -76,7 +76,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 
 1. Isi `Template_Setup_Wayang.xlsx`: Dewan, Susun_Atur_Kerusi, Jadual_Tayangan, Menu, Staff dan Tetapan. Baris kuning ialah contoh.
 2. Log masuk ke `/admin`, kemudian buka tab **Import Excel** dan seret fail tersebut. Ralat akan dipaparkan ikut tab dan baris.
-3. Buka tab **QR & DuitNow** dan muat naik gambar QR DuitNow kedai. Runner akan tunjukkan gambar ini kepada penonton.
+3. (Pilihan) Tab **QR & DuitNow**: muat naik satu gambar QR DuitNow jika mahu staff tunjuk QR yang sama pada telefon. Tanpanya, penonton imbas QR staff sendiri dan staff tekan **Bayaran QR diterima**, sama seperti tunai.
 4. Buka `/poster`, cetak, dan tampal di kerusi, lobi atau skrin iklan.
 5. Jadual tayangan boleh diimport semula setiap minggu. Tayangan yang sama dikemas kini, tidak berganda.
 
@@ -92,7 +92,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 ## Had Fasa 1
 
 - Lokasi runner di peta ditunjukkan ikut status, bukan GPS.
-- DuitNow QR ialah gambar statik. Runner sahkan bayaran secara manual dengan melihat notifikasi bank.
+- Bayaran DuitNow QR disahkan secara manual: staff semak notifikasi bank kemudian tekan **Bayaran QR diterima**, dan pesanan terus selesai.
 - Semua staff guna satu PIN bersama.
 
 ## Struktur

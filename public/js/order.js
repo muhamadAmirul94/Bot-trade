@@ -217,7 +217,7 @@
     if (['on_the_way', 'ready'].includes(o.status)) {
       pay.hidden = false;
       pay.innerHTML = o.payment_method === 'qr'
-        ? `<b>${t('Sediakan telefon untuk imbas DuitNow QR')}</b><div class="muted">${t('Runner akan tunjuk QR untuk {amt}.', { amt: rm(o.total_cents) })}</div>`
+        ? `<b>${t('Sediakan telefon untuk imbas DuitNow QR')}</b><div class="muted">${t('Imbas QR staff dan bayar {amt} bila makanan sampai.', { amt: rm(o.total_cents) })}</div>`
         : `<b>${t('Sediakan {amt} tunai', { amt: rm(o.total_cents) })}</b><div class="muted">${t('Bayar kepada runner bila sampai.')}</div>`;
     } else if (done && o.paid) {
       pay.hidden = false;

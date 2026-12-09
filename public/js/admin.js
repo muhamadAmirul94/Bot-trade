@@ -68,7 +68,7 @@
     const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     f.elements.open_time.value = hm(data.settings.open_minutes);
     f.elements.close_time.value = hm(data.settings.close_minutes);
-    $('dnStatus').innerHTML = data.duitnow ? '<span class="tag qr">Sudah dimuat naik</span>' : '<span class="tag late">Belum dimuat naik</span>';
+    $('dnStatus').innerHTML = data.duitnow ? '<span class="tag qr">Sudah dimuat naik</span>' : '<span class="tag">Tiada, staff guna QR sendiri</span>';
   }
 
   // ---------- penyunting menu ----------
