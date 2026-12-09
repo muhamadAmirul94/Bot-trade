@@ -12,6 +12,7 @@ window.SP_EN = {
   Nota: 'Note',
   Pesanan: 'Order',
   Kerusi: 'Seat',
+  Dewan: 'Hall',
   'Log keluar': 'Log out',
   'Log masuk': 'Log in',
   Tutup: 'Close',

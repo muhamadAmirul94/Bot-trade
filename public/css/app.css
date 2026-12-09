@@ -122,6 +122,61 @@ button { cursor: pointer; }
 .avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #ffcc33, #e98a15); color: var(--pop-ink); display: grid; place-items: center; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .prog span.now::after { animation: none; transform: scaleX(.5); } }
 
+/* Jejak pesanan: latar panggung */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.track { --glow: 255, 204, 51; background: radial-gradient(120% 60% at 50% -10%, #3a1019 0%, #170a0e 45%, var(--bg) 80%) fixed, var(--bg); min-height: 100vh; }
+body.track[data-st="on_the_way"], body.track[data-st="delivered"] { --glow: 47, 191, 113; }
+body.track[data-st="cancelled"] { --glow: 226, 64, 92; }
+body.track .wrap { position: relative; z-index: 1; }
+.cine-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.curtain { position: absolute; top: 0; bottom: 0; width: 18vw; max-width: 140px; opacity: .55;
+  background: repeating-linear-gradient(90deg, #5e0d1e 0 14px, #8a1630 14px 22px, #4a0918 22px 34px); }
+.curtain.l { left: 0; -webkit-mask: linear-gradient(90deg, #000 30%, transparent); mask: linear-gradient(90deg, #000 30%, transparent); }
+.curtain.r { right: 0; -webkit-mask: linear-gradient(270deg, #000 30%, transparent); mask: linear-gradient(270deg, #000 30%, transparent); }
+.beam { position: absolute; top: -10vh; width: 60vw; max-width: 460px; height: 120vh; transform-origin: 50% 0; opacity: .5;
+  background: linear-gradient(180deg, rgba(var(--glow), .30), rgba(var(--glow), .06) 55%, transparent 80%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); filter: blur(6px); transition: background 1s; }
+.beam.l { left: -12vw; animation: sweepL 9s ease-in-out infinite alternate; }
+.beam.r { right: -12vw; animation: sweepR 11s ease-in-out infinite alternate; }
+@keyframes sweepL { from { transform: rotate(-28deg); } to { transform: rotate(-6deg); } }
+@keyframes sweepR { from { transform: rotate(26deg); } to { transform: rotate(6deg); } }
+.pops i { position: absolute; top: 105%; opacity: .32; animation: floatUp linear infinite, wobble ease-in-out infinite alternate; }
+.pops i svg { width: 100%; height: 100%; display: block; }
+@keyframes floatUp { to { top: -10%; } }
+@keyframes wobble { from { transform: translateX(-10px) rotate(-20deg); } to { transform: translateX(10px) rotate(25deg); } }
+.pops b { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 6px #ffcc33; opacity: .2; animation: twinkle 4s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .9; } }
+body.track .card, body.track .map, body.track .hero { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body.track .card { background: rgba(27, 24, 28, .78); border-color: rgba(255,255,255,.06); }
+body.track .map { background: rgba(27, 14, 18, .82); border: 1px solid rgba(255,255,255,.06); box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+body.track .hero { background: rgba(27, 24, 28, .6); border-radius: 22px; padding: 10px; border: 1px solid rgba(255,255,255,.06); }
+body.track .tl { background: rgba(27, 24, 28, .6); border-radius: 18px; padding: 10px 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* Kad tiket: nombor pesanan, dewan, kerusi, masa */
+.tix { position: relative; margin-bottom: 14px; padding: 22px 16px 4px; border-radius: 20px; overflow: hidden;
+  background: linear-gradient(160deg, rgba(122, 18, 40, .9), rgba(40, 14, 22, .92) 60%); border: 1px solid rgba(255, 204, 51, .25);
+  box-shadow: 0 12px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); }
+.bulbs { position: absolute; top: 7px; left: 14px; right: 14px; height: 6px;
+  background: radial-gradient(circle, #ffe7a0 0 2.2px, transparent 2.8px) 0 50% / 16px 6px repeat-x; animation: chase .9s steps(2) infinite; filter: drop-shadow(0 0 3px #ffcc33); }
+.bulbs::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,231,160,.25) 0 2.2px, transparent 2.8px) 8px 50% / 16px 6px repeat-x; }
+@keyframes chase { 50% { opacity: .35; } }
+.tix-meta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: end; height: 52px; }
+.tix-meta small { display: block; color: #e9b7c2; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.tix-meta b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.seatcell { text-align: right; }
+.seatcell b { overflow: visible; font-size: 30px; line-height: 1; color: var(--pop); text-shadow: 0 0 18px rgba(255, 204, 51, .45); }
+.tix-cut { position: relative; height: 22px; margin: 6px -16px 8px; }
+.tix-cut::before { content: ""; position: absolute; left: 14px; right: 14px; top: 50%; border-top: 2px dashed rgba(255, 255, 255, .18); }
+/* Takik kiri dan kanan tiket pada garisan putus (22 + 52 + 6 + 11 = 91px dari atas). */
+.tix { -webkit-mask: radial-gradient(circle at 0 92px, transparent 10px, #000 10.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 92px, transparent 10px, #000 10.5px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 92px, transparent 10px, #000 10.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 92px, transparent 10px, #000 10.5px) right / 51% 100% no-repeat; }
+.tix .eta b { font-size: 44px; text-shadow: 0 0 24px rgba(var(--glow), .35); }
+.tix .prog span { background: rgba(255, 255, 255, .12); }
+@media (prefers-reduced-motion: reduce) {
+  .beam, .pops i, .pops b, .bulbs { animation: none !important; }
+  .beam.l { transform: rotate(-16deg); } .beam.r { transform: rotate(16deg); }
+}
+
 /* staff */
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; flex-wrap: wrap; }
 .topbar h1 { font-size: 20px; }

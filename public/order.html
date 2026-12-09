@@ -7,19 +7,34 @@
 <title>Jejak Pesanan</title>
 <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body class="track">
+<!-- Latar panggung: lampu projektor, langsir, popcorn terapung (hiasan sahaja). -->
+<div class="cine-bg" aria-hidden="true">
+  <div class="curtain l"></div><div class="curtain r"></div>
+  <div class="beam l"></div><div class="beam r"></div>
+  <div class="pops" id="pops"></div>
+</div>
 <main class="wrap" style="padding-bottom:32px">
   <div class="brand"><div class="brand-mark" id="logo"></div><b data-i18n>Menu Wayang</b><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
   <div id="loading" class="empty" data-i18n>Memuatkan pesanan…</div>
   <p id="err" class="error" hidden></p>
 
   <div id="view" hidden>
-    <p class="small muted" id="meta"></p>
-    <div class="eta">
-      <div><span class="small muted" id="etaLabel">Anggaran sampai</span><b id="eta"></b></div>
-      <span class="small muted" id="etaClock"></span>
-    </div>
-    <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <section class="tix">
+      <div class="bulbs" aria-hidden="true"></div>
+      <p class="sr-only" id="meta"></p>
+      <div class="tix-meta" aria-hidden="true">
+        <div><small data-i18n>Pesanan</small><b id="mNum"></b></div>
+        <div><small data-i18n>Dewan</small><b id="mHall"></b></div>
+        <div class="seatcell"><small data-i18n>Kerusi</small><b id="mSeat"></b></div>
+      </div>
+      <div class="tix-cut" aria-hidden="true"></div>
+      <div class="eta">
+        <div><span class="small muted" id="etaLabel">Anggaran sampai</span><b id="eta"></b></div>
+        <span class="small muted" id="etaClock"></span>
+      </div>
+      <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    </section>
 
     <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner" data-i18n-label></svg></div>
 

@@ -8,6 +8,24 @@
   const tok = q.get('t');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Popcorn terapung di latar belakang (kedudukan, saiz dan kelajuan rawak).
+  (function popcornSky() {
+    const kernel = (c) => `<svg viewBox="0 0 40 40"><g fill="${c}"><circle cx="14" cy="16" r="9"/><circle cx="25" cy="13" r="9"/><circle cx="27" cy="25" r="9"/><circle cx="15" cy="27" r="8"/><circle cx="20" cy="20" r="8"/></g><g fill="#fff" opacity=".55"><circle cx="12" cy="13" r="3"/><circle cx="23" cy="10" r="2.5"/></g><circle cx="21" cy="22" r="3" fill="#e9a91a" opacity=".55"/></svg>`;
+    const html = [];
+    const n = still ? 8 : 14;
+    for (let i = 0; i < n; i++) {
+      const size = 14 + Math.random() * 22;
+      const style = `left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;` +
+        `animation-duration:${(16 + Math.random() * 18).toFixed(1)}s,${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 30).toFixed(1)}s,-${(Math.random() * 3).toFixed(1)}s;` +
+        (still ? `top:${(Math.random() * 100).toFixed(1)}%;` : '');
+      html.push(`<i style="${style}">${kernel(i % 4 ? '#fff3d6' : '#ffd36b')}</i>`);
+    }
+    for (let i = 0; i < 18; i++) {
+      html.push(`<b style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;animation-delay:-${(Math.random() * 4).toFixed(1)}s"></b>`);
+    }
+    $('pops').innerHTML = html.join('');
+  })();
+
   const STEPS = [
     { key: 'created', label: t('Pesanan diterima') },
     { key: 'preparing', label: t('Candy bar sedang sedia') },
@@ -176,6 +194,10 @@
     $('view').hidden = false;
     document.title = `${o.number}: ${t(o.status_label)}`;
     $('meta').textContent = t('Pesanan {num}, {hall}, kerusi {seat}', { num: o.number, hall: o.hall_name, seat: o.seat });
+    $('mNum').textContent = `#${o.number}`;
+    $('mHall').textContent = o.hall_name;
+    $('mSeat').textContent = o.seat;
+    document.body.dataset.st = o.status;
 
     const step = STEP_OF[o.status];
     const done = o.status === 'delivered';
