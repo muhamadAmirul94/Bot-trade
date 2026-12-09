@@ -20,13 +20,17 @@
     sending: false,
   };
 
-  // ---------- mod tambah item ke pesanan sedia ada (/?add=ID&t=TOKEN) ----------
+  // ---------- mod tambah item (/?add=ID&t=TOKEN) dan pesan lagi (/?again=ID&t=TOKEN) ----------
+  // Kedua-dua mod terus ke menu untuk kerusi pesanan asal; token pesanan membuktikan penonton yang sama.
   const ADD = (() => {
     const q = new URLSearchParams(location.search);
-    return q.get('add') && q.get('t') ? { id: q.get('add'), t: q.get('t'), order: null } : null;
+    const id = q.get('add') || q.get('again');
+    return id && q.get('t') ? { id, t: q.get('t'), order: null, kind: q.get('add') ? 'add' : 'again' } : null;
   })();
+  const IS_ADD = !!ADD && ADD.kind === 'add';
+  const AGAIN = !!ADD && ADD.kind === 'again';
   const trackUrl = (extra = '') => `/pesanan?id=${encodeURIComponent(ADD.id)}&t=${encodeURIComponent(ADD.t)}${extra}`;
-  if (ADD) document.body.classList.add('adding');
+  if (IS_ADD) document.body.classList.add('adding');
 
   // ---------- pesanan aktif sebelum ini ----------
   const last = store.get('sp_last_order');
@@ -330,9 +334,9 @@
   // Nama diingat untuk pesanan seterusnya di telefon yang sama.
   { const nm = store.get('sp_name'); if (typeof nm === 'string') $('custName').value = nm; }
   function renderConfirm() {
-    $('confirmSeat').textContent = ADD
+    $('confirmSeat').textContent = IS_ADD
       ? t('Tambah ke pesanan {n} · {hall}, {seat}', { n: `#${ADD.order.number}`, hall: state.showing.hall_name, seat: state.seat })
-      : t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
+      : AGAIN ? `🍿 ${t('Pesan lagi ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat })}` : t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seat });
     const lines = cartLines();
     $('summary').innerHTML =
       lines.map((l) => `<div class="line"><span class="row" style="gap:10px;align-items:flex-start"><span class="thumb xs">${pic(l.m)}</span><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span></span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
@@ -345,7 +349,7 @@
     $('ctaL').textContent = t('Hantar pesanan');
     $('ctaR').textContent = rm(cartTotal());
     $('cta').disabled = state.sending;
-    if (ADD) {
+    if (IS_ADD) {
       // Bayar sekali dengan pesanan asal, cara bayar yang sama.
       const o = ADD.order;
       const total = o.total_cents + cartTotal();
@@ -377,7 +381,7 @@
     $('cta').disabled = true;
     $('orderErr').hidden = true;
     try {
-      if (ADD) {
+      if (IS_ADD) {
         await api(`/api/public/orders/${encodeURIComponent(ADD.id)}/add`, {
           method: 'POST',
           body: { t: ADD.t, items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty, options: l.options })) },
@@ -390,6 +394,7 @@
         body: {
           showingId: state.showing.id,
           seat: state.seat,
+          parent: AGAIN ? { id: Number(ADD.id), t: ADD.t } : undefined,
           items: cartLines().map((l) => ({ code: l.m.code, qty: l.qty, options: l.options })),
           payment: state.pay,
           note: $('note').value,
@@ -424,9 +429,9 @@
     window.scrollTo(0, 0);
     if (step === 'seat') { await loadShowings(); updateSeatCta(); }
     if (step === 'menu') {
-      $('changeSeat').textContent = ADD
+      $('changeSeat').textContent = IS_ADD
         ? `➕ ${t('Tambah ke pesanan {n}', { n: `#${ADD.order.number}` })} · ${state.seat} ✕`
-        : `${state.showing.hall_name}, ${state.seat} ✎`;
+        : AGAIN ? `🍿 ${t('Pesan lagi')} · ${state.showing.hall_name}, ${state.seat} ✕` : `${state.showing.hall_name}, ${state.seat} ✎`;
       $('items').innerHTML = `<div class="empty">${t('Memuatkan menu…')}</div>`;
       updateMenuCta();
       try { await loadMenu(); } catch (e) { $('items').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
@@ -451,7 +456,7 @@
     $('okItems').innerHTML = cartLines().map((l) => `<li><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></li>`).join('');
     $('okPay').textContent = `${t('Jumlah')} · ${state.pay === 'qr' ? 'DuitNow QR' : t('Tunai')} ${t('bila sampai')}`;
     $('okTotal').textContent = rm(cartTotal());
-    if (ADD) {
+    if (IS_ADD) {
       $('okPay').textContent = t('Tambahan');
       $('okTotal').textContent = `+${rm(cartTotal())}`;
       $('okName').hidden = !ADD.order.customer_name;
@@ -605,10 +610,16 @@
   $('camClose').addEventListener('click', camStop);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cam').hidden) camStop(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && camStream) camStop(); });
-  // Mod tambah: terus ke menu (token pesanan sudah membuktikan pemilik; tiada imbas QR diperlukan).
+  // Mod tambah / pesan lagi: terus ke menu (token pesanan sudah membuktikan pemilik; tiada imbas QR diperlukan).
   if (ADD) {
     api(`/api/public/orders/${encodeURIComponent(ADD.id)}?t=${encodeURIComponent(ADD.t)}`).then((o) => {
-      if (!o.can_add) {
+      if (AGAIN && !o.can_reorder && !o.can_add) {
+        toast(t('Pesanan ini tidak boleh diulang.'));
+        setTimeout(() => { location.href = trackUrl(); }, 2200);
+        return;
+      }
+      if (AGAIN && !$('custName').value && o.customer_name) $('custName').value = o.customer_name;
+      if (IS_ADD && !o.can_add) {
         toast(t('Pesanan ini sudah siap atau sedang dihantar. Buat pesanan baru selepas ia sampai.'));
         setTimeout(() => { location.href = trackUrl(); }, 2200);
         return;

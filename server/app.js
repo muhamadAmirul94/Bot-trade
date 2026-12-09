@@ -175,6 +175,15 @@ function createApp(config) {
 
   api.post('/public/orders', wrap((req, res) => {
     const b = req.body || {};
+    // "Pesan lagi": token pesanan asal membuktikan penonton yang sama; kerusi dan tayangan diambil daripadanya.
+    if (b.parent && typeof b.parent === 'object') {
+      const parent = O.getOrderRow(db, b.parent.id);
+      if (!parent || !safeEqual(parent.token, String(b.parent.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+      if (!req.session.dev) req.session.dev = crypto.randomBytes(9).toString('base64url');
+      const out = O.reorder(db, parent, { items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
+      notify(out.id);
+      return res.status(201).json(out);
+    }
     if (!passInfo(req).ok) {
       return res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
     }

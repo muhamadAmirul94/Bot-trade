@@ -692,3 +692,43 @@ test('tambah item ke pesanan sedia ada: sebelum siap sahaja, jumlah dikemas kini
   assert.equal(late.body.code, 'add_state');
   assert.equal((await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body.can_add, false);
 });
+
+test('pesan lagi: pesanan baru dalam kumpulan penonton yang sama, kerusi sama', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const guest = mk(); const kitchen = mk();
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const o = (await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A1', items: [{ code: 'M01', qty: 1 }], payment: 'qr', name: 'Amirul' })).body;
+  // Kerusi sama tanpa token: ditolak (satu pesanan aktif setiap kerusi).
+  assert.equal((await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A1', items: [{ code: 'M01', qty: 1 }], payment: 'qr' })).body.code, 'duplicate');
+  await kitchen('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti', pin: '1111' });
+  await kitchen('POST', `/api/staff/orders/${o.id}/advance`, {});
+  await kitchen('POST', `/api/staff/orders/${o.id}/advance`, {});
+  const pv = (await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
+  assert.equal(pv.can_reorder, true);
+  assert.equal((await guest('POST', '/api/public/orders', { parent: { id: o.id, t: 'salah' }, items: [{ code: 'M01', qty: 1 }], payment: 'qr' })).status, 404);
+  const again = await guest('POST', '/api/public/orders', { parent: { id: o.id, t: o.token }, items: [{ code: 'M01', qty: 2 }], payment: 'cash' });
+  assert.equal(again.status, 201, JSON.stringify(again.body));
+  const nv = (await guest('GET', `/api/public/orders/${again.body.id}?t=${again.body.token}`)).body;
+  assert.equal(nv.seat, 'A1');
+  assert.equal(nv.customer_name, 'Amirul');
+  assert.deepEqual(nv.group.map((g) => g.id), [o.id, again.body.id]);
+  assert.deepEqual((await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body.group.map((g) => g.id), [o.id, again.body.id]);
+  const row = (await kitchen('GET', '/api/staff/orders')).body.find((x) => x.id === again.body.id);
+  assert.equal(row.group_no, 2);
+  assert.ok(row.group_first);
+  // Pesanan ketiga dari pesanan kedua kekal dalam kumpulan yang sama.
+  await kitchen('POST', `/api/staff/orders/${again.body.id}/advance`, {});
+  await kitchen('POST', `/api/staff/orders/${again.body.id}/advance`, {});
+  const third = await guest('POST', '/api/public/orders', { parent: { id: again.body.id, t: again.body.token }, items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  assert.equal((await kitchen('GET', '/api/staff/orders')).body.find((x) => x.id === third.body.id).group_no, 3);
+});

@@ -8,6 +8,7 @@ const STATIC = {
   'Sila tunggu sebentar lagi.': 'Please wait a little longer.',
   'Pesanan ini sudah siap atau sedang dihantar. Buat pesanan baru selepas ia sampai.': 'This order is already ready or on its way. Place a new order after it arrives.',
   'Tidak boleh tambah lagi untuk pesanan ini.': 'No more items can be added to this order.',
+  'Pesanan ini tidak boleh diulang.': 'This order cannot be repeated.',
   'Terlalu banyak item.': 'Too many items.',
   'Kuantiti tidak sah.': 'Invalid quantity.',
   'Item tidak dijumpai.': 'Item not found.',

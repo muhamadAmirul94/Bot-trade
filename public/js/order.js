@@ -303,7 +303,8 @@
         <circle r="${(target.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(target.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/>
       </g>
       <g class="seat-pin" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${(target.cy - target.r - 2).toFixed(1)})"><g class="pin-in">
-        <path d="M0 0 C-2 -4 -6 -6.5 -6 -10.5 A6 6 0 0 1 6 -10.5 C6 -6.5 2 -4 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.2"/><circle cy="-10.5" r="2.3" fill="#fff"/></g></g>` : ''}
+        <path d="M0 0 C-2 -4 -6 -6.5 -6 -10.5 A6 6 0 0 1 6 -10.5 C6 -6.5 2 -4 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.2"/><circle cy="-10.5" r="2.3" fill="#fff"/>
+        <g transform="translate(0 -26)"><rect x="-17" y="-6.5" width="34" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">#${esc(o.number)}</text></g></g></g>` : ''}
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
       <g id="crew" class="crew-map tap-crew" transform="translate(${kx} ${ky + 6})"><circle class="hit" cx="0" cy="-16" r="20" fill="transparent"/><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g>
@@ -444,6 +445,15 @@
     // Tambah item: hanya sebelum pesanan siap.
     $('addBox').hidden = !o.can_add;
     if (o.can_add) $('addBtn').href = `/?add=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
+    // Pesan lagi (selepas siap/dihantar/sampai) dan senarai semua pesanan penonton yang sama.
+    $('againBox').hidden = !o.can_reorder;
+    if (o.can_reorder) $('againBtn').href = `/?again=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
+    const grp = o.group || [];
+    $('groupBox').hidden = grp.length < 2;
+    if (grp.length > 1) {
+      $('groupList').innerHTML = grp.map((g, i) => `<a class="grp-item${g.id === o.id ? ' on' : ''}" href="/pesanan?id=${encodeURIComponent(g.id)}&t=${encodeURIComponent(g.token)}"${g.id === o.id ? ' aria-current="page"' : ''}>
+        <span class="grp-n">${i + 1}</span><b>#${esc(g.number)}</b><span class="grp-st st-${esc(g.status)}">${esc(t(g.status_label))}</span><span class="nowrap">${rm(g.total_cents)}</span></a>`).join('');
+    }
 
     // Babak candy bar semasa pesanan diterima, disediakan dan siap.
     const sc = $('scene');

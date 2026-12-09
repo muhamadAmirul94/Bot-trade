@@ -32,8 +32,9 @@
     const rh = Math.min(allBean ? 34 : 22, Math.max(12, 220 / rows.length));
     const sh = rh * 0.72;
     const H = top + rows.length * rh + 40;
-    // Satu hantaran: pintu sama seperti halaman penonton (supaya crew berada di tempat yang sama).
-    const entry = orders.length === 1 && o0.entry ? o0.entry : pickSide(o0.door, orders, maxSeat);
+    // Satu kerusi sahaja: pintu sama seperti halaman penonton (supaya crew berada di tempat yang sama).
+    const oneSeat = new Set(orders.map((o) => String(o.seat).toUpperCase())).size === 1;
+    const entry = oneSeat && o0.entry ? o0.entry : pickSide(o0.door, orders, maxSeat);
     const left = entry !== 'Kanan';
     const kx = left ? 12 : W - 12;
     const ky = H - 18;
@@ -94,11 +95,21 @@
     const known = placed.filter((x) => x.p).sort((a, b) => (b.p.i - a.p.i) || (Math.abs(a.p.x - kx) - Math.abs(b.p.x - kx)));
     const unknown = placed.filter((x) => !x.p);
     const seq = [...known, ...unknown].map((x) => x.o);
+    // Nombor hentian: pesanan ke kerusi yang sama berkongsi nombor.
+    const stopOf = new Map();
+    const stops = [];
+    seq.forEach((o) => {
+      const key = String(o.seat).toUpperCase();
+      let st = stops.find((x) => x.key === key);
+      if (!st) { st = { key, n: stops.length + 1, orders: [] }; stops.push(st); }
+      st.orders.push(o);
+      stopOf.set(o.id, st.n);
+    });
 
     // Laluan: naik lorong, masuk baris ke kerusi, keluar semula ke lorong, ulang.
     let d = `M${kx} ${ky}`;
     let cur = null;
-    if (known.length === 1) {
+    if (known.length && new Set(known.map((k) => k.p)).size === 1) {
       // Satu kerusi: laluan sama seperti halaman penonton (lorong dekat, atau lintas belakang ke lorong sebelah).
       const p = known[0].p;
       const ROW_COST = allBean ? 1 : 3;
@@ -118,18 +129,29 @@
     });
 
     // Pin bernombor di setiap kerusi.
-    const pins = known.map(({ p }, k) => `
+    // Satu pin bagi setiap kerusi; jika beberapa pesanan ke kerusi yang sama, label menyenaraikan semua nombor.
+    const bySeat = [];
+    known.forEach(({ o, p }, k) => {
+      const hit = bySeat.find((x) => x.p === p);
+      if (hit) hit.nums.push(o.number); else bySeat.push({ p, n: stopOf.get(o.id), nums: [o.number] });
+    });
+    const pins = bySeat.map(({ p, n, nums }) => {
+      const lbl = nums.map((x) => `#${x}`).join(' + ');
+      const lw = 8 + lbl.length * 4.9;
+      return `
       <g class="seat-ping" aria-hidden="true" transform="translate(${p.x.toFixed(1)} ${p.cy.toFixed(1)})">
         <circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/></g>
       <g class="seat-pin" transform="translate(${p.x.toFixed(1)} ${(p.cy - p.r - 2).toFixed(1)})"><g class="pin-in">
         <path d="M0 0 C-2.6 -5 -8 -8 -8 -13 A8 8 0 0 1 8 -13 C8 -8 2.6 -5 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.3"/>
-        <text y="-13" dy=".36em" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${k + 1}</text></g></g>`).join('');
+        <text y="-13" dy=".36em" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${n}</text>
+        <g transform="translate(0 -31)"><rect x="${(-lw / 2).toFixed(1)}" y="-6.5" width="${lw.toFixed(1)}" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">${esc(lbl)}</text></g></g></g>`;
+    }).join('');
 
     const kText = 'CANDY BAR';
     const kW = 30 + kText.length * 8;
     const kLabelX = left ? 1 + 22 + (kW - 22) / 2 : W - 1 - 22 - (kW - 22) / 2;
     const picked = Math.min(...orders.map((o) => o.picked_at || Date.now()));
-    const svg = `<svg class="rm-svg" data-picked="${picked}" data-stops="${known.length}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Pelan dewan {h}', { h: o0.hall_name }))}">
+    const svg = `<svg class="rm-svg" data-picked="${picked}" data-stops="${new Set(known.map((k) => k.p)).size}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Pelan dewan {h}', { h: o0.hall_name }))}">
       <rect class="scr-halo" x="${W * 0.2 - 3}" y="5" width="${W * 0.6 + 6}" height="11" rx="5" fill="#cfe6ff"/>
       <rect class="scr" x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       <text x="${W / 2}" y="26" text-anchor="middle" font-size="7.5" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>
@@ -146,9 +168,9 @@
       <header class="rm-head"><b>${esc(o0.hall_name)}</b><span class="rm-door">🚪 ${esc(t(`Masuk pintu ${entry.toLowerCase()}`))}</span>
         <span class="rm-count">${esc(t('{n} hantaran', { n: orders.length }))}</span></header>
       ${svg}
-      <ol class="rm-seq">${seq.map((o, k) => `<li><span class="rm-n">${k + 1}</span><b>${esc(o.seat)}</b>${o.customer_name ? `<span class="muted">${esc(o.customer_name)}</span>` : ''}</li>`).join('<li class="rm-arrow" aria-hidden="true">→</li>')}</ol>
+      <ol class="rm-seq">${stops.map((st) => { const o = st.orders[0]; return `<li><span class="rm-n">${st.n}</span><b>${esc(o.seat)}</b>${o.customer_name ? `<span class="muted">${esc(o.customer_name)}</span>` : ''}${st.orders.length > 1 ? `<span class="rm-x">×${st.orders.length}</span>` : ''}</li>`; }).join('<li class="rm-arrow" aria-hidden="true">→</li>')}</ol>
     </section>`;
-    return { html, seq, entry };
+    return { html, seq, entry, stopOf, nStops: stops.length };
   }
 
   // ---------- crew berjalan (sama formula dengan halaman penonton) ----------
@@ -196,9 +218,9 @@
     const order = new Map();
     let base = 0;
     [...groups.values()].forEach((g) => {
-      const { html, seq, entry } = hall(g);
+      const { html, seq, entry, stopOf, nStops } = hall(g);
       parts.push(html);
-      seq.forEach((o, k) => order.set(o.id, { n: k + 1, rank: base + k, entry, multi: seq.length > 1 }));
+      seq.forEach((o, k) => order.set(o.id, { n: stopOf.get(o.id), rank: base + k, entry, multi: nStops > 1 }));
       base += seq.length;
     });
     return { html: parts.join(''), order };

@@ -181,7 +181,8 @@ function openDb(file) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
   // Penonton tambah item ke pesanan sedia ada: bila kali terakhir dan berapa kali.
-  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0']]) {
+  // Pesanan berulang oleh penonton yang sama: semua dikumpul di bawah pesanan pertama (group_id).
+  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0'], ['group_id', 'INTEGER']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).

@@ -287,8 +287,9 @@
     const sosTag = isSos(o) ? `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>` : '';
     const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
     const addTag = o.add_count && ['new', 'preparing'].includes(o.status) ? `<div class="od-tag add-tag-staff">➕ ${t('Item ditambah')}${o.add_count > 1 ? ` ×${o.add_count}` : ''} · ${esc(clock(o.added_at))}</div>` : '';
+    const grpTag = o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
-    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${addTag}${od}${big}
+    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${addTag}${grpTag}${od}${big}
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
@@ -308,6 +309,7 @@
     const n = o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
     return `<div class="card mine-card">
       <div class="mc-top"><span class="mc-label">🏃 ${t('Hantar sekarang')}</span><span class="small muted">#${esc(o.number)}</span></div>
+      ${o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : ''}
       <div class="mc-where">
         ${seqNo ? `<span class="mc-n" title="${esc(t('Susunan hantar'))}">${seqNo}</span>` : ''}
         <span class="t-seat mc-seat">${esc(o.seat)}</span>

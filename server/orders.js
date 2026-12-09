@@ -90,7 +90,8 @@ function createOrder(db, input, now = new Date()) {
     }
 
     const active = L.ACTIVE_STATUSES.map(() => '?').join(',');
-    if (settings.one_order_per_seat) {
+    // "Pesan lagi" dari pesanan sendiri: dibenarkan walaupun pesanan pertama masih dalam perjalanan.
+    if (settings.one_order_per_seat && !input.groupId) {
       const dup = db
         .prepare(`SELECT id FROM orders WHERE showing_id = ? AND seat = ? AND status IN (${active})`)
         .get(showing.id, seat, ...L.ACTIVE_STATUSES);
@@ -130,10 +131,10 @@ function createOrder(db, input, now = new Date()) {
     const token = crypto.randomBytes(12).toString('hex');
     const info = db
       .prepare(
-        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device, customer_name)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device, customer_name, group_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device, name);
+      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device, name, input.groupId || null);
     return { id: Number(info.lastInsertRowid), token };
   });
   return tx();
@@ -144,6 +145,28 @@ function createOrder(db, input, now = new Date()) {
  * supaya candy bar nampak; item yang sama dengan pilihan yang sama digabung kuantitinya.
  */
 const ADD_STATUSES = [STATUS.NEW, STATUS.PREPARING];
+// Selepas siap/dihantar/sampai: penonton boleh "pesan lagi" (pesanan baru dalam kumpulan yang sama).
+const AGAIN_STATUSES = [STATUS.READY, STATUS.ON_THE_WAY, STATUS.DELIVERED];
+
+/** Semua pesanan penonton yang sama (pesanan pertama + pesanan berulang), ikut masa. */
+function groupOf(db, order) {
+  const root = order.group_id || order.id;
+  return db.prepare('SELECT id, token, status, total_cents, created_at FROM orders WHERE id = ? OR group_id = ? ORDER BY id').all(root, root);
+}
+
+/** Pesanan baru oleh penonton yang sama, ke kerusi dan tayangan yang sama. */
+function reorder(db, parent, input, now = new Date()) {
+  if (!AGAIN_STATUSES.includes(parent.status) && !ADD_STATUSES.includes(parent.status)) {
+    throw new RuleError('Pesanan ini tidak boleh diulang.', 'again_state');
+  }
+  return createOrder(db, {
+    ...input,
+    showingId: parent.showing_id,
+    seat: parent.seat,
+    name: input.name || parent.customer_name || '',
+    groupId: parent.group_id || parent.id,
+  }, now);
+}
 function addToOrder(db, id, items, now = new Date()) {
   const settings = getSettings(db);
   const tx = db.transaction(() => {
@@ -207,6 +230,8 @@ function publicView(db, order, now = new Date()) {
     customer_name: order.customer_name || '',
     // Butang panggil candy bar: boleh ditekan sekali bila pesanan masih baru selepas nudge_minutes.
     can_add: ADD_STATUSES.includes(order.status) && (order.add_count || 0) < 5,
+    can_reorder: AGAIN_STATUSES.includes(order.status),
+    group: groupOf(db, order).map((g) => ({ id: g.id, number: orderNumber(g.id), token: g.token, status: g.status, status_label: L.STATUS_LABEL[g.status], total_cents: g.total_cents, created_at: g.created_at })),
     add_count: order.add_count || 0,
     nudge: {
       after: settings.nudge_minutes > 0 ? order.created_at + settings.nudge_minutes * 60000 : null,
@@ -281,6 +306,11 @@ function staffOrders(db, now = new Date()) {
   const hallCache = new Map();
   return rows.map((o) => {
     const v = staffView(o, now, settings);
+    if (o.group_id) {
+      const g = db.prepare('SELECT id FROM orders WHERE id = ? OR group_id = ? ORDER BY id').all(o.group_id, o.group_id).map((x) => x.id);
+      v.group_no = g.indexOf(o.id) + 1;
+      v.group_first = orderNumber(o.group_id);
+    }
     if (o.status === 'ready' || o.status === 'on_the_way') {
       if (!hallCache.has(o.hall_code)) {
         hallCache.set(o.hall_code, hallRows(db, o.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' })));
@@ -551,6 +581,7 @@ function dailyReport(db, dateStr) {
 module.exports = {
   nudgeOrder,
   addToOrder,
+  reorder,
   ackNudge,
   salesTrend,
   delayOrder,
