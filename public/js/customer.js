@@ -339,6 +339,7 @@
       // Item habis atau kerusi salah: muat semula supaya penonton nampak keadaan terkini.
       const code = e.data && e.data.code;
       if (code === 'sold_out') loadMenu().catch(() => {});
+      if (code === 'scan_required') scanGate();
       if (['seat_format', 'seat_row', 'seat_number', 'closed', 'showing'].includes(code)) setTimeout(() => go('seat'), 1800);
     }
   }
@@ -373,5 +374,21 @@
     else if (state.step === 'confirm' && !state.sending) submit();
   });
 
-  go('seat');
+  // ---------- pas imbas QR ----------
+  // Pesanan hanya dibenarkan untuk tempoh tertentu selepas imbas QR di panggung.
+  function scanGate() {
+    ['stepSeat', 'stepMenu', 'stepConfirm'].forEach((id) => { $(id).hidden = true; });
+    $('bar').hidden = true;
+    $('stepScan').hidden = false;
+  }
+  SP.scanGate = scanGate;
+  api('/api/public/pass').then((p) => {
+    if (!p.ok) return scanGate();
+    if (p.expires_at) {
+      const hm = new Date(p.expires_at).toLocaleTimeString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit' });
+      $('passNote').textContent = t('Boleh pesan sehingga {time}. Selepas itu, imbas QR sekali lagi.', { time: hm });
+      $('passNote').hidden = false;
+    }
+    go('seat');
+  }).catch(() => go('seat'));
 })();

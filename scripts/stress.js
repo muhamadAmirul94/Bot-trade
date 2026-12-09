@@ -113,7 +113,7 @@ async function startLocalServer() {
   const src = ['setup/Setup_Wayang.xlsx', 'Template_Setup_Wayang.xlsx'].map((f) => path.join(__dirname, '..', f)).find((f) => fs.existsSync(f));
   const r = await importWorkbook(db, fs.readFileSync(src));
   // Buka 24 jam supaya ujian boleh jalan bila-bila masa.
-  const s = { open_minutes: 0, close_minutes: 0, use_schedule: 0 };
+  const s = { open_minutes: 0, close_minutes: 0, use_schedule: 0, scan_pass_minutes: 0, device_active_limit: 0 };
   if (LIMIT !== '') s.max_active_orders = Number(LIMIT) === 0 ? 100000 : Number(LIMIT);
   saveSettings(db, s);
   const limit = db.prepare("SELECT value FROM settings WHERE key = 'max_active_orders'").get().value;

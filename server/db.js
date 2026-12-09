@@ -79,6 +79,10 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+CREATE TABLE IF NOT EXISTS blocked_devices (
+  device TEXT PRIMARY KEY,
+  until INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS blocked_seats (
   showing_id INTEGER NOT NULL REFERENCES showings(id),
   seat TEXT NOT NULL,
@@ -99,6 +103,9 @@ const DEFAULT_SETTINGS = {
   open_minutes: 600, // waktu buka pesanan (minit selepas tengah malam), 10:00
   close_minutes: 60, // waktu tutup pesanan, 01:00 (lepas tengah malam dikira hari esok)
   seat_block_minutes: 150, // tempoh kerusi disekat selepas 'tiada orang' (mod tanpa jadual)
+  scan_pass_minutes: 180, // pesanan dibenarkan selama ini selepas imbas QR di panggung (0 = tiada had)
+  device_active_limit: 2, // pesanan aktif serentak setiap telefon
+  noshow_block_hours: 24, // telefon disekat selepas pesanan 'tiada orang di kerusi'
 };
 
 const HOT_DRINKS = 'Americano / Milk Tea / Hot Chocolate / Latte';
@@ -129,6 +136,10 @@ function migrateHotDrinks(db) {
   })();
 }
 
+const newScanKey = () => require('crypto').randomBytes(6).toString('base64url');
+const getScanKey = (db) => db.prepare("SELECT value FROM settings WHERE key = 'scan_key'").get().value;
+const rotateScanKey = (db) => { const k = newScanKey(); db.prepare("UPDATE settings SET value = ? WHERE key = 'scan_key'").run(k); return k; };
+
 function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
@@ -143,6 +154,12 @@ function openDb(file) {
   if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'art')) {
     db.exec("ALTER TABLE menu ADD COLUMN art TEXT NOT NULL DEFAULT ''");
   }
+  // Telefon yang membuat pesanan (id rawak dalam kuki sesi), untuk had setiap telefon dan sekatan 'tiada orang'.
+  if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'device')) {
+    db.exec("ALTER TABLE orders ADD COLUMN device TEXT NOT NULL DEFAULT ''");
+  }
+  // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).
+  db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('scan_key', ?)").run(newScanKey());
   if (!db.prepare('PRAGMA table_info(blocked_seats)').all().some((c) => c.name === 'created_at')) {
     db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   }
@@ -176,4 +193,4 @@ function saveSettings(db, values) {
   return saved;
 }
 
-module.exports = { openDb, getSettings, saveSettings, DEFAULT_SETTINGS };
+module.exports = { openDb, getSettings, saveSettings, getScanKey, rotateScanKey, DEFAULT_SETTINGS };

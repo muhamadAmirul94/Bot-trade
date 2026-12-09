@@ -87,6 +87,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - Setiap kerusi hanya boleh ada satu pesanan aktif. Ada juga had pesanan serentak di dapur.
 - Tunai hanya dibenarkan sehingga RM80. Pesanan melebihi had mesti guna QR.
 - Jika runner tekan "Tiada orang di kerusi", pesanan dibatalkan dan kerusi itu disekat untuk tayangan tersebut.
+- **Elak pesanan palsu.** QR poster ada kod rahsia (`?k=...`). Penonton hanya boleh pesan selama 180 minit selepas imbas QR. Pelayar dialihkan ke alamat bersih, jadi membuka semula dari sejarah pelayar di rumah selepas tamat tempoh tidak boleh pesan. Setiap telefon boleh ada 2 pesanan aktif sahaja, dan telefon yang kena "Tiada orang di kerusi" disekat 24 jam. Semua had boleh diubah di Admin › Tetapan (0 = matikan). Jika gambar QR tersebar, tekan **Tukar kod QR** di Admin › QR dan cetak semula poster.
 - Laporan harian merangkumi jualan, pecahan QR dan tunai, tunai ikut runner, item terlaris dan purata masa hantar.
 
 ## Had Fasa 1

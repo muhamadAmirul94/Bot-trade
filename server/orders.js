@@ -97,6 +97,19 @@ function createOrder(db, input, now = new Date()) {
       if (dup) throw new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
     }
 
+    // Perlindungan pesanan palsu: had pesanan aktif setiap telefon, dan telefon yang pernah 'tiada orang' disekat sementara.
+    const device = String(input.device || '');
+    if (device) {
+      const ban = db.prepare('SELECT until FROM blocked_devices WHERE device = ?').get(device);
+      if (ban && ban.until > now.getTime()) {
+        throw new RuleError('Telefon ini disekat sementara kerana pesanan sebelum ini tiada orang di kerusi. Sila ke kaunter.', 'device_blocked');
+      }
+      const mine = db.prepare(`SELECT COUNT(*) AS n FROM orders WHERE device = ? AND status IN (${active})`).get(device, ...L.ACTIVE_STATUSES).n;
+      if (settings.device_active_limit > 0 && mine >= settings.device_active_limit) {
+        throw new RuleError('Anda sudah ada pesanan yang sedang diproses. Tunggu sehingga ia sampai.', 'device_limit');
+      }
+    }
+
     const kitchen = L.KITCHEN_STATUSES.map(() => '?').join(',');
     const busy = db.prepare(`SELECT COUNT(*) AS n FROM orders WHERE status IN (${kitchen})`).get(...L.KITCHEN_STATUSES).n;
     if (busy >= settings.max_active_orders) {
@@ -115,10 +128,10 @@ function createOrder(db, input, now = new Date()) {
     const token = crypto.randomBytes(12).toString('hex');
     const info = db
       .prepare(
-        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (token, showing_id, hall_code, seat, items, total_cents, payment_method, note, status, created_at, device)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime());
+      .run(token, showing.id, showing.hall_code, seat, JSON.stringify(lines), total_cents, payment, note, STATUS.NEW, now.getTime(), device);
     return { id: Number(info.lastInsertRowid), token };
   });
   return tx();
@@ -266,6 +279,13 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
         `INSERT INTO blocked_seats (showing_id, seat, created_at) VALUES (?, ?, ?)
          ON CONFLICT(showing_id, seat) DO UPDATE SET created_at = excluded.created_at`
       ).run(o.showing_id, o.seat, now.getTime());
+      // Telefon yang buat pesanan ini tidak boleh pesan lagi buat sementara (elak pesanan palsu berulang).
+      const hours = getSettings(db).noshow_block_hours;
+      if (o.device && hours > 0) {
+        db.prepare(
+          `INSERT INTO blocked_devices (device, until) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET until = excluded.until`
+        ).run(o.device, now.getTime() + hours * 3600000);
+      }
     }
   })();
   return getOrderRow(db, o.id);

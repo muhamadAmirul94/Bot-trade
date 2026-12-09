@@ -30,6 +30,9 @@ const STATIC = {
   'Akses tidak dibenarkan.': 'Access denied.',
   'QR DuitNow belum dimuat naik.': 'The DuitNow QR has not been uploaded yet.',
   'Tidak dijumpai.': 'Not found.',
+  'Sila imbas QR di panggung untuk membuat pesanan.': 'Please scan the QR code at the cinema to order.',
+  'Telefon ini disekat sementara kerana pesanan sebelum ini tiada orang di kerusi. Sila ke kaunter.': 'This phone is temporarily blocked because a previous order had no one at the seat. Please visit the counter.',
+  'Anda sudah ada pesanan yang sedang diproses. Tunggu sehingga ia sampai.': 'You already have an order in progress. Please wait until it arrives.',
   'Ralat sistem. Sila cuba lagi.': 'System error. Please try again.',
 };
 

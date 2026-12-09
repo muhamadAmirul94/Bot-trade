@@ -7,7 +7,7 @@ const cookieSession = require('cookie-session');
 const { Server } = require('socket.io');
 const { brandedQrSvg } = require('./qr');
 
-const { getSettings, saveSettings } = require('./db');
+const { getSettings, saveSettings, getScanKey, rotateScanKey } = require('./db');
 const O = require('./orders');
 const L = require('./logic');
 const { translateError } = require('./i18n');
@@ -153,9 +153,32 @@ function createApp(config) {
     res.json({ items, cash_limit_cents: s.cash_limit_rm * 100 });
   }));
 
+  // Pas imbas: pesanan hanya dibenarkan untuk tempoh tertentu selepas penonton imbas QR di panggung.
+  // Pautan dalam QR ada kod rahsia (?k=...). Pelayar dialihkan ke alamat bersih, jadi sejarah pelayar
+  // tidak menyimpan kod itu: buka semula dari rumah selepas tamat tempoh tidak boleh pesan.
+  const passInfo = (req) => {
+    const mins = getSettings(db).scan_pass_minutes;
+    const until = (req.session && req.session.pass) || 0;
+    return { required: mins > 0, ok: mins <= 0 || until > now().getTime(), expires_at: mins > 0 ? until || null : null };
+  };
+  app.get('/', (req, res, next) => {
+    if (!req.query.k) return next();
+    if (safeEqual(String(req.query.k), getScanKey(db))) {
+      const mins = getSettings(db).scan_pass_minutes;
+      req.session.pass = now().getTime() + Math.max(mins, 1) * 60000;
+      req.session.dev = req.session.dev || crypto.randomBytes(9).toString('base64url');
+    }
+    res.redirect(302, '/');
+  });
+  api.get('/public/pass', (req, res) => res.json(passInfo(req)));
+
   api.post('/public/orders', wrap((req, res) => {
     const b = req.body || {};
-    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, items: b.items, payment: b.payment, note: b.note }, now());
+    if (!passInfo(req).ok) {
+      return res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
+    }
+    if (!req.session.dev) req.session.dev = crypto.randomBytes(9).toString('base64url');
+    const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, items: b.items, payment: b.payment, note: b.note, device: req.session.dev }, now());
     notify(out.id);
     res.status(201).json(out);
   }));
@@ -409,11 +432,16 @@ function createApp(config) {
     res.download(tmp, `scan-pesan-${stamp}.db`, () => fs.rm(tmp, { force: true }, () => {}));
   }));
 
+  admin.post('/scan-key/rotate', (req, res) => { rotateScanKey(db); res.json({ ok: true }); });
   admin.get('/qr.svg', wrap(async (req, res) => {
-    const url = config.publicUrl || `${req.protocol}://${req.get('host')}/`;
+    const base = config.publicUrl || `${req.protocol}://${req.get('host')}/`;
+    // QR membawa kod rahsia; alamat biasa (tanpa kod) tidak boleh membuat pesanan.
+    const u = new URL(base);
+    u.searchParams.set('k', getScanKey(db));
+    const url = u.toString();
     const svg = brandedQrSvg(url);
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.setHeader('X-Order-Url', url);
+    res.setHeader('X-Order-Url', base);
     res.send(svg);
   }));
 

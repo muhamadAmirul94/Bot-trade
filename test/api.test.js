@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { openDb } = require('../server/db');
+const { openDb, saveSettings, getScanKey } = require('../server/db');
 const { createApp } = require('../server/app');
 
 const NOW = new Date(2026, 11, 14, 20, 50); // 14 Dis 2026, 8:50 PM
@@ -13,6 +13,8 @@ const C01 = { Perisa: 'Caramel', 'Air 1': 'Coca-Cola', 'Air 2': 'Sprite' };
 async function setup() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
   const db = openDb(':memory:');
+  // Ujian umum tanpa pas imbas QR; ada ujian khusus untuk pas di bawah.
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
   const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -222,6 +224,7 @@ test('staff log masuk dengan nama sendiri tanpa didaftar', async (t) => {
 test('mod tanpa jadual: semua dewan aktif dibuka, sekatan kerusi tamat', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
   const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
   let clock = new Date(2026, 11, 14, 14, 0);
   const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
   await new Promise((r) => server.listen(0, r));
@@ -396,4 +399,57 @@ test('migrasi hot drink: menu lama dapat pilihan air panas dan item Hot Drink', 
   db = openDb(file);
   assert.equal(opt('CB01'), 'Air: Latte');
   db.close();
+});
+
+test('pesanan perlu imbas QR, had setiap telefon dan sekatan tiada orang', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  const xlsx = fs.readFileSync(path.join(__dirname, '..', 'setup', 'Setup_Wayang.xlsx'));
+  assert.equal((await admin('POST', '/api/admin/import', xlsx, true)).status, 200);
+  saveSettings(env.db, { scan_pass_minutes: 180, device_active_limit: 1, noshow_block_hours: 24, open_minutes: 0, close_minutes: 0, use_schedule: 0 });
+  const sh = (await admin('GET', '/api/public/showings')).body[0];
+  const item = (await admin('GET', '/api/public/menu')).body.items.find((m) => !m.options.length);
+  const order = (c, seat) => c('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: item.code, qty: 1 }], payment: 'cash' });
+  const row = sh.rows[1].row;
+
+  // Taip alamat sahaja (tanpa kod QR): tidak boleh pesan.
+  const home = env.client();
+  assert.equal((await home('GET', '/api/public/pass')).body.ok, false);
+  let r = await order(home, `${row}1`);
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'scan_required');
+  // Kod salah juga tidak membuka pas.
+  await home('GET', '/?k=salah');
+  assert.equal((await home('GET', '/api/public/pass')).body.ok, false);
+
+  // Imbas QR: dialihkan ke alamat bersih dan boleh pesan.
+  const fan = env.client();
+  r = await fan('GET', `/?k=${getScanKey(env.db)}`);
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), '/');
+  const pass = (await fan('GET', '/api/public/pass')).body;
+  assert.equal(pass.ok, true);
+  assert.equal(pass.expires_at, NOW.getTime() + 180 * 60000);
+  r = await order(fan, `${row}1`);
+  assert.equal(r.status, 201);
+  // Had satu pesanan aktif setiap telefon.
+  assert.equal((await order(fan, `${row}2`)).body.code, 'device_limit');
+
+  // QR poster membawa kod rahsia; tukar kod menjadikan kod lama tidak sah.
+  const svgRes = await admin('GET', '/api/admin/qr.svg');
+  assert.equal(svgRes.status, 200);
+  const oldKey = getScanKey(env.db);
+  await admin('POST', '/api/admin/scan-key/rotate', {});
+  assert.notEqual(getScanKey(env.db), oldKey);
+  const late = env.client();
+  await late('GET', `/?k=${oldKey}`);
+  assert.equal((await late('GET', '/api/public/pass')).body.ok, false);
+
+  // Tiada orang di kerusi: telefon itu disekat.
+  const staff = env.client();
+  assert.equal((await staff('POST', '/api/auth/login', { role: 'kitchen', name: 'Amir', pin: '1111' })).status, 200);
+  assert.equal((await staff('POST', `/api/staff/orders/${r.body.id}/cancel`, { blockSeat: true })).status, 200);
+  assert.equal((await order(fan, `${row}3`)).body.code, 'device_blocked');
 });

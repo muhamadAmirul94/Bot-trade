@@ -18,6 +18,14 @@
     <a class="btn go small" id="activeOrderLink" href="#" data-i18n>Jejak</a>
   </div>
 
+  <!-- Perlu imbas QR di panggung dahulu (elak pesanan palsu dari luar) -->
+  <section id="stepScan" class="scan-gate" hidden>
+    <div class="scan-ico" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="#ffcc33" stroke-width="5" stroke-linecap="round"><path d="M6 20V10a4 4 0 0 1 4-4h10M44 6h10a4 4 0 0 1 4 4v10M58 44v10a4 4 0 0 1-4 4H44M20 58H10a4 4 0 0 1-4-4V44"/></g><path d="M14 32h36" stroke="#e2405c" stroke-width="4" stroke-linecap="round" class="scan-line"/></svg></div>
+    <h1 style="font-size:24px" data-i18n>Imbas QR di panggung untuk pesan</h1>
+    <p class="muted" data-i18n>Untuk keselamatan, pesanan hanya boleh dibuat selepas imbas QR pada poster atau kad di dalam panggung.</p>
+    <p class="muted small" data-i18n>Buka kamera telefon dan halakan ke QR JustScan.</p>
+  </section>
+
   <!-- Langkah 1: dewan & kerusi -->
   <section id="stepSeat">
     <p class="small muted" data-i18n>Langkah 1 daripada 3</p>
@@ -33,6 +41,7 @@
       <p class="small muted" id="seatHint" style="margin:8px 2px 0"></p>
     </div>
     <p class="error" id="seatErr" hidden style="margin-top:14px"></p>
+    <p class="small muted" id="passNote" hidden style="margin-top:14px"></p>
   </section>
 
   <!-- Langkah 2: menu -->
@@ -79,7 +88,7 @@
   </div>
 </div>
 
-<div class="bar"><div class="inner"><button class="btn primary" id="cta" disabled><span id="ctaL" data-i18n>Teruskan ke menu</span><span id="ctaR"></span></button></div></div>
+<div class="bar" id="bar"><div class="inner"><button class="btn primary" id="cta" disabled><span id="ctaL" data-i18n>Teruskan ke menu</span><span id="ctaR"></span></button></div></div>
 
 <script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>

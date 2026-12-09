@@ -271,6 +271,14 @@
     const u = r.headers.get('X-Order-Url');
     if (u) $('qrUrl').textContent = `QR membuka: ${u}`;
   }).catch(() => {});
+  $('rotateKey').addEventListener('click', async () => {
+    if (!confirm('Tukar kod QR? Semua poster dan kad QR yang sudah dicetak akan berhenti berfungsi dan perlu dicetak semula.')) return;
+    try {
+      await api('/api/admin/scan-key/rotate', { method: 'POST', body: {} });
+      document.querySelectorAll('img[src^="/api/admin/qr.svg"]').forEach((im) => { im.src = `/api/admin/qr.svg?ts=${Date.now()}`; });
+      toast('Kod QR ditukar. Cetak semula poster.');
+    } catch (e) { toast(e.message); }
+  });
   $('dnFile').addEventListener('change', async () => {
     const f = $('dnFile').files[0];
     if (!f) return;
