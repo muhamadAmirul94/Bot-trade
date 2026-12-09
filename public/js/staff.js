@@ -25,6 +25,7 @@
     if (window.io) {
       const socket = window.io();
       socket.on('orders:changed', refresh);
+      socket.on('config:changed', () => window.dispatchEvent(new Event('sp:config')));
       socket.on('connect', refresh);
       socket.on('disconnect', () => onError(window.SP.t('Sambungan terputus. Menyambung semula…')));
     }

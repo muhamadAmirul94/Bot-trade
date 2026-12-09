@@ -104,11 +104,16 @@
 
   // Suara: sebut pesanan baru selepas loceng, cth. "Pesanan baru. Cinema 1, kerusi E 5. 2 Royale Popcorn Combo."
   let voiceOn = SP.store.get('sp_voice') !== false;
+  let voiceAllowed = false; // admin hidupkan di Tetapan
+  const loadConfig = () => api('/api/staff/config').then((c) => { voiceAllowed = !!c.voice; paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
+  window.addEventListener('sp:config', loadConfig);
   const paintVoice = () => {
+    $('voice').hidden = !voiceAllowed;
     $('voice').textContent = voiceOn ? t('🗣️ Suara: hidup') : t('🗣️ Suara: mati');
     $('voice').classList.toggle('off', !voiceOn);
   };
   paintVoice();
+  loadConfig();
   const seatSay = (seat) => String(seat || '').replace(/^([A-Z]+)(\d+)$/i, '$1 $2');
   const sayOrder = (o) => {
     const items = o.items.slice(0, 3).map((i) => `${i.qty} ${i.name}`).join(', ') + (o.items.length > 3 ? `, ${t('dan lain-lain')}` : '');
@@ -122,7 +127,7 @@
     if (voiceOn) SP.speak(t('Suara dihidupkan.'));
   });
   function announce(list) {
-    if (!voiceOn || !alert.ready || !list.length) return;
+    if (!voiceAllowed || !voiceOn || !alert.ready || !list.length) return;
     // Tunggu loceng (~3 saat) habis dahulu.
     setTimeout(() => {
       if (list.length > 3) SP.speak(t('{n} pesanan baru.', { n: list.length }));

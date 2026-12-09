@@ -264,6 +264,8 @@ function createApp(config) {
 
   const duitnowFile = path.join(dataDir, 'duitnow');
   // QR bayaran tidak wajib: staff boleh guna QR sendiri. Skrin staff tanya sama ada admin ada muat naik satu.
+  // Tetapan yang skrin staff perlukan.
+  api.get('/staff/config', requireRole('kitchen', 'runner'), (req, res) => res.json({ voice: !!getSettings(db).staff_voice }));
   api.get('/staff/duitnow/status', requireRole('kitchen', 'runner'), (req, res) => res.json({ uploaded: fs.existsSync(duitnowFile) }));
   api.get('/staff/duitnow', requireRole('kitchen', 'runner'), (req, res) => {
     if (!fs.existsSync(duitnowFile)) return res.status(404).json({ error: 'QR DuitNow belum dimuat naik.' });
@@ -432,6 +434,7 @@ function createApp(config) {
   admin.put('/settings', express.json(), wrap((req, res) => {
     saveSettings(db, req.body);
     if (req.body && typeof req.body.cinema_name === 'string') setCinemaName(db, req.body.cinema_name);
+    io.to('staff').emit('config:changed');
     res.json({ ...getSettings(db), cinema_name: getCinemaName(db) });
   }));
 

@@ -585,3 +585,17 @@ test('nama penonton disimpan, dipapar kepada staff dan boleh dicari', async (t) 
   // Tanpa nama pun boleh.
   assert.equal((await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A4', items: [{ code: 'P01', qty: 1 }], payment: 'cash' })).status, 201);
 });
+
+test('suara skrin staff dikawal admin (mati secara lalai)', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const guest = env.client();
+  await login(admin, 'admin', '9999');
+  assert.equal((await guest('GET', '/api/staff/config')).status, 401);
+  assert.equal((await admin('GET', '/api/staff/config')).body.voice, false);
+  await admin('PUT', '/api/admin/settings', { staff_voice: 1 });
+  assert.equal((await admin('GET', '/api/staff/config')).body.voice, true);
+  await admin('PUT', '/api/admin/settings', { staff_voice: 0 });
+  assert.equal((await admin('GET', '/api/staff/config')).body.voice, false);
+});
