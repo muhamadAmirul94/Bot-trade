@@ -170,6 +170,7 @@ function publicView(db, order, now = new Date()) {
     runner_name: order.runner_name ? order.runner_name.replace(/\s*\(.*\)\s*$/, '') : null,
     paid: !!order.paid,
     cancel_reason: order.status === STATUS.CANCELLED ? order.cancel_reason : null,
+    delay: order.extra_minutes ? { minutes: order.extra_minutes, note: order.delay_note || '', at: order.delayed_at } : null,
     times: {
       created: order.created_at,
       preparing: order.preparing_at,
@@ -205,7 +206,9 @@ function staffView(order, now = new Date(), settings) {
     paid: !!order.paid,
     paid_method: order.paid_method,
     cancel_reason: order.cancel_reason,
-    late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > settings.target_minutes * 60000,
+    extra_minutes: order.extra_minutes || 0,
+    delay_note: order.delay_note || '',
+    late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
   };
 }
 
@@ -264,6 +267,25 @@ function deliverOrder(db, id, user, method, now = new Date()) {
   db.prepare(
     `UPDATE orders SET status = 'delivered', delivered_at = ?, paid = 1, paid_method = ?, collected_by = ? WHERE id = ? AND status = 'on_the_way'`
   ).run(now.getTime(), method, user.staffId || null, o.id);
+  return getOrderRow(db, o.id);
+}
+
+/**
+ * Staff beri masa tambahan (cth. makanan perlu dimasak) dengan nota untuk penonton.
+ * Hanya sebelum pesanan dibawa keluar. Jumlah masa tambahan dihadkan 60 minit.
+ */
+function delayOrder(db, id, user, minutes, note, now = new Date()) {
+  if (!STAFF_ROLES.includes(user.role)) throw new RuleError('Hanya staff boleh tambah masa.', 'role');
+  const o = requireOrder(db, id);
+  if (![STATUS.NEW, STATUS.PREPARING, STATUS.READY].includes(o.status)) {
+    throw new RuleError('Masa hanya boleh ditambah sebelum pesanan dibawa.', 'state');
+  }
+  const m = Math.round(Number(minutes));
+  if (!Number.isFinite(m) || m < 1 || m > 30) throw new RuleError('Pilih masa tambahan antara 1 hingga 30 minit.', 'minutes');
+  const total = Math.min(60, (o.extra_minutes || 0) + m);
+  const text = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  db.prepare('UPDATE orders SET extra_minutes = ?, delay_note = ?, delayed_at = ? WHERE id = ?')
+    .run(total, text || o.delay_note || '', now.getTime(), o.id);
   return getOrderRow(db, o.id);
 }
 
@@ -352,6 +374,9 @@ function orderHistory(db, f = {}) {
     canceller_name: o.canceller_name || (o.status === 'cancelled' && o.cancelled_at ? 'Admin' : ''),
     // Telefon penonton: hanya 6 aksara pertama, cukup untuk kenal pesanan dari telefon yang sama.
     device: o.device ? o.device.slice(0, 6) : '',
+    extra_minutes: o.extra_minutes || 0,
+    delay_note: o.delay_note || '',
+    delayed_at: o.delayed_at || null,
   }));
   return { orders: list, more };
 }
@@ -401,6 +426,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  delayOrder,
   orderNumber,
   hallRows,
   orderableShowings,

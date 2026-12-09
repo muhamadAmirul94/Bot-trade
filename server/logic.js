@@ -192,7 +192,8 @@ function computeOrder(items, menu) {
 /** Anggaran minit sebelum sampai, untuk paparan penonton. */
 function etaMinutes(order, now, settings) {
   const minsSince = (ts) => (now.getTime() - ts) / 60000;
-  const target = settings.target_minutes;
+  // Masa tambahan dari staff (makanan perlu dimasak) memanjangkan sasaran.
+  const target = settings.target_minutes + (order.extra_minutes || 0);
   switch (order.status) {
     case STATUS.NEW:
       return Math.max(4, Math.round(target - minsSince(order.created_at)));

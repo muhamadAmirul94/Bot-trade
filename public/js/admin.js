@@ -324,6 +324,7 @@
         ${step('Dibatalkan', T.cancelled, null, o.canceller_name ? ` oleh ${esc(o.canceller_name)}` : '')}
         ${o.status === 'cancelled' && !T.cancelled ? '<li><b>Dibatalkan</b></li>' : ''}
       </ol>
+      ${o.extra_minutes ? `<p class="small">Masa tambahan diberi: <b>+${o.extra_minutes} min</b>${o.delay_note ? ` (${esc(o.delay_note)})` : ''}${o.delayed_at ? `, terakhir ${esc(when(o.delayed_at))}` : ''}</p>` : ''}
       ${o.cancel_reason ? `<p class="small">Sebab batal: <b>${esc(o.cancel_reason)}</b></p>` : ''}
       ${T.delivered ? `<p class="small muted">Jumlah masa dari pesan hingga sampai: ${Math.round((T.delivered - T.created) / 60000)} min</p>` : ''}
       ${o.device ? `<p class="small muted">Telefon penonton: ${esc(o.device)} (pesanan dari telefon sama berkongsi kod ini)</p>` : ''}</div>

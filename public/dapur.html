@@ -40,6 +40,24 @@
     <button class="btn block" id="qrClose" style="margin-top:12px;background:#eee;color:#111" data-i18n>Tutup</button>
   </div>
 </div>
+<!-- Tambah masa: berapa minit lagi dan sebab yang penonton nampak -->
+<div id="delayPanel" class="sheet-bg" hidden role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+  <form class="sheet" id="dlForm">
+    <h3 id="dlTitle" style="margin:0 0 4px"></h3>
+    <p class="small muted" style="margin:0 0 12px" data-i18n>Penonton akan nampak masa baru dan sebab ini di telefon mereka.</p>
+    <div class="label" data-i18n>Berapa minit lagi?</div>
+    <div class="chips" id="dlMins">
+      <button type="button" data-min="3">+3 min</button><button type="button" data-min="5" class="on">+5 min</button><button type="button" data-min="10">+10 min</button><button type="button" data-min="15">+15 min</button>
+    </div>
+    <div class="label" data-i18n>Sebab</div>
+    <div class="chips" id="dlWhy"></div>
+    <input class="input" id="dlNote" maxlength="120" autocomplete="off" placeholder="Atau tulis sendiri…" data-i18n-ph>
+    <div class="row" style="margin-top:14px;gap:8px">
+      <button type="button" class="btn ghost grow" id="dlCancel" data-i18n>Batal</button>
+      <button type="submit" class="btn primary grow" data-i18n>Hantar kepada penonton</button>
+    </div>
+  </form>
+</div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>
@@ -66,9 +84,10 @@
   function ticket(o, isNew) {
     const items = o.items.map((i) => `<li>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''} <b>x${i.qty}</b>${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</li>`).join('');
     let acts = '';
-    if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">${t('Mula sedia')}</button><button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
-    if (o.status === 'preparing') acts = `<button class="btn go small" data-go="${o.id}">${t('Siap, hantar sekarang')}</button><button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
-    if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>`;
+    const more = `<button class="btn small more-time" data-delay="${o.id}">${t('+ Masa')}</button>`;
+    if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">${t('Mula sedia')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
+    if (o.status === 'preparing') acts = `<button class="btn go small" data-go="${o.id}">${t('Siap, hantar sekarang')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
+    if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
     if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
     return `<article class="ticket ${cls}">
@@ -76,6 +95,7 @@
       <div><span class="seat">${esc(o.seat)}</span> <span class="muted">${esc(o.hall_name)}</span></div>
       <ul>${items}</ul>
       ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
+      ${o.extra_minutes ? `<div class="small delay-tag"><span class="tag">+${o.extra_minutes} min</span> ${esc(t(o.delay_note || ''))}</div>` : ''}
       <div class="row between"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
       <div class="acts">${acts}</div></article>`;
   }
@@ -135,6 +155,8 @@
     const pay = e.target.closest('[data-pay]');
     const noone = e.target.closest('[data-noone]');
     const qr = e.target.closest('[data-qr]');
+    const dl = e.target.closest('[data-delay]');
+    if (dl) { openDelay(dl.dataset.delay); return; }
     try {
       if (adv) { adv.disabled = true; await advance(adv.dataset.adv); }
       // Siap dan terus bawa: preparing -> ready -> on_the_way (dipegang oleh saya).
@@ -151,7 +173,7 @@
         toast(t('Pesanan selesai.'));
       }
       if (noone) {
-        if (!confirm(t('Tiada orang di kerusi? Pesanan akan dibatalkan dan kerusi disekat untuk tayangan ini.'))) return;
+        if (!confirm(t('Tiada orang di kerusi? Pesanan akan dibatalkan dan kerusi disekat sebentar.'))) return;
         await api(`/api/staff/orders/${noone.dataset.noone}/cancel`, { method: 'POST', body: { blockSeat: true } });
         toast(t('Pesanan dibatalkan, kerusi disekat.'));
       }
@@ -167,6 +189,42 @@
     } catch (err) { toast(err.message); board.refresh(); }
   });
   $('qrClose').addEventListener('click', () => { $('qrPanel').hidden = true; });
+
+  // ---------- tambah masa ----------
+  const REASONS = ['Makanan sedang dimasak', 'Popcorn baru sedang dibuat', 'Banyak pesanan, sedang disediakan', 'Item sedang disediakan semula'];
+  let dlId = null;
+  let dlMin = 5;
+  let dlWhy = REASONS[0];
+  const chipsOn = (box, attr, val) => box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset[attr] === String(val)));
+  $('dlWhy').innerHTML = REASONS.map((r) => `<button type="button" data-why="${esc(r)}">${esc(t(r))}</button>`).join('');
+  function openDelay(id) {
+    const o = board.orders.find((x) => String(x.id) === String(id));
+    if (!o) return;
+    dlId = o.id;
+    dlMin = 5;
+    dlWhy = REASONS[0];
+    $('dlTitle').textContent = `${t('Tambah masa')}: #${o.number}, ${o.seat}` + (o.extra_minutes ? ` (${t('sudah')} +${o.extra_minutes} min)` : '');
+    $('dlNote').value = '';
+    chipsOn($('dlMins'), 'min', dlMin);
+    chipsOn($('dlWhy'), 'why', dlWhy);
+    $('delayPanel').hidden = false;
+  }
+  const closeDelay = () => { $('delayPanel').hidden = true; dlId = null; };
+  $('dlMins').addEventListener('click', (e) => { const b = e.target.closest('[data-min]'); if (b) { dlMin = Number(b.dataset.min); chipsOn($('dlMins'), 'min', dlMin); } });
+  $('dlWhy').addEventListener('click', (e) => { const b = e.target.closest('[data-why]'); if (b) { dlWhy = b.dataset.why; $('dlNote').value = ''; chipsOn($('dlWhy'), 'why', dlWhy); } });
+  $('dlNote').addEventListener('input', () => { if ($('dlNote').value.trim()) chipsOn($('dlWhy'), 'why', ''); else chipsOn($('dlWhy'), 'why', dlWhy); });
+  $('dlCancel').addEventListener('click', closeDelay);
+  $('delayPanel').addEventListener('click', (e) => { if (e.target === $('delayPanel')) closeDelay(); });
+  $('dlForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = $('dlNote').value.trim() || dlWhy;
+    try {
+      await api(`/api/staff/orders/${dlId}/delay`, { method: 'POST', body: { minutes: dlMin, note } });
+      toast(t('Penonton dimaklumkan: +{n} min.', { n: dlMin }));
+      closeDelay();
+      board.refresh();
+    } catch (err) { toast(err.message); }
+  });
   $('logout').addEventListener('click', SP.logout);
 })();
 </script>

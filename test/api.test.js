@@ -528,3 +528,38 @@ test('sekatan telefon 24 jam dari versi lama terus luput selepas kemas kini', ()
   assert.equal(db.prepare('SELECT blocked_at FROM blocked_devices WHERE device = ?').get('lama').blocked_at, 0);
   db.close();
 });
+
+test('staff tambah masa dan nota: penonton nampak, anggaran dipanjangkan', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const staff = env.client();
+  const guest = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await guest('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const { id, token } = (await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A2', items: [{ code: 'P01', qty: 1 }], payment: 'cash' })).body;
+  const before = (await guest('GET', `/api/public/orders/${id}?t=${token}`)).body;
+  assert.equal(before.delay, null);
+
+  await staff('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti', pin: '1111' });
+  assert.equal((await guest('POST', `/api/staff/orders/${id}/delay`, { minutes: 5 })).status, 401);
+  assert.equal((await staff('POST', `/api/staff/orders/${id}/delay`, { minutes: 0 })).body.code, 'minutes');
+  let r = await staff('POST', `/api/staff/orders/${id}/delay`, { minutes: 5, note: 'Makanan sedang dimasak' });
+  assert.equal(r.status, 200);
+  const after = (await guest('GET', `/api/public/orders/${id}?t=${token}`)).body;
+  assert.deepEqual({ m: after.delay.minutes, n: after.delay.note }, { m: 5, n: 'Makanan sedang dimasak' });
+  assert.equal(after.eta_minutes, before.eta_minutes + 5);
+
+  // Tambah lagi: minit dijumlahkan, nota terkini dipakai.
+  await staff('POST', `/api/staff/orders/${id}/delay`, { minutes: 10, note: 'Popcorn baru sedang dibuat' });
+  const st = (await staff('GET', '/api/staff/orders')).body.find((o) => o.id === id);
+  assert.equal(st.extra_minutes, 15);
+  assert.equal(st.delay_note, 'Popcorn baru sedang dibuat');
+  const h = (await admin('GET', '/api/admin/orders?from=2026-12-14')).body.orders.find((o) => o.id === id);
+  assert.equal(h.extra_minutes, 15);
+
+  // Selepas dibawa, tidak boleh tambah masa lagi.
+  for (let i = 0; i < 3; i++) await staff('POST', `/api/staff/orders/${id}/advance`, {});
+  assert.equal((await staff('POST', `/api/staff/orders/${id}/delay`, { minutes: 5 })).body.code, 'state');
+});

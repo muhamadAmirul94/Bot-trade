@@ -164,6 +164,10 @@ function openDb(file) {
   for (const [col, type] of [['cancelled_at', 'INTEGER'], ['cancelled_by', 'INTEGER']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
+  // Masa tambahan yang staff beri (cth. makanan perlu dimasak) dan nota untuk penonton.
+  for (const [col, type] of [['extra_minutes', 'INTEGER NOT NULL DEFAULT 0'], ['delay_note', "TEXT NOT NULL DEFAULT ''"], ['delayed_at', 'INTEGER']]) {
+    if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+  }
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('scan_key', ?)").run(newScanKey());
   // Nama panggung dipapar kepada penonton dan pada poster (boleh ubah di Admin › Tetapan).

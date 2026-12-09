@@ -36,6 +36,18 @@
       <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     </section>
 
+    <!-- Staff beri masa tambahan (cth. makanan sedang dimasak) -->
+    <div class="card delay-box" id="delayBox" role="status" aria-live="polite" hidden>
+      <svg viewBox="0 0 56 56" aria-hidden="true">
+        <g class="steam" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M20 14 q-3 -5 0 -10"/><path d="M28 13 q-3 -5 0 -10"/><path d="M36 14 q-3 -5 0 -10"/></g>
+        <g class="lid"><rect x="12" y="20" width="32" height="5" rx="2.5" fill="#d8233f"/><rect x="25" y="16" width="6" height="5" rx="2" fill="#7d0d22"/></g>
+        <path d="M10 26 H46 V42 a8 8 0 0 1 -8 8 H18 a8 8 0 0 1 -8 -8 Z" fill="#c21a3a"/>
+        <rect x="4" y="29" width="7" height="4" rx="2" fill="#7d0d22"/><rect x="45" y="29" width="7" height="4" rx="2" fill="#7d0d22"/>
+        <path d="M14 31 H42" stroke="#fff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div><b id="delayTitle"></b><div class="why" id="delayWhy"></div><div class="small muted sorry" id="delaySorry"></div></div>
+    </div>
+
     <!-- Babak candy bar semasa pesanan disediakan (hiasan sahaja). -->
     <div class="scene" id="scene" aria-hidden="true" hidden></div>
 

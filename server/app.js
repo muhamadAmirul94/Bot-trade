@@ -248,6 +248,13 @@ function createApp(config) {
     res.json({ ok: true });
   }));
 
+  api.post('/staff/orders/:id/delay', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    const b = req.body || {};
+    const row = O.delayOrder(db, req.params.id, user(req), b.minutes, b.note, now());
+    notify(row.id);
+    res.json({ ok: true, extra_minutes: row.extra_minutes });
+  }));
+
   api.post('/staff/orders/:id/cancel', requireRole('kitchen', 'runner'), wrap((req, res) => {
     const b = req.body || {};
     const row = O.cancelOrder(db, req.params.id, user(req), b.reason, !!b.blockSeat, now());
@@ -320,13 +327,13 @@ function createApp(config) {
       const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
       return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
     };
-    const head = ['No', 'Tarikh & masa', 'Dewan', 'Kerusi', 'Item', 'Jumlah (RM)', 'Bayaran', 'Status', 'Mula sedia', 'Siap', 'Dibawa', 'Sampai', 'Dibawa oleh', 'Kutip bayaran', 'Batal pada', 'Batal oleh', 'Sebab batal', 'Nota', 'Telefon'];
+    const head = ['No', 'Tarikh & masa', 'Dewan', 'Kerusi', 'Item', 'Jumlah (RM)', 'Bayaran', 'Status', 'Mula sedia', 'Siap', 'Dibawa', 'Sampai', 'Dibawa oleh', 'Kutip bayaran', 'Batal pada', 'Batal oleh', 'Sebab batal', 'Masa tambahan (min)', 'Sebab masa tambahan', 'Nota', 'Telefon'];
     const lines = orders.map((o) => [
       o.number, t(o.created_at), o.hall_name, o.seat,
       o.items.map((i) => `${i.qty}x ${i.name}${i.size ? ` ${i.size}` : ''}${i.options ? ` (${i.options})` : ''}`).join('; '),
       (o.total_cents / 100).toFixed(2), o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai', STAT[o.status] || o.status,
       t(o.times.preparing), t(o.times.ready), t(o.times.on_the_way), t(o.times.delivered),
-      o.runner_name, o.collector_name, t(o.times.cancelled), o.canceller_name, o.cancel_reason, o.note, o.device,
+      o.runner_name, o.collector_name, t(o.times.cancelled), o.canceller_name, o.cancel_reason, o.extra_minutes || '', o.delay_note, o.note, o.device,
     ].map(cell).join(','));
     const name = `sejarah-pesanan-${req.query.from || 'semua'}${req.query.to && req.query.to !== req.query.from ? `-hingga-${req.query.to}` : ''}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

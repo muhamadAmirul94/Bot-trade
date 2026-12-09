@@ -129,6 +129,7 @@
     cancelled: () => `<svg viewBox="0 0 60 72"><circle cx="30" cy="36" r="26" fill="#4a444c"/><path d="M20 26l20 20M40 26L20 46" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
   };
   let heroStatus = '';
+  let delaySeen; // masa tambahan terakhir yang sudah ditunjuk (undefined = belum muat)
 
   // Konfeti bila pesanan sampai (sekali sahaja untuk setiap pesanan).
   function confetti() {
@@ -340,6 +341,22 @@
     drawMap(o);
     const f = { new: 0, preparing: 0, ready: 0.05, on_the_way: 0.8, delivered: 1, cancelled: 0 }[o.status];
     moveDot(f, o);
+
+    // Masa tambahan dari staff: tunjuk minit dan sebab; goyang dan getar bila baru diberi.
+    const dl = o.delay && ['new', 'preparing', 'ready'].includes(o.status) ? o.delay : null;
+    $('delayBox').hidden = !dl;
+    if (dl) {
+      $('delayTitle').textContent = t('Perlu masa tambahan sekitar {n} minit', { n: dl.minutes });
+      $('delayWhy').textContent = dl.note ? t(dl.note) : '';
+      $('delayWhy').hidden = !dl.note;
+      $('delaySorry').textContent = t('Maaf menunggu. Kami hantar sebaik sahaja siap.');
+      const fresh = delaySeen === undefined ? Date.now() - (dl.at || 0) < 60000 : dl.at !== delaySeen;
+      if (fresh) {
+        $('delayBox').classList.remove('bump'); void $('delayBox').offsetWidth; $('delayBox').classList.add('bump');
+        if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+      }
+    }
+    delaySeen = dl ? dl.at : null;
 
     // Babak candy bar semasa pesanan diterima, disediakan dan siap.
     const sc = $('scene');
