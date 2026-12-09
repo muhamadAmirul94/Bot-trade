@@ -83,6 +83,22 @@
   </section>
 </main>
 
+<!-- Pengesahan terakhir sebelum pesanan dihantar -->
+<div class="sheet-bg" id="okSheet" hidden>
+  <div class="sheet ok-sheet" role="dialog" aria-modal="true" aria-labelledby="okTitle">
+    <h2 id="okTitle" data-i18n>Hantar pesanan ini?</h2>
+    <p class="small muted" style="margin:0 0 12px" data-i18n>Pastikan dewan dan kerusi betul. Pesanan tidak boleh diubah selepas dihantar.</p>
+    <div class="ok-seat"><div><small data-i18n>Dewan</small><b id="okHall"></b></div><div class="seatcell"><small data-i18n>Kerusi</small><b id="okSeat"></b></div></div>
+    <ul class="ok-items" id="okItems"></ul>
+    <div class="ok-line"><span id="okPay"></span><b id="okTotal"></b></div>
+    <p class="small" id="okNote" hidden></p>
+    <div class="row" style="gap:10px;margin-top:16px">
+      <button class="btn ghost" id="okBack" type="button" data-i18n>Semak semula</button>
+      <button class="btn primary" id="okGo" type="button" style="flex:1" data-i18n>Ya, hantar pesanan</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet-bg" id="optSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="optTitle">
     <div class="sheet-art" id="optArt"></div>

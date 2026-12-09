@@ -496,3 +496,16 @@ body.track .delay-box, .delay-box { display: grid; grid-template-columns: 56px 1
 .delay-box .steam path:nth-child(2) { animation-delay: .5s; }
 .delay-box .steam path:nth-child(3) { animation-delay: 1s; }
 @media (prefers-reduced-motion: reduce) { .delay-box *, .delay-box.bump { animation: none !important; } }
+
+/* Pengesahan terakhir sebelum hantar pesanan */
+.ok-sheet h2 { margin: 0 0 4px; }
+.ok-seat { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, #3a0f1b, #22090f); border: 1px solid rgba(255, 204, 51, .3); }
+.ok-seat small { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.ok-seat b { font-size: 20px; }
+.ok-seat .seatcell { text-align: right; }
+.ok-seat .seatcell b { font-size: 40px; line-height: 1; color: var(--pop); text-shadow: 0 0 18px rgba(255, 204, 51, .35); }
+.ok-items { list-style: none; margin: 12px 0 0; padding: 0; max-height: 32vh; overflow: auto; }
+.ok-items li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.ok-items .opts { display: block; color: var(--mute); font-size: 13px; }
+.ok-line { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; color: var(--mute); }
+.ok-line b { font-size: 22px; color: var(--ink); }

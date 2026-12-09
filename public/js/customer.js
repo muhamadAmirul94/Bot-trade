@@ -405,7 +405,32 @@
       store.set('sp_seat', { showingId: state.showing.id, seat: state.seat });
       go('menu');
     } else if (state.step === 'menu') go('confirm');
-    else if (state.step === 'confirm' && !state.sending) submit();
+    else if (state.step === 'confirm' && !state.sending) openOk();
+  });
+
+  // ---------- pengesahan terakhir ----------
+  function openOk() {
+    $('okHall').textContent = state.showing.hall_name;
+    $('okSeat').textContent = state.seat;
+    $('okItems').innerHTML = cartLines().map((l) => `<li><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></li>`).join('');
+    $('okPay').textContent = `${t('Jumlah')} · ${state.pay === 'qr' ? 'DuitNow QR' : t('Tunai')} ${t('bila sampai')}`;
+    $('okTotal').textContent = rm(cartTotal());
+    const note = $('note').value.trim();
+    $('okNote').hidden = !note;
+    $('okNote').textContent = note ? `${t('Nota')}: ${note}` : '';
+    $('okSheet').hidden = false;
+    $('okGo').disabled = false;
+    $('okGo').focus();
+  }
+  const closeOk = () => { $('okSheet').hidden = true; };
+  $('okBack').addEventListener('click', closeOk);
+  $('okSheet').addEventListener('click', (e) => { if (e.target === $('okSheet')) closeOk(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('okSheet').hidden) closeOk(); });
+  $('okGo').addEventListener('click', async () => {
+    if (state.sending) return;
+    $('okGo').disabled = true;
+    closeOk();
+    await submit();
   });
 
   // ---------- pas imbas QR ----------
