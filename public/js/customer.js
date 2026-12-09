@@ -118,7 +118,8 @@
 
   function seatHint() {
     const r = state.showing && state.showing.rows.find((x) => x.row === $('seatRow').value);
-    $('seatHint').textContent = r ? t('Baris {row}: kerusi {from} hingga {to}', r) + (r.missing ? ` (${t('tiada {list}', { list: r.missing.replace(/,/g, ', ') })})` : '') : '';
+    $('seatHint').textContent = r ? t('Baris {row}: kerusi {from} hingga {to}', r) + (r.missing ? ` (${t('tiada {list}', { list: r.missing.replace(/,/g, ', ') })})` : '') +
+      (/beanie|bean ?bag/i.test(r.type || '') ? `. ${t('1 beanie = 2 nombor (1-2, 3-4, 5-6). Tulis nombor pada tiket anda.')}` : '') : '';
   }
 
   function seatValue() {

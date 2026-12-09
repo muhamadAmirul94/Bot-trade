@@ -21,7 +21,7 @@ function menuMap(db) {
 /** Tayangan yang boleh terima pesanan sekarang, untuk skrin pertama penonton. */
 function orderableShowings(db, now = new Date()) {
   const settings = getSettings(db);
-  const rowsOf = (code) => hallRows(db, code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing }));
+  const rowsOf = (code) => hallRows(db, code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' }));
 
   // Mod tanpa jadual: setiap dewan aktif (yang ada susun atur) dibuka sepanjang waktu operasi.
   if (!settings.use_schedule) {
@@ -178,7 +178,7 @@ function publicView(db, order, now = new Date()) {
       on_the_way: order.picked_at,
       delivered: order.delivered_at,
     },
-    rows: hallRows(db, order.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing })),
+    rows: hallRows(db, order.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' })),
   };
 }
 

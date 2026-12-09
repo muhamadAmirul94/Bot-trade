@@ -68,6 +68,7 @@ window.SP_EN = {
   'Buka kamera telefon dan halakan ke QR JustScan.': 'Open your phone camera and point it at the JustScan QR.',
   'Buka kamera & imbas QR': 'Open camera & scan QR',
   'Dapur sedang sedia': 'Being prepared',
+  '1 beanie = 2 nombor (1-2, 3-4, 5-6). Tulis nombor pada tiket anda.': '1 beanie = 2 numbers (1-2, 3-4, 5-6). Enter the number on your ticket.',
   // Masa tambahan
   '+ Masa': '+ Time',
   'Tambah masa': 'Add time',

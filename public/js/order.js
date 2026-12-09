@@ -183,7 +183,10 @@
     const side = 34; // lorong tepi: huruf baris di kiri dan kanan, laluan runner di sebelah luar
     const top = 34;
     const cw = (W - side * 2) / maxSeat;
-    const rh = Math.min(22, Math.max(12, 220 / rows.length));
+    // Beanie: satu beanbag = dua nombor (1-2, 3-4, 5-6), dilukis sebagai sofa lebar macam pelan tiket.
+    const isBean = (r) => /beanie|bean bag|beanbag/i.test(r.type || '');
+    const allBean = rows.every(isBean);
+    const rh = Math.min(allBean ? 34 : 22, Math.max(12, 220 / rows.length));
     const sh = rh * 0.72;
     const H = top + rows.length * rh + 40;
     const left = (o.entry || o.door) !== 'Kanan';
@@ -200,6 +203,34 @@
       const style = `dy=".35em" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${mine ? 800 : 600}" fill="${mine ? '#ffcc33' : '#8c7d83'}"`;
       labels += `<text x="${side - 11}" y="${y}" ${style}>${esc(r.row)}</text><text x="${W - side + 11}" y="${y}" ${style}>${esc(r.row)}</text>`;
       const miss = new Set(String(r.missing || '').split(',').map((x) => Number(x.trim())));
+      if (isBean(r)) {
+        for (let n = r.from; n <= r.to; n += 2) {
+          const pair = [n, n + 1].filter((k) => k <= r.to && !miss.has(k));
+          if (!pair.length) continue;
+          const span = cw * pair.length;
+          const x0 = side + (n - 1) * cw;
+          const bw = span * 0.7;
+          const bx = x0 + (span - bw) / 2;
+          const by = top + i * rh + (rh - sh) / 2;
+          const me = pair.some((k) => `${r.row}${k}` === o.seat);
+          if (me) {
+            const k = Number(String(o.seat).replace(/^[A-Z]+/i, ''));
+            const half = pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0;
+            target = { x: bx + bw / 2 + half, y: by, lane: top + i * rh };
+          }
+          const fill = me ? '#ffcc33' : '#c995c0';
+          const dark = me ? '#d9a400' : '#9c6a94';
+          const arm = Math.max(3, bw * 0.09);
+          seats += `<g>
+            <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
+            <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
+            <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/>
+          </g>`;
+          const lbl = pair.join(' · ');
+          seats += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by + sh * 0.31).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${Math.min(sh * 0.42, 9).toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#4a2a45'}">${lbl}</text>`;
+        }
+        return;
+      }
       for (let n = r.from; n <= r.to; n++) {
         if (miss.has(n)) continue;
         const sw = cw * 0.84;
@@ -217,7 +248,7 @@
     // Laluan terpantas: terus naik lorong sebelah candy bar, atau lintas laluan belakang ke lorong
     // sebelah lagi. Berjalan dalam baris (celah kaki penonton) dikira 3x lebih lambat daripada lorong,
     // jadi runner masuk baris dari hujung yang paling dekat dengan kerusi.
-    const ROW_COST = 3;
+    const ROW_COST = allBean ? 1 : 3; // Beanie: ruang lebar antara beanbag, senang dilalui
     const otherX = left ? W - 12 : 12;
     const walkY = top + rows.length * rh + 8;
     const near = (ky - target.lane) + ROW_COST * Math.abs(target.x - kx);
