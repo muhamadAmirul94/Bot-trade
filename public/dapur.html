@@ -68,6 +68,22 @@
   </div>
 </div>
 <!-- Amaran pesanan besar: kekal sehingga staff tekan "Faham" -->
+<!-- Penonton tukar dewan/kerusi: alarm kuat berulang sehingga staff tekan Faham -->
+<div id="mvAlert" class="big-alert mv-alert" role="alertdialog" aria-modal="true" aria-labelledby="mvATitle" hidden>
+  <div class="big-card mv-card">
+    <div class="big-ico" aria-hidden="true">🔄</div>
+    <h2 id="mvATitle" data-i18n>KERUSI DITUKAR!</h2>
+    <p class="mv-sub" id="mvAWho"></p>
+    <div class="mv-swap">
+      <div class="mv-old"><small data-i18n>Dulu</small><b id="mvAFrom"></b></div>
+      <div class="mv-arrow" aria-hidden="true">➜</div>
+      <div class="mv-new"><small data-i18n>Hantar ke</small><b id="mvATo"></b></div>
+    </div>
+    <p class="mv-runner" id="mvARunner" hidden></p>
+    <ul class="t-items" id="mvAItems"></ul>
+    <button class="btn primary block" id="mvAOk" type="button" data-i18n>Faham, kerusi baru</button>
+  </div>
+</div>
 <!-- Penonton batal sendiri: candy bar dimaklumkan dengan sebab -->
 <div id="cxAlert" class="big-alert cx-alert" role="alertdialog" aria-modal="true" aria-labelledby="cxTitle" hidden>
   <div class="big-card cx-card">
@@ -248,6 +264,47 @@
   const qtyOf = (o) => o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
   const isBig = (o) => bigMin > 0 && qtyOf(o) >= bigMin;
 
+  // Penonton tukar dewan/kerusi: alarm kuat (macam alarm lambat), berulang setiap 12 saat sehingga Faham.
+  const MV_KEY = 'sp_mv_ack';
+  const mvSeen = new Set((() => { try { return JSON.parse(localStorage.getItem(MV_KEY) || '[]'); } catch { return []; } })());
+  const STATUS_TXT = { new: 'Pesanan diterima', preparing: 'Dapur sedang sedia', ready: 'Sedia untuk dihantar', on_the_way: 'Runner dalam perjalanan' };
+  const mvKey = (o) => `${o.id}:${o.moved_at}`;
+  const mvQueue = [];
+  let mvTimer = null;
+  function mvRing() {
+    SP.wakeAudio().then((ok) => { if (ok) SP.urgent(); });
+    try { navigator.vibrate && navigator.vibrate([600, 200, 600, 200, 600]); } catch { /* iPhone */ }
+  }
+  function showMv() {
+    const o = mvQueue[0];
+    clearInterval(mvTimer); mvTimer = null;
+    if (!o) { $('mvAlert').hidden = true; return; }
+    $('mvAWho').textContent = `#${o.number}${o.customer_name ? ` · ${o.customer_name}` : ''} · ${t(STATUS_TXT[o.status] || o.status)}`;
+    const [fh, fs] = String(o.moved_from || '').split(' · ');
+    $('mvAFrom').innerHTML = `<span>${esc(fh || '')}</span>${esc(fs || '')}`;
+    $('mvATo').innerHTML = `<span>${esc(o.hall_name)}</span>${esc(o.seat)}`;
+    const onWay = o.status === 'on_the_way';
+    $('mvARunner').hidden = !onWay;
+    if (onWay) $('mvARunner').textContent = t('{name} sedang menghantar. Beritahu dia kerusi baru!', { name: o.runner_name || t('Runner') });
+    $('mvAItems').innerHTML = o.items.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}</span><b class="iq">×${i.qty}</b></li>`).join('');
+    $('mvAlert').hidden = false;
+    mvRing();
+    mvTimer = setInterval(mvRing, 12000);
+  }
+  $('mvAOk').addEventListener('click', () => {
+    const o = mvQueue.shift();
+    if (o) { mvSeen.add(mvKey(o)); try { localStorage.setItem(MV_KEY, JSON.stringify([...mvSeen].slice(-50))); } catch { /* storan disekat */ } }
+    showMv();
+  });
+  function checkMoved(orders) {
+    const fresh = orders.filter((o) => o.moved_at && ['new', 'preparing', 'ready', 'on_the_way'].includes(o.status)
+      && !mvSeen.has(mvKey(o)) && !mvQueue.some((q) => mvKey(q) === mvKey(o)) && Date.now() - o.moved_at < 15 * 60000);
+    if (!fresh.length) return;
+    const was = mvQueue.length;
+    fresh.forEach((o) => mvQueue.push(o));
+    if (!was) showMv();
+  }
+
   // Penonton batal sendiri: popup dengan sebab + bunyi amaran, sehingga staff tekan Faham.
   const cxQueue = [];
   const CX_KEY = 'sp_cx_ack';
@@ -332,9 +389,10 @@
     const sosTag = isSos(o) ? `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>` : '';
     const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
     const addTag = o.add_count && ['new', 'preparing'].includes(o.status) ? `<div class="od-tag add-tag-staff">➕ ${t('Item ditambah')}${o.add_count > 1 ? ` ×${o.add_count}` : ''} · ${esc(clock(o.added_at))}</div>` : '';
+    const mvTag = o.moved_at && o.moved_from ? `<div class="od-tag mv-tag">🔄 ${t('Kerusi ditukar')} · ${t('dulu')} ${esc(o.moved_from)}</div>` : '';
     const grpTag = o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
-    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${addTag}${grpTag}${od}${big}
+    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${mvTag}${addTag}${grpTag}${od}${big}
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
@@ -354,6 +412,7 @@
     const n = o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
     return `<div class="card mine-card">
       <div class="mc-top"><span class="mc-label">🏃 ${t('Hantar sekarang')}</span><span class="small muted">#${esc(o.number)}</span></div>
+      ${o.moved_at && o.moved_from ? `<div class="od-tag mv-tag">🔄 ${t('Kerusi ditukar')} · ${t('dulu')} ${esc(o.moved_from)}</div>` : ''}
       ${o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : ''}
       <div class="mc-where">
         ${seqNo ? `<span class="mc-n" title="${esc(t('Susunan hantar'))}">${seqNo}</span>` : ''}
@@ -416,6 +475,7 @@
   function render(orders) {
     checkAdded(orders);
     checkCustomerCancel(orders);
+    checkMoved(orders);
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
     const fresh = seen ? [...ids].filter((x) => !seen.has(x)) : [];
     alert.update(ids.size, fresh.length > 0);

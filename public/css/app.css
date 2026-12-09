@@ -924,3 +924,29 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .cx-why small { color: var(--mute); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
 .cx-why b { font-size: 19px; }
 .cx-card .t-items li { opacity: .75; text-decoration: line-through; text-decoration-color: rgba(255,107,130,.7); }
+
+/* Penonton tukar dewan/kerusi */
+.move-box { margin-top: 14px; display: grid; gap: 8px; }
+.mv-moved { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,204,51,.12); color: var(--pop); font-weight: 700; font-size: 14px; }
+.sc-move { margin-top: 10px; background: rgba(255,204,51,.14); border: 1.5px solid var(--pop); color: var(--pop); }
+.mv-halls { max-height: 34vh; overflow: auto; }
+.mv-to { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--panel2); }
+.mv-to span { color: var(--mute); text-decoration: line-through; }
+.mv-to b { color: var(--pop); }
+.mv-to strong { color: var(--pop); font-size: 18px; }
+.mv-alert { background: repeating-linear-gradient(135deg, rgba(120,70,0,.92) 0 28px, rgba(40,20,0,.92) 28px 56px); animation: mvFlash 1s steps(2) infinite; }
+@keyframes mvFlash { 50% { filter: brightness(1.35); } }
+.mv-card { border: 3px solid var(--pop); box-shadow: 0 0 0 10px rgba(255,204,51,.25), 0 20px 60px rgba(0,0,0,.6); }
+.mv-card h2 { color: var(--pop); font-size: 30px; letter-spacing: .04em; }
+.mv-sub { margin: 2px 0 10px; color: var(--mute); font-weight: 700; }
+.mv-swap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.mv-swap > div { padding: 12px 10px; border-radius: 16px; display: grid; gap: 2px; text-align: center; }
+.mv-swap small { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
+.mv-old { background: rgba(226,64,92,.14); }
+.mv-old b { font-size: 18px; text-decoration: line-through; text-decoration-color: #ff6b82; color: #ffb3bf; }
+.mv-new { background: rgba(46,204,113,.16); border: 2px solid #2ecc71; }
+.mv-new b { font-size: 34px; line-height: 1.1; color: #6ff0a4; }
+.mv-swap b span { display: block; font-size: 14px; font-weight: 700; text-decoration: none; }
+.mv-arrow { font-size: 28px; color: var(--pop); }
+.mv-runner { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(226,64,92,.18); color: #ffb3bf; font-weight: 800; }
+.od-tag.mv-tag { background: rgba(255,204,51,.18); color: var(--pop); border: 1px solid rgba(255,204,51,.5); }

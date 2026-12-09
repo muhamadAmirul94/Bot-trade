@@ -169,6 +169,55 @@ function customerCancel(db, id, reason, now = new Date()) {
   })();
 }
 
+/**
+ * Penonton tersalah pilih dewan/kerusi: tukar sendiri sebelum pesanan sampai (had customer_move_limit kali).
+ * Pesanan lain dalam kumpulan yang sama (ke kerusi yang sama, belum sampai) ikut sekali.
+ * Candy bar dapat alarm kuat (moved_at) dengan kerusi lama (moved_from).
+ */
+const MOVE_STATUSES = [STATUS.NEW, STATUS.PREPARING, STATUS.READY, STATUS.ON_THE_WAY];
+function moveOrder(db, id, input, now = new Date()) {
+  const settings = getSettings(db);
+  const limit = settings.customer_move_limit;
+  if (!limit) throw new RuleError('Tukar kerusi tidak dibenarkan. Sila hubungi candy bar.', 'move_off');
+  return db.transaction(() => {
+    const o = requireOrder(db, id);
+    if (!MOVE_STATUSES.includes(o.status)) throw new RuleError('Pesanan ini sudah sampai atau dibatalkan. Kerusi tidak boleh ditukar.', 'move_state');
+    if ((o.move_count || 0) >= limit) throw new RuleError('Kerusi sudah ditukar. Sila hubungi candy bar untuk tukar lagi.', 'move_limit');
+    const sid = Number(input.showingId) || o.showing_id;
+    const showing = db
+      .prepare('SELECT s.*, h.status AS hall_status, h.name AS hall_name FROM showings s JOIN halls h ON h.code = s.hall_code WHERE s.id = ?')
+      .get(sid);
+    if (!showing || showing.hall_status !== 'Aktif') throw new RuleError('Tayangan tidak dijumpai.', 'showing');
+    // Dewan lain: mesti masih dibuka untuk pesanan. Dewan sama: tukar kerusi sahaja dibenarkan.
+    if (showing.id !== o.showing_id && !L.isOrderable(showing, now, settings)) {
+      throw new RuleError('Pesanan untuk tayangan ini sudah ditutup.', 'closed');
+    }
+    const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
+    if (showing.id === o.showing_id && seat === o.seat) throw new RuleError('Itu kerusi yang sama. Pilih dewan atau kerusi lain.', 'move_same');
+    const block = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat);
+    if (block && now.getTime() - block.created_at < settings.seat_block_minutes * 60000) {
+      throw new RuleError('Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.', 'blocked');
+    }
+    const root = o.group_id || o.id;
+    const mates = db
+      .prepare(`SELECT id FROM orders WHERE (id = ? OR group_id = ?) AND showing_id = ? AND seat = ? AND status IN (${MOVE_STATUSES.map(() => '?').join(',')})`)
+      .all(root, root, o.showing_id, o.seat, ...MOVE_STATUSES).map((r) => r.id);
+    if (!mates.includes(o.id)) mates.push(o.id);
+    if (settings.one_order_per_seat) {
+      const active = L.ACTIVE_STATUSES.map(() => '?').join(',');
+      const dup = db
+        .prepare(`SELECT id, group_id FROM orders WHERE showing_id = ? AND seat = ? AND status IN (${active})`)
+        .all(showing.id, seat, ...L.ACTIVE_STATUSES)
+        .find((r) => (r.group_id || r.id) !== root);
+      if (dup) throw new RuleError('Kerusi ini sudah ada pesanan yang sedang diproses.', 'duplicate');
+    }
+    const from = `${o.hall_name} · ${o.seat}`;
+    const up = db.prepare('UPDATE orders SET showing_id = ?, hall_code = ?, seat = ?, moved_at = ?, moved_from = ?, move_count = move_count + 1 WHERE id = ?');
+    for (const m of mates) up.run(showing.id, showing.hall_code, seat, now.getTime(), from, m);
+    return { order: getOrderRow(db, o.id), ids: mates };
+  })();
+}
+
 /** Penonton beri rating (1-5 bintang + komen pendek) selepas pesanan sampai. Sekali sahaja. */
 function rateOrder(db, id, stars, note, now = new Date()) {
   const o = requireOrder(db, id);
@@ -246,6 +295,7 @@ function publicView(db, order, now = new Date()) {
     number: orderNumber(order.id),
     hall_name: order.hall_name,
     hall_code: order.hall_code,
+    showing_id: order.showing_id,
     door: order.door,
     entry: L.entrySide(order.door, order.seat, order.max_seat),
     film: order.film,
@@ -266,6 +316,8 @@ function publicView(db, order, now = new Date()) {
     can_reorder: AGAIN_STATUSES.includes(order.status),
     cancel_until: order.status === STATUS.NEW && settings.customer_cancel_minutes > 0 ? order.created_at + settings.customer_cancel_minutes * 60000 : null,
     cancelled_by_customer: !!order.cancelled_by_customer,
+    can_move: MOVE_STATUSES.includes(order.status) && settings.customer_move_limit > 0 && (order.move_count || 0) < settings.customer_move_limit,
+    moved: order.moved_at ? { at: order.moved_at, from: order.moved_from } : null,
     rating: order.rating ? { stars: order.rating, note: order.rating_note || '' } : null,
     group: groupOf(db, order).map((g) => ({ id: g.id, number: orderNumber(g.id), token: g.token, status: g.status, status_label: L.STATUS_LABEL[g.status], total_cents: g.total_cents, created_at: g.created_at })),
     add_count: order.add_count || 0,
@@ -318,6 +370,9 @@ function staffView(order, now = new Date(), settings) {
     added_at: order.added_at || null,
     cancelled_by_customer: !!order.cancelled_by_customer,
     cancelled_at: order.cancelled_at || null,
+    moved_at: order.moved_at || null,
+    moved_from: order.moved_from || '',
+    move_count: order.move_count || 0,
     add_count: order.add_count || 0,
     target_minutes: settings.target_minutes + (order.extra_minutes || 0),
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
@@ -638,6 +693,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  moveOrder,
   nudgeOrder,
   addToOrder,
   customerCancel,

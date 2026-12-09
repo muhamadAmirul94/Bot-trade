@@ -44,6 +44,7 @@
     <div class="card grp-box" id="groupBox" hidden><div class="grp-title">🧾 <span data-i18n>Pesanan anda</span></div><div class="grp-list" id="groupList"></div></div>
     <div class="card add-box again-box" id="againBox" hidden><a class="btn again-btn block" id="againBtn" href="#">🍿 <span data-i18n>Pesan lagi ke kerusi ini</span></a><small class="muted" data-i18n>Pesanan baru disimpan bersama pesanan anda yang lain.</small></div>
     <div class="card add-box" id="addBox" hidden><a class="btn add-btn block" id="addBtn" href="#">➕ <span data-i18n>Tambah item ke pesanan ini</span></a><small class="muted" data-i18n>Dihantar sekali dengan pesanan ini. Bayar sekali bila sampai.</small></div>
+    <div class="card move-box" id="moveBox" hidden><p class="mv-moved" id="mvMoved" hidden></p><button class="btn ghost block mv-btn" id="mvBtn" type="button">🔄 <span data-i18n>Salah dewan atau kerusi? Tukar di sini</span></button></div>
     <div class="card self-cancel" id="selfCancel" hidden><button class="btn ghost block sc-btn" id="scBtn" type="button">✕ <span data-i18n>Batal pesanan</span></button><small class="muted" id="scLeft"></small></div>
 
     <!-- Staff beri masa tambahan (cth. makanan sedang dimasak) -->
@@ -93,10 +94,30 @@
     <p class="small muted" style="margin:0 0 12px" data-i18n>Beritahu sebab supaya candy bar tahu. Pesanan yang dibatalkan tidak boleh dikembalikan.</p>
     <div class="chips sc-reasons" id="scReasons" role="group" aria-label="Sebab"></div>
     <textarea class="input" id="scNote" rows="2" maxlength="120" placeholder="Tulis sebab anda" data-i18n-ph hidden></textarea>
+    <button class="btn block sc-move" id="scMove" type="button" hidden>🔄 <span data-i18n>Tak perlu batal. Tukar dewan / kerusi sahaja</span></button>
     <p class="error" id="scErr" hidden></p>
     <div class="row" style="gap:10px;margin-top:14px">
       <button class="btn ghost" id="scKeep" type="button" data-i18n>Jangan batal</button>
       <button class="btn danger" id="scGo" type="button" style="flex:1" disabled data-i18n>Ya, batalkan</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="mvSheet" hidden>
+  <div class="sheet mv-sheet" role="dialog" aria-modal="true" aria-labelledby="mvTitle">
+    <h2 id="mvTitle" data-i18n>Tukar dewan / kerusi</h2>
+    <p class="small muted" style="margin:0 0 12px" id="mvNow"></p>
+    <span class="small muted" data-i18n>Dewan</span>
+    <div class="chips mv-halls" id="mvHalls" role="group" aria-label="Dewan"></div>
+    <div class="seat-in" style="margin-top:12px">
+      <label class="field"><span class="small muted" data-i18n>Baris</span><select class="input" id="mvRow" aria-label="Baris" data-i18n-label></select></label>
+      <label class="field"><span class="small muted" data-i18n>Nombor</span><input class="input" id="mvNum" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="12" aria-label="Nombor kerusi" data-i18n-label></label>
+    </div>
+    <p class="small muted" id="mvHint" style="margin:8px 2px 0"></p>
+    <p class="mv-to" id="mvTo" hidden></p>
+    <p class="error" id="mvErr" hidden></p>
+    <div class="row" style="gap:10px;margin-top:14px">
+      <button class="btn ghost" id="mvKeep" type="button" data-i18n>Tutup</button>
+      <button class="btn primary" id="mvGo" type="button" style="flex:1" disabled data-i18n>Tukar kerusi</button>
     </div>
   </div>
 </div>

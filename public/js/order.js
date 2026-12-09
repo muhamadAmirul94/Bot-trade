@@ -447,6 +447,7 @@
     if (o.can_add) $('addBtn').href = `/?add=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
     paintRate(o);
     paintSelfCancel();
+    paintMove(o);
     // Pesan lagi (selepas siap/dihantar/sampai) dan senarai semua pesanan penonton yang sama.
     $('againBox').hidden = !o.can_reorder;
     if (o.can_reorder) $('againBtn').href = `/?again=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
@@ -564,7 +565,7 @@
   $('scBtn').addEventListener('click', () => {
     scPick = '';
     $('scReasons').innerHTML = SC_REASONS.map((r) => `<button type="button" data-r="${esc(r)}" aria-pressed="false">${esc(t(r))}</button>`).join('');
-    $('scNote').value = ''; $('scNote').hidden = true; $('scErr').hidden = true; $('scGo').disabled = true;
+    $('scNote').value = ''; $('scNote').hidden = true; $('scErr').hidden = true; $('scMove').hidden = true; $('scGo').disabled = true;
     $('scSheet').hidden = false;
     document.documentElement.classList.add('sheet-open');
   });
@@ -576,6 +577,7 @@
     [...$('scReasons').children].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
     $('scNote').hidden = false;
     $('scNote').placeholder = t(scPick === 'Lain-lain' ? 'Tulis sebab anda' : 'Maklumat tambahan (pilihan)');
+    $('scMove').hidden = !(scPick === 'Tersalah kerusi atau dewan' && order && order.can_move);
     if (scPick === 'Lain-lain') $('scNote').focus();
     scReady();
   });
@@ -594,6 +596,82 @@
       $('scErr').textContent = err.message; $('scErr').hidden = false;
       load().catch(() => {});
       setTimeout(closeSc, 2500);
+    }
+  });
+
+  // ---------- penonton tersalah dewan/kerusi: tukar sendiri ----------
+  let mvShowings = [];
+  let mvPick = null; // showing dipilih
+  function paintMove(o) {
+    $('moveBox').hidden = !(o.can_move || o.moved);
+    $('mvBtn').hidden = !o.can_move;
+    $('mvMoved').hidden = !o.moved;
+    if (o.moved) $('mvMoved').textContent = t('Kerusi ditukar dari {from}. Candy bar sudah dimaklumkan.', { from: o.moved.from });
+    if (!o.can_move && !$('mvSheet').hidden) closeMv();
+  }
+  function closeMv() { $('mvSheet').hidden = true; document.documentElement.classList.remove('sheet-open'); }
+  const mvLabel = (s) => `${s.hall_name}${s.film ? ` · ${s.film}${s.start ? ` ${s.start}` : ''}` : ''}`;
+  function mvPaintHalls() {
+    $('mvHalls').innerHTML = mvShowings.map((s) => `<button type="button" data-s="${s.id}" class="${mvPick && mvPick.id === s.id ? 'on' : ''}" aria-pressed="${!!(mvPick && mvPick.id === s.id)}">${esc(mvLabel(s))}</button>`).join('');
+    const rows = mvPick ? mvPick.rows : [];
+    const keep = $('mvRow').value;
+    $('mvRow').innerHTML = rows.map((r) => `<option value="${esc(r.row)}">${esc(r.row)}</option>`).join('');
+    if (rows.some((r) => r.row === keep)) $('mvRow').value = keep;
+    mvCheck();
+  }
+  function mvSeat() {
+    const n = $('mvNum').value.replace(/\D/g, '');
+    return n ? `${$('mvRow').value}${Number(n)}` : '';
+  }
+  function mvCheck() {
+    const r = mvPick && mvPick.rows.find((x) => x.row === $('mvRow').value);
+    $('mvHint').textContent = r ? t('Baris {row}: kerusi {from} hingga {to}', { row: r.row, from: r.from, to: r.to }) : '';
+    const seat = mvSeat();
+    const n = Number($('mvNum').value);
+    const bad = !r || !n || n < r.from || n > r.to || String(r.missing || '').split(/[,\s]+/).map(Number).includes(n);
+    const same = mvPick && order && mvPick.id === order.showing_id && seat === order.seat;
+    $('mvGo').disabled = bad || same;
+    $('mvTo').hidden = bad || same;
+    if (!bad && !same) $('mvTo').innerHTML = `<span>${esc(order.hall_name)} · ${esc(order.seat)}</span><b aria-hidden="true">→</b><strong>${esc(mvPick.hall_name)} · ${esc(seat)}</strong>`;
+  }
+  async function openMv() {
+    closeSc();
+    $('mvErr').hidden = true; $('mvNum').value = '';
+    $('mvNow').textContent = t('Sekarang: {hall}, kerusi {seat}', { hall: order.hall_name, seat: order.seat });
+    try { mvShowings = await api('/api/public/showings'); } catch { mvShowings = []; }
+    // Tayangan semasa sentiasa ada (walaupun sudah ditutup untuk pesanan baru).
+    if (!mvShowings.some((s) => s.id === order.showing_id)) {
+      mvShowings.unshift({ id: order.showing_id, hall_name: order.hall_name, film: order.film || '', start: '', rows: order.rows });
+    }
+    mvPick = mvShowings.find((s) => s.id === order.showing_id);
+    const m = /^([A-Z]+)/i.exec(order.seat || '');
+    mvPaintHalls();
+    if (m) { $('mvRow').value = m[1]; mvCheck(); }
+    $('mvSheet').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+  }
+  $('mvBtn').addEventListener('click', openMv);
+  $('scMove').addEventListener('click', openMv);
+  $('mvHalls').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-s]');
+    if (!b) return;
+    mvPick = mvShowings.find((s) => String(s.id) === b.dataset.s) || mvPick;
+    mvPaintHalls();
+  });
+  $('mvRow').addEventListener('change', mvCheck);
+  $('mvNum').addEventListener('input', () => { $('mvErr').hidden = true; mvCheck(); });
+  $('mvKeep').addEventListener('click', closeMv);
+  $('mvSheet').addEventListener('click', (e) => { if (e.target === $('mvSheet')) closeMv(); });
+  $('mvGo').addEventListener('click', async () => {
+    $('mvGo').disabled = true;
+    try {
+      const out = await api(`/api/public/orders/${encodeURIComponent(id)}/move`, { method: 'POST', body: { t: tok, showingId: mvPick.id, seat: mvSeat() } });
+      closeMv();
+      render(out);
+      SP.toast(t('Kerusi ditukar. Candy bar sudah dimaklumkan.'));
+    } catch (err) {
+      $('mvErr').textContent = err.message; $('mvErr').hidden = false;
+      mvCheck();
     }
   });
 

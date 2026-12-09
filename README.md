@@ -106,6 +106,15 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - **Halaman tambahan (add-on).** Aliran pesanan kini 4 langkah: kerusi → menu → **tambahan** → sahkan. Halaman tambahan mencadangkan sehingga 6 item yang belum ada dalam troli (kategori minuman/snek dahulu, kemudian item RM12 ke bawah, paling laris diutamakan), dengan senarai troli dan butang "Tak perlu, teruskan". Jika tiada cadangan, terus ke sahkan. Juga digunakan dalam mod Tambah item dan Pesan lagi. Admin boleh pilih sendiri item cadangan dengan suis **Add-on** di Admin › Menu; jika ada item yang dihidupkan, hanya item itu dicadangkan (ikut susunan menu, maksimum 8). Import Excel tidak memadam tanda Add-on.
 - **Rating penonton.** Selepas pesanan sampai, halaman jejak minta rating 1–5 bintang dan komen pilihan (sekali sahaja). Admin › Laporan tunjuk purata, taburan bintang, rating ikut runner dan komen terkini (rating 1–2 ditanda merah).
 - **Amaran pesanan hampir tutup.** Dalam 10 minit terakhir sebelum pesanan untuk tayangan ditutup, penonton nampak jalur oren melekat di atas ("Pesanan tutup dalam N minit, hantar sebelum HH:MM") dan kad dewan bertanda "⏰ Tutup dalam N min". Selepas tutup, jalur bertukar merah.
+### Penonton tukar dewan / kerusi (tersalah pilih)
+
+- Halaman pesanan ada butang **Salah dewan atau kerusi? Tukar di sini** selagi pesanan belum sampai (Baru, Disediakan, Siap, Dalam perjalanan).
+- Popup: pilih dewan, baris dan nombor kerusi. Ada semakan kerusi wujud, dan tunjuk "C6 → B5" sebelum tekan **Tukar kerusi**.
+- Dalam popup batal, bila pilih "Tersalah kerusi atau dewan", keluar jalan pintas **Tak perlu batal. Tukar dewan / kerusi sahaja**.
+- Had tukar: tetapan admin `customer_move_limit` (lalai 2 kali, 0 = mati). Pesanan "Pesan lagi" ke kerusi yang sama ikut ditukar sekali.
+- Skrin candy bar: **alarm kuat** (bunyi sama macam amaran lambat) dengan popup berjalur kuning **KERUSI DITUKAR!**, kerusi lama dicoret, kerusi baru besar. Alarm berulang setiap 12 saat sehingga staff tekan **Faham, kerusi baru**. Kalau runner sedang hantar, ada peringatan untuk beritahu runner.
+- Tiket dan kad runner tunjuk tag "🔄 Kerusi ditukar · dulu Cinema 2 · C6". Peta hantaran ikut kerusi baru.
+
 ### Penonton batal pesanan sendiri
 
 - Dalam masa **2 minit** selepas pesan (tetapan admin `Penonton boleh batal (minit)`, 0 = mati), halaman pesanan papar butang **Batal pesanan** dengan kiraan masa.

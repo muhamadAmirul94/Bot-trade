@@ -229,6 +229,16 @@ function createApp(config) {
     res.json(O.publicView(db, r, now()));
   }));
 
+  // Penonton tersalah dewan/kerusi: tukar sendiri, candy bar dapat alarm.
+  api.post('/public/orders/:id/move', wrap((req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    const b = req.body || {};
+    if (!row || !safeEqual(row.token, String(b.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    const r = O.moveOrder(db, row.id, { showingId: b.showingId, seat: b.seat }, now());
+    r.ids.forEach((i) => notify(i));
+    res.json(O.publicView(db, r.order, now()));
+  }));
+
   // Rating penonton selepas pesanan sampai.
   api.post('/public/orders/:id/rate', wrap((req, res) => {
     const row = O.getOrderRow(db, req.params.id);
