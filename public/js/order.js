@@ -6,9 +6,6 @@
   const q = new URLSearchParams(location.search);
   const id = q.get('id');
   const tok = q.get('t');
-  // Dipaparkan dalam skrin staff (bingkai telefon): tanpa bunyi, loceng, butang panggil dan butang bahasa.
-  const EMBED = q.get('embed') === '1' && window.top !== window;
-  if (EMBED) document.documentElement.classList.add('embed');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   SP.popcornSky($('pops'));
@@ -120,7 +117,7 @@
   };
   // Bunyi notifikasi untuk pelanggan (masa tambahan, siap, dalam perjalanan, sampai).
   // Pelayar perlukan satu ketik dahulu; selepas itu bunyi dibenarkan sepanjang laman dibuka.
-  let soundOn = !EMBED && SP.store.get('sp_csound') !== false;
+  let soundOn = SP.store.get('sp_csound') !== false;
   let soundOk = false;
   const paintBell = () => {
     const b = $('bell');
@@ -135,7 +132,6 @@
   };
   let lastChime = 0;
   const notify = (kind, buzz) => {
-    if (EMBED) return;
     // Status boleh lompat dua kali serentak (siap -> dalam perjalanan): jangan bunyi bertindih.
     if (Date.now() - lastChime < 2500 && kind !== 'done') return;
     lastChime = Date.now();
@@ -154,7 +150,7 @@
     if (soundOn) { armSound(); setTimeout(() => SP.chime('info'), 120); }
     paintBell();
   });
-  if (!EMBED) SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); });
+  SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); });
 
   let heroStatus = '';
   let delaySeen; // masa tambahan terakhir yang sudah ditunjuk (undefined = belum muat)

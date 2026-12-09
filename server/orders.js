@@ -194,7 +194,6 @@ function publicView(db, order, now = new Date()) {
 function staffView(order, now = new Date(), settings) {
   return {
     id: order.id,
-    token: order.token, // untuk paparan langsung halaman penonton di skrin staff
     number: orderNumber(order.id),
     hall_code: order.hall_code,
     hall_name: order.hall_name,
@@ -242,7 +241,18 @@ function staffOrders(db, now = new Date()) {
        ORDER BY o.created_at`
     )
     .all(since, since);
-  return rows.map((o) => staffView(o, now, settings));
+  // Pelan dewan untuk peta hantaran runner (hanya pesanan yang siap/dalam perjalanan).
+  const hallCache = new Map();
+  return rows.map((o) => {
+    const v = staffView(o, now, settings);
+    if (o.status === 'ready' || o.status === 'on_the_way') {
+      if (!hallCache.has(o.hall_code)) {
+        hallCache.set(o.hall_code, hallRows(db, o.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' })));
+      }
+      v.rows = hallCache.get(o.hall_code);
+    }
+    return v;
+  });
 }
 
 function requireOrder(db, id) {

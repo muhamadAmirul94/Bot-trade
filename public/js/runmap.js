@@ -1,0 +1,160 @@
+// Peta hantaran runner: satu pelan dewan bagi setiap dewan, semua kerusi yang perlu dihantar ditanda
+// dengan nombor ikut susunan hantar (paling dekat dengan pintu masuk dahulu) dan satu laluan melalui semuanya.
+(function () {
+  const SP = window.SP;
+  const { esc, t } = SP;
+  const isBean = (r) => /beanie|bean bag|beanbag/i.test(r.type || '');
+  const rowOf = (seat) => String(seat || '').match(/^[A-Za-z]+/)?.[0] || '';
+  const numOf = (seat) => Number(String(seat || '').replace(/^[A-Za-z]+/, '')) || 0;
+
+  /** Pilih pintu: hanya satu pintu -> itu; dua pintu -> sebelah yang lebih dekat dengan kebanyakan kerusi. */
+  function pickSide(door, orders, maxSeat) {
+    const d = String(door || '').toLowerCase();
+    const kiri = d.includes('kiri');
+    const kanan = d.includes('kanan');
+    if (kiri && kanan) {
+      const avg = orders.reduce((a, o) => a + numOf(o.seat), 0) / orders.length;
+      return avg <= (maxSeat + 1) / 2 ? 'Kiri' : 'Kanan';
+    }
+    return kanan ? 'Kanan' : 'Kiri';
+  }
+
+  /** Lukis satu dewan. Pulang { html, seq } (seq = pesanan ikut susunan hantar). */
+  function hall(orders) {
+    const o0 = orders[0];
+    const rows = o0.rows && o0.rows.length ? o0.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
+    const maxSeat = Math.max(...rows.map((r) => r.to));
+    const W = 340;
+    const side = 34;
+    const top = 34;
+    const cw = (W - side * 2) / maxSeat;
+    const allBean = rows.every(isBean);
+    const rh = Math.min(allBean ? 34 : 22, Math.max(12, 220 / rows.length));
+    const sh = rh * 0.72;
+    const H = top + rows.length * rh + 40;
+    const entry = pickSide(o0.door, orders, maxSeat);
+    const left = entry !== 'Kanan';
+    const kx = left ? 12 : W - 12;
+    const ky = H - 18;
+    const want = new Map(orders.map((o) => [String(o.seat).toUpperCase(), o]));
+    const myRows = new Set(orders.map((o) => rowOf(o.seat).toUpperCase()));
+    const spots = new Map(); // kerusi -> kedudukan
+    let seats = '';
+    let labels = '';
+    const fs = Math.max(6, Math.min(9.5, rh * 0.6));
+    const nfs = Math.min(sh * 0.5, (cw * 0.84) / 1.7);
+    rows.forEach((r, i) => {
+      const hot = myRows.has(String(r.row).toUpperCase());
+      const y = (top + i * rh + rh / 2).toFixed(1);
+      const style = `dy=".35em" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${hot ? 800 : 600}" fill="${hot ? '#ffcc33' : '#8c7d83'}"`;
+      labels += `<text x="${side - 11}" y="${y}" ${style}>${esc(r.row)}</text><text x="${W - side + 11}" y="${y}" ${style}>${esc(r.row)}</text>`;
+      const miss = new Set(String(r.missing || '').split(',').map((x) => Number(x.trim())));
+      const lane = top + i * rh;
+      if (isBean(r)) {
+        for (let n = r.from; n <= r.to; n += 2) {
+          const pair = [n, n + 1].filter((k) => k <= r.to && !miss.has(k));
+          if (!pair.length) continue;
+          const span = cw * pair.length;
+          const bw = span * 0.7;
+          const bx = side + (n - 1) * cw + (span - bw) / 2;
+          const by = lane + (rh - sh) / 2;
+          const hits = pair.filter((k) => want.has(`${r.row}${k}`.toUpperCase()));
+          hits.forEach((k) => {
+            const half = pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0;
+            spots.set(`${r.row}${k}`.toUpperCase(), { x: bx + bw / 2 + half, y: by, lane, cy: by + sh * 0.45, r: Math.min(bw / 2, 9), i });
+          });
+          const me = hits.length > 0;
+          const fill = me ? '#ffcc33' : '#c995c0';
+          const dark = me ? '#d9a400' : '#9c6a94';
+          const arm = Math.max(3, bw * 0.09);
+          seats += `<g${me ? ' class="my-seat"' : ''}>
+            <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
+            <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
+            <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/></g>`;
+          seats += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by + sh * 0.31).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${Math.min(sh * 0.42, 9).toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#4a2a45'}">${pair.join(' · ')}</text>`;
+        }
+        return;
+      }
+      for (let n = r.from; n <= r.to; n++) {
+        if (miss.has(n)) continue;
+        const sw = cw * 0.84;
+        const x = side + (n - 1) * cw + cw * 0.08;
+        const sy = lane + (rh - sh) / 2;
+        const key = `${r.row}${n}`.toUpperCase();
+        const me = want.has(key);
+        if (me) spots.set(key, { x: x + sw / 2, y: sy, lane, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
+        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : ''}/>`;
+        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 600}" fill="${me ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
+      }
+    });
+
+    // Susunan hantar: baris paling dekat dengan pintu (bawah) dahulu, dalam baris yang sama ikut jarak dari lorong.
+    const placed = orders.map((o) => ({ o, p: spots.get(String(o.seat).toUpperCase()) }));
+    const known = placed.filter((x) => x.p).sort((a, b) => (b.p.i - a.p.i) || (Math.abs(a.p.x - kx) - Math.abs(b.p.x - kx)));
+    const unknown = placed.filter((x) => !x.p);
+    const seq = [...known, ...unknown].map((x) => x.o);
+
+    // Laluan: naik lorong, masuk baris ke kerusi, keluar semula ke lorong, ulang.
+    let d = `M${kx} ${ky}`;
+    let cur = null;
+    known.forEach(({ p }) => {
+      if (cur && cur.lane === p.lane) d += ` V${cur.lane.toFixed(1)} H${p.x.toFixed(1)} V${p.y.toFixed(1)}`;
+      else {
+        if (cur) d += ` V${cur.lane.toFixed(1)} H${kx}`;
+        d += ` V${p.lane.toFixed(1)} H${p.x.toFixed(1)} V${p.y.toFixed(1)}`;
+      }
+      cur = p;
+    });
+
+    // Pin bernombor di setiap kerusi.
+    const pins = known.map(({ p }, k) => `
+      <g class="seat-ping" aria-hidden="true" transform="translate(${p.x.toFixed(1)} ${p.cy.toFixed(1)})">
+        <circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/></g>
+      <g class="seat-pin" transform="translate(${p.x.toFixed(1)} ${(p.cy - p.r - 2).toFixed(1)})"><g class="pin-in">
+        <path d="M0 0 C-2.6 -5 -8 -8 -8 -13 A8 8 0 0 1 8 -13 C8 -8 2.6 -5 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.3"/>
+        <text y="-13" dy=".36em" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${k + 1}</text></g></g>`).join('');
+
+    const kText = 'CANDY BAR';
+    const kW = 30 + kText.length * 8;
+    const kLabelX = left ? 1 + 22 + (kW - 22) / 2 : W - 1 - 22 - (kW - 22) / 2;
+    const svg = `<svg class="rm-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('Pelan dewan {h}', { h: o0.hall_name }))}">
+      <rect class="scr-halo" x="${W * 0.2 - 3}" y="5" width="${W * 0.6 + 6}" height="11" rx="5" fill="#cfe6ff"/>
+      <rect class="scr" x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
+      <text x="${W / 2}" y="26" text-anchor="middle" font-size="7.5" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>
+      ${seats}${labels}
+      <rect x="${left ? 1 : W - 1 - kW}" y="${H - 30}" width="${kW}" height="24" rx="6" fill="#f4f1f2"/>
+      <text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
+      ${known.length ? `<path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+      <path class="rm-route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>` : ''}
+      <g transform="translate(${kx} ${ky + 6})"><g transform="scale(${left ? 0.95 : -0.95} 0.95)">${SP.art.crew(true)}</g></g>
+      ${pins}
+    </svg>`;
+
+    const html = `<section class="rm-hall">
+      <header class="rm-head"><b>${esc(o0.hall_name)}</b><span class="rm-door">🚪 ${esc(t(`Masuk pintu ${entry.toLowerCase()}`))}</span>
+        <span class="rm-count">${esc(t('{n} hantaran', { n: orders.length }))}</span></header>
+      ${svg}
+      <ol class="rm-seq">${seq.map((o, k) => `<li><span class="rm-n">${k + 1}</span><b>${esc(o.seat)}</b>${o.customer_name ? `<span class="muted">${esc(o.customer_name)}</span>` : ''}</li>`).join('<li class="rm-arrow" aria-hidden="true">→</li>')}</ol>
+    </section>`;
+    return { html, seq, entry };
+  }
+
+  /** Semua hantaran runner, dikumpul ikut dewan. Pulang { html, order: Map(id -> nombor susunan) }. */
+  SP.runMap = function (orders) {
+    const groups = new Map();
+    orders.forEach((o) => {
+      if (!groups.has(o.hall_code)) groups.set(o.hall_code, []);
+      groups.get(o.hall_code).push(o);
+    });
+    const parts = [];
+    const order = new Map();
+    let base = 0;
+    [...groups.values()].forEach((g) => {
+      const { html, seq, entry } = hall(g);
+      parts.push(html);
+      seq.forEach((o, k) => order.set(o.id, { n: k + 1, rank: base + k, entry, multi: seq.length > 1 }));
+      base += seq.length;
+    });
+    return { html: parts.join(''), order };
+  };
+})();

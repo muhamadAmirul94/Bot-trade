@@ -820,21 +820,28 @@ html.sos-on, html.sos-on body { overflow: hidden; }
 @keyframes nudgeGlow { 50% { box-shadow: 0 6px 30px rgba(255,59,79,.75), inset 0 -3px 0 rgba(0,0,0,.25); } }
 @media (prefers-reduced-motion: reduce) { .nudge-btn, .nb-row.calling .nb-ico { animation: none; } }
 
-/* Skrin staff: paparan langsung telefon penonton di sebelah kad "Hantar sekarang" */
-.mine-pair { display: flex; gap: 18px; align-items: flex-start; }
-.mine-slot { flex: 0 1 340px; min-width: 0; }
-.mine-slot > .card { height: 100%; }
-.staff-page .mine { grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); }
-.phone-live { margin: 0; display: grid; gap: 8px; justify-items: center; flex: 0 0 auto; }
-.phone-live figcaption { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; background: rgba(46,196,110,.15); color: #7ff0aa; font-size: 13px; font-weight: 800; }
-.pl-dot { width: 8px; height: 8px; border-radius: 50%; background: #2ec46e; box-shadow: 0 0 0 0 rgba(46,196,110,.6); animation: plPulse 1.6s ease-out infinite; }
-@keyframes plPulse { to { box-shadow: 0 0 0 8px rgba(46,196,110,0); } }
-/* Telefon 390x780 dikecilkan 0.75 -> 293x585 */
-.phone-frame { position: relative; width: 309px; height: 601px; padding: 8px; border-radius: 42px; background: #111; box-shadow: 0 0 0 2px #3a3a3e, 0 18px 50px rgba(0,0,0,.55); overflow: hidden; }
-.phone-frame iframe { width: 390px; height: 780px; border: 0; border-radius: 46px; transform: scale(.75); transform-origin: 0 0; background: #0d0b0c; display: block; }
-.phone-notch { position: absolute; top: 14px; left: 50%; width: 86px; height: 22px; margin-left: -43px; border-radius: 99px; background: #000; z-index: 1; pointer-events: none; }
-@media (max-width: 760px) { .phone-live { display: none; } .mine-slot { flex: 1 1 auto; } }
-@media (prefers-reduced-motion: reduce) { .pl-dot { animation: none; } }
-/* Halaman penonton dalam bingkai telefon staff */
-html.embed .bell, html.embed #nudgeBox, html.embed .lang { display: none !important; }
-html.embed body { padding-top: 26px; }
+/* Peta hantaran runner: semua kerusi yang perlu dihantar, bernombor ikut susunan */
+.staff-page .mine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 460px); grid-template-areas: "cards map"; align-items: start; }
+.mine-cards { grid-area: cards; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.run-map { grid-area: map; position: sticky; top: 12px; display: grid; gap: 12px; padding: 14px; border-radius: 20px; background: rgba(20,16,18,.92); box-shadow: 0 0 0 2px rgba(255,204,51,.25), 0 10px 30px rgba(0,0,0,.4); }
+.rm-title { font-weight: 900; font-size: 17px; color: #ffcc33; }
+.rm-body { display: grid; gap: 14px; }
+.rm-hall { display: grid; gap: 8px; }
+.rm-hall + .rm-hall { padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.15); }
+.rm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rm-head b { font-size: 18px; }
+.rm-door { color: #ffd98a; font-size: 14px; font-weight: 700; }
+.rm-count { margin-left: auto; padding: 2px 10px; border-radius: 99px; background: rgba(255,204,51,.15); color: #ffcc33; font-size: 13px; font-weight: 800; }
+.rm-svg { width: 100%; height: auto; display: block; border-radius: 14px; background: #160f12; }
+.rm-route { animation: march .8s linear infinite; }
+.rm-seq { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rm-seq li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 99px; background: rgba(255,255,255,.06); font-size: 14px; }
+.rm-seq li.rm-arrow { padding: 0; background: none; color: #ffcc33; font-weight: 900; }
+.rm-n, .mc-n { display: inline-grid; place-items: center; border-radius: 50%; background: #e2405c; color: #fff; font-weight: 900; box-shadow: 0 0 0 2px #fff; }
+.rm-n { width: 24px; height: 24px; font-size: 13px; }
+.mc-n { width: 40px; height: 40px; font-size: 22px; flex: 0 0 auto; }
+@media (max-width: 860px) {
+  .staff-page .mine { grid-template-columns: 1fr; grid-template-areas: "map" "cards"; }
+  .run-map { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .rm-route { animation: none; } }
