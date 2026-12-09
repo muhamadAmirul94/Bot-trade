@@ -288,9 +288,14 @@
     const kLabelX = left ? 1 + 22 + (kW - 22) / 2 : W - 1 - 22 - (kW - 22) / 2;
     $('map').setAttribute('viewBox', `0 0 ${W} ${H}`);
     $('map').innerHTML = `
-      <defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-      <polygon points="${W * 0.2},12 ${W * 0.8},12 ${W * 0.92},${top - 4} ${W * 0.08},${top - 4}" fill="url(#glow)"/>
-      <rect x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
+      <defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="tint" x1="0" y1="0" x2="0" y2="1"><stop class="tint-stop" offset="0" stop-color="#9fd0ff" stop-opacity=".5"/><stop class="tint-stop" offset="1" stop-color="#9fd0ff" stop-opacity="0"/></linearGradient></defs>
+      <g class="scr-light" aria-hidden="true">
+        <polygon class="scr-glow" points="${W * 0.2},12 ${W * 0.8},12 ${W * 0.92},${top - 4} ${W * 0.08},${top - 4}" fill="url(#glow)"/>
+        <polygon class="scr-tint" points="${W * 0.2},12 ${W * 0.8},12 ${W * 0.92},${top - 4} ${W * 0.08},${top - 4}" fill="url(#tint)"/>
+      </g>
+      <rect class="scr-halo" x="${W * 0.2 - 3}" y="5" width="${W * 0.6 + 6}" height="11" rx="5" fill="#cfe6ff"/>
+      <rect class="scr" x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       ${seats}
       ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>

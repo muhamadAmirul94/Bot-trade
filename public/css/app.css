@@ -644,3 +644,22 @@ body.crew-seen .crew-tip { display: none; }
 body[data-st=delivered] .seat-ping, body[data-st=cancelled] .seat-ping, body[data-st=cancelled] .seat-pin { display: none; }
 body[data-st=delivered] .my-seat, body[data-st=delivered] .my-seat rect, body[data-st=delivered] .seat-pin .pin-in { animation: none; }
 @media (prefers-reduced-motion: reduce) { .my-seat, .my-seat rect, .seat-ping circle, .seat-pin .pin-in { animation: none; } }
+
+/* Skrin wayang di peta: cahaya berkelip dan bertukar warna macam filem sedang ditayang */
+.scr { animation: scrColor 7s linear infinite, scrFlick 2.3s steps(1) infinite; }
+.scr-halo { opacity: .5; filter: blur(3px); animation: scrColor 7s linear infinite, haloFlick 2.3s steps(1) infinite; }
+.scr-glow { animation: beamFlick 2.3s steps(1) infinite; }
+.scr-tint { animation: beamFlick 2.3s steps(1) infinite; }
+@keyframes scrColor {
+  0% { fill: #f4f1f2; } 14% { fill: #9fd0ff; } 28% { fill: #ffe0a3; } 42% { fill: #ffffff; }
+  57% { fill: #ffb3c1; } 71% { fill: #b8f2d0; } 85% { fill: #fff2c2; } 100% { fill: #f4f1f2; }
+}
+@keyframes scrFlick { 0% { opacity: 1; } 18% { opacity: .82; } 22% { opacity: 1; } 47% { opacity: .9; } 53% { opacity: 1; } 71% { opacity: .75; } 74% { opacity: 1; } 90% { opacity: .88; } }
+@keyframes haloFlick { 0% { opacity: .35; } 18% { opacity: .2; } 22% { opacity: .4; } 47% { opacity: .28; } 53% { opacity: .45; } 71% { opacity: .15; } 74% { opacity: .38; } 90% { opacity: .25; } }
+@keyframes beamFlick { 0% { opacity: 1; } 18% { opacity: .7; } 22% { opacity: 1.1; } 47% { opacity: .85; } 53% { opacity: 1; } 71% { opacity: .6; } 74% { opacity: 1; } 90% { opacity: .8; } }
+@keyframes tintColor {
+  0% { stop-color: #ffffff; } 14% { stop-color: #6fb6ff; } 28% { stop-color: #ffc56b; } 42% { stop-color: #ffffff; }
+  57% { stop-color: #ff7d98; } 71% { stop-color: #6fe3a5; } 85% { stop-color: #ffe08a; } 100% { stop-color: #ffffff; }
+}
+.tint-stop { animation: tintColor 7s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .scr, .scr-halo, .scr-glow, .scr-tint, .tint-stop { animation: none; } }
