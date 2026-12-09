@@ -106,6 +106,13 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - **Halaman tambahan (add-on).** Aliran pesanan kini 4 langkah: kerusi → menu → **tambahan** → sahkan. Halaman tambahan mencadangkan sehingga 6 item yang belum ada dalam troli (kategori minuman/snek dahulu, kemudian item RM12 ke bawah, paling laris diutamakan), dengan senarai troli dan butang "Tak perlu, teruskan". Jika tiada cadangan, terus ke sahkan. Juga digunakan dalam mod Tambah item dan Pesan lagi. Admin boleh pilih sendiri item cadangan dengan suis **Add-on** di Admin › Menu; jika ada item yang dihidupkan, hanya item itu dicadangkan (ikut susunan menu, maksimum 8). Import Excel tidak memadam tanda Add-on.
 - **Rating penonton.** Selepas pesanan sampai, halaman jejak minta rating 1–5 bintang dan komen pilihan (sekali sahaja). Admin › Laporan tunjuk purata, taburan bintang, rating ikut runner dan komen terkini (rating 1–2 ditanda merah).
 - **Amaran pesanan hampir tutup.** Dalam 10 minit terakhir sebelum pesanan untuk tayangan ditutup, penonton nampak jalur oren melekat di atas ("Pesanan tutup dalam N minit, hantar sebelum HH:MM") dan kad dewan bertanda "⏰ Tutup dalam N min". Selepas tutup, jalur bertukar merah.
+### Nama dewan dan jumlah kerusi
+
+- Pelan dewan (halaman pesanan penonton dan peta hantaran runner) tunjuk nama dewan dan jumlah kerusi di sudut bawah, bertentangan dengan kotak Candy Bar.
+- Kad pilih dewan dan popup tukar dewan/kerusi juga tunjuk jumlah kerusi setiap dewan.
+- Jumlah dikira dari susun atur Excel (tolak nombor kerusi yang tiada).
+- Bila penonton tukar dewan, pelan dewan terus dilukis semula dengan dewan dan jumlah kerusi baru.
+
 ### Resit penonton
 
 - Selepas pesanan sampai, halaman pesanan ada butang **🧾 Simpan resit**.

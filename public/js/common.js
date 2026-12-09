@@ -413,7 +413,16 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  // Jumlah kerusi sebenar dalam dewan (tolak nombor yang tiada).
+  function seatCount(rows) {
+    return (rows || []).reduce((sum, r) => {
+      const miss = new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
+      let n = 0;
+      for (let i = Number(r.from); i <= Number(r.to); i++) if (!miss.has(i)) n++;
+      return sum + n;
+    }, 0);
+  }
+  window.SP = { seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

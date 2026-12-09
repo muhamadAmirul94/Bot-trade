@@ -155,6 +155,8 @@
       <rect class="scr-halo" x="${W * 0.2 - 3}" y="5" width="${W * 0.6 + 6}" height="11" rx="5" fill="#cfe6ff"/>
       <rect class="scr" x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       <text x="${W / 2}" y="26" text-anchor="middle" font-size="7.5" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>
+      <text x="${left ? W - 4 : 4}" y="${H - 21}" text-anchor="${left ? 'end' : 'start'}" font-size="11" font-weight="900" fill="#ffcc33" letter-spacing="1">${esc(o0.hall_name.toUpperCase())}</text>
+      <text x="${left ? W - 4 : 4}" y="${H - 8}" text-anchor="${left ? 'end' : 'start'}" font-size="9" font-weight="700" fill="#a99aa0">${esc(t('{n} kerusi', { n: SP.seatCount(rows) }))}</text>
       ${seats}${labels}
       <rect x="${left ? 1 : W - 1 - kW}" y="${H - 30}" width="${kW}" height="24" rx="6" fill="#f4f1f2"/>
       <text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
@@ -165,7 +167,7 @@
     </svg>`;
 
     const html = `<section class="rm-hall">
-      <header class="rm-head"><b>${esc(o0.hall_name)}</b><span class="rm-door">🚪 ${esc(t(`Masuk pintu ${entry.toLowerCase()}`))}</span>
+      <header class="rm-head"><b>${esc(o0.hall_name)}</b><span class="rm-seats">${esc(t('{n} kerusi', { n: SP.seatCount(rows) }))}</span><span class="rm-door">🚪 ${esc(t(`Masuk pintu ${entry.toLowerCase()}`))}</span>
         <span class="rm-count">${esc(t('{n} hantaran', { n: orders.length }))}</span></header>
       ${svg}
       <ol class="rm-seq">${stops.map((st) => { const o = st.orders[0]; return `<li><span class="rm-n">${st.n}</span><b>${esc(o.seat)}</b>${o.customer_name ? `<span class="muted">${esc(o.customer_name)}</span>` : ''}${st.orders.length > 1 ? `<span class="rm-x">×${st.orders.length}</span>` : ''}</li>`; }).join('<li class="rm-arrow" aria-hidden="true">→</li>')}</ol>

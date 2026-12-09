@@ -226,6 +226,7 @@ window.SP_EN = {
   'Dalam troli': 'In your cart',
   'Teruskan ke sahkan': 'Continue to confirm',
   'Teruskan': 'Continue',
+  '{n} kerusi': '{n} seats',
   'Simpan resit': 'Save receipt',
   'Simpan gambar resit ke galeri atau kongsi.': 'Save the receipt image to your gallery or share it.',
   'Resit anda': 'Your receipt',

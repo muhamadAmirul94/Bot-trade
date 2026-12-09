@@ -110,7 +110,7 @@
       .map((s) => {
         const on = state.showing && state.showing.id === s.id;
         return `<button class="opt hall${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}">
-          ${miniCinema(noFilmLayout())}<b>${esc(s.hall_name)}</b><span class="radio"></span>
+          ${miniCinema(noFilmLayout())}<b>${esc(s.hall_name)}${s.rows && s.rows.length ? `<span class="hall-seats">${esc(t('{n} kerusi', { n: SP.seatCount(s.rows) }))}</span>` : ''}</b><span class="radio"></span>
           ${s.film ? `<small>${esc(s.film)}, ${esc(s.start)}</small>` : ''}
           ${s.cutoff && s.cutoff - Date.now() <= CLOSING_MIN * 60000 ? `<small class="hall-closing">⏰ ${esc(t('Tutup dalam {n} min', { n: Math.max(1, Math.ceil((s.cutoff - Date.now()) / 60000)) }))}</small>` : ''}</button>`;
       })

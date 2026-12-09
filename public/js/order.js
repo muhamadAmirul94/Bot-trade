@@ -198,7 +198,7 @@
 
   // ---------- pelan dewan ----------
   function drawMap(o) {
-    const key = JSON.stringify([o.rows, o.seat, o.entry]);
+    const key = JSON.stringify([o.hall_name, o.rows, o.seat, o.entry]);
     if (key === layoutKey) return;
     layoutKey = key;
     const rows = o.rows.length ? o.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
@@ -296,6 +296,8 @@
       </g>
       <rect class="scr-halo" x="${W * 0.2 - 3}" y="5" width="${W * 0.6 + 6}" height="11" rx="5" fill="#cfe6ff"/>
       <rect class="scr" x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
+      <text class="map-hall" x="${left ? W - 4 : 4}" y="${H - 21}" text-anchor="${left ? 'end' : 'start'}" font-size="11" font-weight="900" fill="#ffcc33" letter-spacing="1">${esc(o.hall_name.toUpperCase())}</text>
+      <text class="map-seats" x="${left ? W - 4 : 4}" y="${H - 8}" text-anchor="${left ? 'end' : 'start'}" font-size="9" font-weight="700" fill="#a99aa0">${esc(t('{n} kerusi', { n: SP.seatCount(o.rows) }))}</text>
       ${seats}
       ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
@@ -611,7 +613,7 @@
     if (!o.can_move && !$('mvSheet').hidden) closeMv();
   }
   function closeMv() { $('mvSheet').hidden = true; document.documentElement.classList.remove('sheet-open'); }
-  const mvLabel = (s) => `${s.hall_name}${s.film ? ` · ${s.film}${s.start ? ` ${s.start}` : ''}` : ''}`;
+  const mvLabel = (s) => `${s.hall_name}${s.film ? ` · ${s.film}${s.start ? ` ${s.start}` : ''}` : ''}${s.rows && s.rows.length ? ` · ${t('{n} kerusi', { n: SP.seatCount(s.rows) })}` : ''}`;
   function mvPaintHalls() {
     $('mvHalls').innerHTML = mvShowings.map((s) => `<button type="button" data-s="${s.id}" class="${mvPick && mvPick.id === s.id ? 'on' : ''}" aria-pressed="${!!(mvPick && mvPick.id === s.id)}">${esc(mvLabel(s))}</button>`).join('');
     const rows = mvPick ? mvPick.rows : [];

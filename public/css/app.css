@@ -955,3 +955,8 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .receipt-box { margin-top: 14px; display: grid; gap: 6px; text-align: center; }
 .rc-sheet { max-height: 92vh; overflow: auto; }
 .rc-img { display: block; width: 100%; max-width: 380px; margin: 0 auto; border-radius: 12px; -webkit-touch-callout: default; user-select: auto; }
+
+/* Jumlah kerusi dewan */
+.hall-seats { display: block; font-size: 12px; font-weight: 600; color: var(--mute); }
+.opt.hall.on .hall-seats { color: var(--pop); }
+.rm-seats { font-size: 12px; color: var(--mute); font-weight: 700; }
