@@ -95,8 +95,15 @@
     const left = (o.entry || o.door) !== 'Kanan';
     const aisleX = left ? side / 2 : W - side / 2;
     let seats = '';
+    let labels = '';
     let target = null;
+    const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
+    const myNum = Number(String(o.seat || '').replace(/^[A-Za-z]+/, ''));
+    const fs = Math.max(6, Math.min(9, cw * 0.5, rh * 0.6));
+    const labelX = left ? W - side / 2 : side / 2; // huruf baris di sebelah yang bukan lorong
     rows.forEach((r, i) => {
+      const mine = r.row === myRow;
+      labels += `<text x="${labelX}" y="${(top + i * rh + rh / 2).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${mine ? 800 : 600}" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
       const miss = new Set(String(r.missing || '').split(',').map((x) => Number(x.trim())));
       for (let n = r.from; n <= r.to; n++) {
         if (miss.has(n)) continue;
@@ -108,6 +115,14 @@
       }
     });
     if (!target) target = { x: W / 2, y: top, lane: top };
+    // Nombor kerusi di bawah baris terakhir (selang satu jika terlalu rapat); nombor kerusi sendiri sentiasa ditunjuk.
+    const numY = top + rows.length * rh + 9;
+    const step = cw < 11 ? 2 : 1;
+    for (let n = 1; n <= maxSeat; n++) {
+      const mine = n === myNum;
+      if (!mine && (n - 1) % step) continue;
+      labels += `<text x="${(side + (n - 1) * cw + cw / 2).toFixed(1)}" y="${numY.toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${mine ? 800 : 500}" fill="${mine ? '#ffcc33' : '#8c7d83'}">${n}</text>`;
+    }
     const kx = aisleX;
     const ky = H - 18;
     const d = `M${kx} ${ky} V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
@@ -122,6 +137,7 @@
       <polygon points="${W * 0.2},12 ${W * 0.8},12 ${W * 0.92},${top - 4} ${W * 0.08},${top - 4}" fill="url(#glow)"/>
       <rect x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       ${seats}
+      ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
