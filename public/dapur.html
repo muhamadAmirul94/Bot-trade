@@ -324,6 +324,32 @@
       </div></div>`;
   }
 
+  // Kad "Hantar sekarang" + paparan langsung telefon penonton di sebelahnya. Bingkai telefon dikekalkan
+  // (tidak dimuat semula setiap kali papan dikemas kini); hanya kad dilukis semula.
+  function paintMine(mine) {
+    const box = $('mine');
+    const keep = new Set(mine.map((o) => String(o.id)));
+    [...box.children].forEach((el) => { if (!keep.has(el.dataset.id)) el.remove(); });
+    mine.forEach((o) => {
+      let pair = box.querySelector(`.mine-pair[data-id="${o.id}"]`);
+      if (!pair) {
+        pair = document.createElement('div');
+        pair.className = 'mine-pair';
+        pair.dataset.id = o.id;
+        pair.innerHTML = `<div class="mine-slot"></div>
+          <figure class="phone-live" aria-label="${esc(t('Paparan telefon penonton'))}">
+            <figcaption><span class="pl-dot"></span>${esc(t('Paparan penonton (langsung)'))}</figcaption>
+            <div class="phone-frame"><div class="phone-notch"></div>
+              <iframe title="${esc(t('Paparan telefon penonton'))}" loading="lazy" src="/pesanan?id=${encodeURIComponent(o.id)}&t=${encodeURIComponent(o.token || '')}&embed=1"></iframe>
+            </div>
+          </figure>`;
+      }
+      pair.querySelector('.mine-slot').innerHTML = mineCard(o);
+      box.appendChild(pair); // susunan ikut senarai
+    });
+    box.hidden = !mine.length;
+  }
+
   let seen = null;
   function render(orders) {
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
@@ -334,8 +360,7 @@
     const by = (st) => orders.filter((o) => st.includes(o.status));
     const mine = orders.filter(isMine);
     const groups = { new: by(['new']), prep: by(['preparing']), out: by(['ready', 'on_the_way']).filter((o) => !isMine(o)) };
-    $('mine').innerHTML = mine.map(mineCard).join('');
-    $('mine').hidden = !mine.length;
+    paintMine(mine);
     $('c-new').innerHTML = groups.new.map((o) => ticket(o, fresh.includes(o.id))).join('') || EMPTY.new();
     $('c-prep').innerHTML = groups.prep.map((o) => ticket(o)).join('') || EMPTY.prep();
     $('c-out').innerHTML = groups.out.map((o) => ticket(o)).join('') || EMPTY.out();

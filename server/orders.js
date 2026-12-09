@@ -194,6 +194,7 @@ function publicView(db, order, now = new Date()) {
 function staffView(order, now = new Date(), settings) {
   return {
     id: order.id,
+    token: order.token, // untuk paparan langsung halaman penonton di skrin staff
     number: orderNumber(order.id),
     hall_code: order.hall_code,
     hall_name: order.hall_name,

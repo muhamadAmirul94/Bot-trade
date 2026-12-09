@@ -173,6 +173,8 @@ window.SP_EN = {
   'Menunggu {n} min': 'Waiting {n} min',
   'Mula sedia sekarang': 'Start preparing now',
   '🔊 Ketik di sini untuk bunyikan siren': '🔊 Tap here to sound the siren',
+  'Paparan telefon penonton': "Customer's phone view",
+  'Paparan penonton (langsung)': 'Customer view (live)',
   'Faham, berhenti siren': 'Got it, stop the siren',
   'Penonton memanggil!': 'Customer calling!',
   '{n} pesanan belum dimula lebih {m} minit': '{n} order(s) not started for over {m} minutes',
