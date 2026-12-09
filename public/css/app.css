@@ -982,3 +982,19 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 @keyframes txFade { to { opacity: 1; } }
 @keyframes txFly { 0% { opacity: 1; transform: translate(0,0) scale(.4) rotate(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .thanks-fx *, .thanks-fx { animation-duration: .01s !important; animation-delay: 0s !important; } .tx-burst { display: none; } }
+
+/* Crew gembira selepas berjaya hantar */
+.crew-map.cheer .jump { transform-box: fill-box; transform-origin: 50% 100%; animation: crewJump .7s cubic-bezier(.3,0,.4,1) infinite; }
+.crew-map.cheer .jump-shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: crewShadow .7s cubic-bezier(.3,0,.4,1) infinite; }
+.crew-map.cheer .arm { transform-box: fill-box; }
+.crew-map.cheer .arm.l { transform-origin: 100% 100%; animation: armWave .35s ease-in-out infinite alternate; }
+.crew-map.cheer .arm.r { transform-origin: 0% 100%; animation: armWave .35s ease-in-out infinite alternate-reverse; }
+.crew-map.cheer .sparkle { animation: sparkle .7s ease-in-out infinite; }
+.crew-map.cheer .leg { animation: none; }
+@keyframes crewJump { 0%, 100% { transform: translateY(0) scaleY(.94); } 15% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-9px); } 85% { transform: translateY(0) scaleY(1); } }
+@keyframes crewShadow { 0%, 100% { transform: scale(1); opacity: .35; } 50% { transform: scale(.55); opacity: .15; } }
+@keyframes armWave { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes sparkle { 0%, 100% { opacity: .2; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+.crew-map.cheer .sparkle { transform-box: fill-box; transform-origin: 50% 50%; }
+#map.arrived .seat-pin, #map.arrived .seat-ping { opacity: 0; transition: opacity .4s; }
+#map.arrived .route-glow, #map.arrived #route { opacity: .35; transition: opacity .6s; }

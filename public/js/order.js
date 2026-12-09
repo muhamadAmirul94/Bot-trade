@@ -312,6 +312,8 @@
       <g id="crew" class="crew-map tap-crew" transform="translate(${kx} ${ky + 6})"><circle class="hit" cx="0" cy="-16" r="20" fill="transparent"/><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g>
         ${tipBubble(tipDx(kx))}</g>`;
     route = $('route');
+    crewMode = 'tray';
+    $('map').classList.remove('arrived');
     facing = left ? 1 : -1;
     pos = 0;
   }
@@ -345,10 +347,21 @@
     return 0.12 + 0.76 * Math.min(1, since / span);
   }
 
+  // Selepas sampai: crew lepaskan dulang popcorn dan melompat gembira di kerusi.
+  let crewMode = 'tray';
+  function setCrewMode(mode) {
+    if (mode === crewMode || !$('crewFlip')) return;
+    crewMode = mode;
+    $('crewFlip').innerHTML = crew(mode === 'cheer' ? 'cheer' : true);
+    $('crew').classList.toggle('cheer', mode === 'cheer');
+    $('map').classList.toggle('arrived', mode === 'cheer');
+  }
   function moveDot(f, o) {
     cancelAnimationFrame(anim);
     const enRoute = o && o.status === 'on_the_way';
-    if (still) { pos = enRoute ? walkProgress(o) : f; placeDot(pos); walking(false); return; }
+    const happy = o && o.status === 'delivered';
+    if (!happy) setCrewMode('tray');
+    if (still) { pos = enRoute ? walkProgress(o) : f; placeDot(pos); walking(false); if (happy) setCrewMode('cheer'); return; }
     const from = pos;
     const goal = enRoute ? walkProgress(o) : f;
     const t0 = performance.now();
@@ -368,7 +381,7 @@
           anim = requestAnimationFrame(cruise);
         };
         anim = requestAnimationFrame(cruise);
-      } else walking(false);
+      } else { walking(false); if (happy) setCrewMode('cheer'); }
     };
     anim = requestAnimationFrame(step);
   }
@@ -528,7 +541,7 @@
     if (!order) return;
     const o = order;
     document.body.classList.add('crew-seen');
-    $('crewAva').innerHTML = `<svg viewBox="-22 -40 44 44">${crew(['ready', 'on_the_way', 'delivered'].includes(o.status))}</svg>`;
+    $('crewAva').innerHTML = `<svg viewBox="-22 -40 44 44" class="${o.status === 'delivered' ? 'crew-map cheer' : ''}">${crew(o.status === 'delivered' ? 'cheer' : ['ready', 'on_the_way'].includes(o.status))}</svg>`;
     $('crewSay').textContent = t(SAY[o.status] || SAY.new, { name: o.customer_name ? ` ${o.customer_name}` : '', seat: o.seat });
     const row = (l, m) => {
       const pic = m && m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m || { name: l.name });
