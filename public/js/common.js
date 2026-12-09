@@ -250,4 +250,10 @@
 
   window.SP = { esc, rm, clock, api, toast, store, logout, beep, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
+  // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
+  if (document.querySelector('[data-cinema]')) {
+    fetch('/api/public/info').then((r) => r.json()).then((d) => {
+      document.querySelectorAll('[data-cinema]').forEach((el) => { el.textContent = d.cinema || ''; el.hidden = !d.cinema; });
+    }).catch(() => {});
+  }
 })();

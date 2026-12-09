@@ -74,6 +74,8 @@
   const qrRaw = await qrRes.text();
   // Alamat ringkas di bawah QR (untuk yang tak boleh scan), cth. justscan.my
   const HOST = (qrRes.headers.get('X-Order-Url') || location.origin).replace(/^https?:\/\//, '').replace(/\/$/, '');
+  // Nama panggung di bawah logo JustScan (cth. TGV TAIPING).
+  const CINEMA = await fetch('/api/public/info').then((r) => r.json()).then((d) => d.cinema || '').catch(() => '');
   const menu = await fetch('/api/public/menu').then((r) => r.json()).then((d) => d.items).catch(() => []);
   // Gambar sebenar menu dimuat sebagai data URI supaya ikut sekali bila tukar ke PNG.
   const PHOTO = {};
@@ -135,7 +137,8 @@
     return `<g transform="translate(${x0} ${top}) scale(${k})"><rect width="24" height="24" rx="6" fill="${C.pop}"/>
         <path d="${corner}" transform="translate(3 3) scale(.75)" fill="none" stroke="${C.popInk}" stroke-width="2.6" stroke-linecap="round"/>
         <rect x="7.5" y="11.2" width="9" height="1.8" rx=".9" fill="#d8233f"/></g>
-      <text x="${x0 + icon + gap}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="900" letter-spacing="${-size * 0.02}"><tspan fill="${dark ? C.popInk : C.ink}">Just</tspan><tspan fill="${C.pop}">Scan</tspan></text>`;
+      <text x="${x0 + icon + gap}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="900" letter-spacing="${-size * 0.02}"><tspan fill="${dark ? C.popInk : C.ink}">Just</tspan><tspan fill="${C.pop}">Scan</tspan></text>${CINEMA ? `
+      <text x="${anchor === 'middle' ? x : x0}" y="${y + size * 0.62}" font-family="${FONT}" font-size="${size * 0.36}" font-weight="800" letter-spacing="${size * 0.06}" text-anchor="${anchor === 'middle' ? 'middle' : 'start'}" fill="${dark ? C.popInk : C.pink}">${esc(CINEMA)}</text>` : ''}`;
   }
   // Tajuk "Just scan." dengan "scan." kuning
   const justScan = (x, y, size, anchor = 'middle') =>

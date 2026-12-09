@@ -39,6 +39,9 @@ button { cursor: pointer; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 6px 0 18px; }
 .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--velvet); display: grid; place-items: center; }
 .brand b { font-size: 17px; }
+.brand-name { display: grid; line-height: 1.15; }
+.brand-name .cinema-name { font-size: 12px; letter-spacing: .14em; color: var(--pop); font-weight: 800; }
+.brand-name .cinema-name + b { font-size: 16px; }
 
 .chip { display: inline-flex; align-items: center; gap: 6px; background: #3a1820; color: #ffd6de; border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
 .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 2px 8px; background: #2f2a33; }
@@ -192,6 +195,7 @@ body.home h1, body.home .label, body.home p.small, body.home .field > span { tex
 
 /* Perlu imbas QR dahulu */
 .scan-gate { text-align: center; padding: 40px 8px; }
+.cinema-tag { display: inline-block; margin: 0 0 6px; padding: 4px 12px; border-radius: 99px; background: rgba(255,204,51,.14); color: var(--pop); font-weight: 800; letter-spacing: .14em; font-size: 13px; }
 .scan-ico { width: 120px; height: 120px; margin: 0 auto 18px; border-radius: 28px; background: rgba(27,24,28,.8); display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(255,204,51,.25), 0 12px 40px rgba(0,0,0,.5); }
 .scan-ico svg { width: 72px; height: 72px; }
 .scan-line { animation: scanY 1.8s ease-in-out infinite alternate; }

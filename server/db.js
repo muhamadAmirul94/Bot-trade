@@ -138,6 +138,9 @@ function migrateHotDrinks(db) {
 
 const newScanKey = () => require('crypto').randomBytes(6).toString('base64url');
 const getScanKey = (db) => db.prepare("SELECT value FROM settings WHERE key = 'scan_key'").get().value;
+const getCinemaName = (db) => (db.prepare("SELECT value FROM settings WHERE key = 'cinema_name'").get() || {}).value || '';
+const setCinemaName = (db, v) => db.prepare("INSERT INTO settings (key, value) VALUES ('cinema_name', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+  .run(String(v).replace(/\s+/g, ' ').trim().slice(0, 40));
 const rotateScanKey = (db) => { const k = newScanKey(); db.prepare("UPDATE settings SET value = ? WHERE key = 'scan_key'").run(k); return k; };
 
 function openDb(file) {
@@ -160,6 +163,8 @@ function openDb(file) {
   }
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('scan_key', ?)").run(newScanKey());
+  // Nama panggung dipapar kepada penonton dan pada poster (boleh ubah di Admin › Tetapan).
+  db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('cinema_name', 'TGV TAIPING')").run();
   if (!db.prepare('PRAGMA table_info(blocked_seats)').all().some((c) => c.name === 'created_at')) {
     db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   }
@@ -193,4 +198,4 @@ function saveSettings(db, values) {
   return saved;
 }
 
-module.exports = { openDb, getSettings, saveSettings, getScanKey, rotateScanKey, DEFAULT_SETTINGS };
+module.exports = { openDb, getSettings, saveSettings, getScanKey, rotateScanKey, getCinemaName, setCinemaName, DEFAULT_SETTINGS };

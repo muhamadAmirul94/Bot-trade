@@ -7,7 +7,7 @@ const cookieSession = require('cookie-session');
 const { Server } = require('socket.io');
 const { brandedQrSvg } = require('./qr');
 
-const { getSettings, saveSettings, getScanKey, rotateScanKey } = require('./db');
+const { getSettings, saveSettings, getScanKey, rotateScanKey, getCinemaName, setCinemaName } = require('./db');
 const O = require('./orders');
 const L = require('./logic');
 const { translateError } = require('./i18n');
@@ -171,6 +171,7 @@ function createApp(config) {
     res.redirect(302, '/');
   });
   api.get('/public/pass', (req, res) => res.json(passInfo(req)));
+  api.get('/public/info', (req, res) => res.json({ cinema: getCinemaName(db) }));
 
   api.post('/public/orders', wrap((req, res) => {
     const b = req.body || {};
@@ -283,7 +284,7 @@ function createApp(config) {
         return { ...m, photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
       }),
       staff: db.prepare('SELECT * FROM staff ORDER BY role, name').all(),
-      settings: getSettings(db),
+      settings: { ...getSettings(db), cinema_name: getCinemaName(db) },
       duitnow: fs.existsSync(duitnowFile),
       orderable: O.orderableShowings(db, now()).map((s) => s.id),
     });
@@ -392,7 +393,8 @@ function createApp(config) {
 
   admin.put('/settings', express.json(), wrap((req, res) => {
     saveSettings(db, req.body);
-    res.json(getSettings(db));
+    if (req.body && typeof req.body.cinema_name === 'string') setCinemaName(db, req.body.cinema_name);
+    res.json({ ...getSettings(db), cinema_name: getCinemaName(db) });
   }));
 
   // Tetapan poster (teks, item, mod gambar) yang admin ubah di /poster.
