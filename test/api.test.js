@@ -274,8 +274,10 @@ test('mod tanpa jadual: semua dewan aktif dibuka, sekatan kerusi tamat', async (
   const { cancelOrder } = require('../server/orders');
   cancelOrder(db, o.id, { name: 'x', role: 'runner' }, '', true, clock);
   assert.equal((await order('G15')).code, 'blocked');
-  clock = new Date(2026, 11, 14, 16, 40);
-  assert.ok((await order('G15')).id, 'selepas tempoh sekatan boleh pesan semula');
+  clock = new Date(2026, 11, 14, 14, 1, 50);
+  assert.equal((await order('G15')).code, 'blocked', 'masih disekat dalam 2 minit');
+  clock = new Date(2026, 11, 14, 14, 2, 1);
+  assert.ok((await order('G15')).id, 'selepas 2 minit boleh pesan semula');
 
   // Luar waktu operasi.
   clock = new Date(2026, 11, 15, 2, 0);
@@ -435,7 +437,7 @@ test('pesanan perlu imbas QR, had setiap telefon dan sekatan tiada orang', async
   await login(admin, 'admin', '9999');
   const xlsx = fs.readFileSync(path.join(__dirname, '..', 'setup', 'Setup_Wayang.xlsx'));
   assert.equal((await admin('POST', '/api/admin/import', xlsx, true)).status, 200);
-  saveSettings(env.db, { scan_pass_minutes: 180, device_active_limit: 1, noshow_block_hours: 24, open_minutes: 0, close_minutes: 0, use_schedule: 0 });
+  saveSettings(env.db, { scan_pass_minutes: 180, device_active_limit: 1, open_minutes: 0, close_minutes: 0, use_schedule: 0 });
   const sh = (await admin('GET', '/api/public/showings')).body[0];
   const item = (await admin('GET', '/api/public/menu')).body.items.find((m) => !m.options.length);
   const order = (c, seat) => c('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: item.code, qty: 1 }], payment: 'cash' });

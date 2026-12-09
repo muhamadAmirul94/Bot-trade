@@ -86,8 +86,8 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - Pesanan dibuka 30 minit sebelum tayangan dan ditutup 30 minit sebelum tamat. Kedua-dua tempoh boleh diubah.
 - Setiap kerusi hanya boleh ada satu pesanan aktif. Ada juga had pesanan serentak di dapur.
 - Tunai hanya dibenarkan sehingga RM80. Pesanan melebihi had mesti guna QR.
-- Jika runner tekan "Tiada orang di kerusi", pesanan dibatalkan dan kerusi itu disekat untuk tayangan tersebut.
-- **Elak pesanan palsu.** QR poster ada kod rahsia (`?k=...`). Penonton hanya boleh pesan selama 180 minit selepas imbas QR. Pelayar dialihkan ke alamat bersih, jadi membuka semula dari sejarah pelayar di rumah selepas tamat tempoh tidak boleh pesan. Setiap telefon boleh ada 2 pesanan aktif sahaja, dan telefon yang kena "Tiada orang di kerusi" disekat 24 jam. Semua had boleh diubah di Admin › Tetapan (0 = matikan). Jika gambar QR tersebar, tekan **Tukar kod QR** di Admin › QR dan cetak semula poster.
+- Jika staff tekan "Tiada orang di kerusi", pesanan dibatalkan dan kerusi serta telefon itu disekat 2 minit sahaja (boleh ubah di Admin › Tetapan). Penonton yang ke tandas boleh pesan semula selepas itu.
+- **Elak pesanan palsu.** QR poster ada kod rahsia (`?k=...`). Penonton hanya boleh pesan selama 180 minit selepas imbas QR. Pelayar dialihkan ke alamat bersih, jadi membuka semula dari sejarah pelayar di rumah selepas tamat tempoh tidak boleh pesan. Setiap telefon boleh ada 2 pesanan aktif sahaja. Semua had boleh diubah di Admin › Tetapan (0 = matikan). Jika gambar QR tersebar, tekan **Tukar kod QR** di Admin › QR dan cetak semula poster.
 - Laporan harian merangkumi jualan, pecahan QR dan tunai, tunai ikut runner, item terlaris dan purata masa hantar.
 - **Sejarah pesanan** (Admin → Sejarah pesanan): cari pesanan lama ikut tarikh, nombor (A012), kerusi (E17 atau baris E), dewan, status atau bayaran. Tekan satu baris untuk garis masa penuh (dipesan, mula sedia, siap, dibawa, sampai), siapa hantar, siapa kutip bayaran, siapa batal dan sebabnya, nota penonton dan kod telefon. Butang "Muat turun CSV" buka terus dalam Excel.
 

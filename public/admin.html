@@ -110,10 +110,9 @@
         <select class="input" name="use_schedule"><option value="0">Tidak (ikut waktu operasi)</option><option value="1">Ya (ikut jadual diimport)</option></select></label>
       <label class="field"><span class="small muted">Waktu buka pesanan (tanpa jadual)</span><input class="input" type="time" name="open_time"></label>
       <label class="field"><span class="small muted">Waktu tutup pesanan (tanpa jadual)</span><input class="input" type="time" name="close_time"></label>
-      <label class="field"><span class="small muted">Sekat kerusi "tiada orang" selama (minit, tanpa jadual)</span><input class="input" type="number" min="0" name="seat_block_minutes"></label>
+      <label class="field"><span class="small muted">Sekat kerusi dan telefon selepas "tiada orang" (minit, 0 = tidak)</span><input class="input" type="number" min="0" name="seat_block_minutes"></label>
       <label class="field"><span class="small muted">Boleh pesan selepas imbas QR (minit, 0 = tiada had)</span><input class="input" type="number" min="0" name="scan_pass_minutes"></label>
       <label class="field"><span class="small muted">Had pesanan aktif setiap telefon (0 = tiada had)</span><input class="input" type="number" min="0" name="device_active_limit"></label>
-      <label class="field"><span class="small muted">Sekat telefon selepas "tiada orang" (jam, 0 = tidak)</span><input class="input" type="number" min="0" name="noshow_block_hours"></label>
       <label class="field"><span class="small muted">Satu pesanan aktif setiap kerusi</span>
         <select class="input" name="one_order_per_seat"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
       <div><button class="btn primary" type="submit">Simpan tetapan</button></div>

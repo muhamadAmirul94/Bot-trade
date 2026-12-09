@@ -102,10 +102,9 @@ const DEFAULT_SETTINGS = {
   use_schedule: 0, // 0: semua dewan aktif dibuka dalam waktu operasi; 1: ikut jadual tayangan
   open_minutes: 600, // waktu buka pesanan (minit selepas tengah malam), 10:00
   close_minutes: 60, // waktu tutup pesanan, 01:00 (lepas tengah malam dikira hari esok)
-  seat_block_minutes: 150, // tempoh kerusi disekat selepas 'tiada orang' (mod tanpa jadual)
+  seat_block_minutes: 2, // kerusi dan telefon disekat selama ini selepas 'tiada orang di kerusi' (0 = tidak)
   scan_pass_minutes: 180, // pesanan dibenarkan selama ini selepas imbas QR di panggung (0 = tiada had)
   device_active_limit: 2, // pesanan aktif serentak setiap telefon
-  noshow_block_hours: 24, // telefon disekat selepas pesanan 'tiada orang di kerusi'
 };
 
 const HOT_DRINKS = 'Americano / Milk Tea / Hot Chocolate / Latte';
@@ -173,6 +172,12 @@ function openDb(file) {
     db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   }
   migrateHotDrinks(db);
+  // Sekali sahaja (Dis 2026): sekatan 'tiada orang' dipendekkan ke 2 minit (dulu 150 minit / sepanjang tayangan).
+  if (!db.prepare("SELECT 1 FROM settings WHERE key = 'mig_block_2min'").get()) {
+    db.prepare("INSERT INTO settings (key, value) VALUES ('seat_block_minutes', '2') ON CONFLICT(key) DO UPDATE SET value = '2'").run();
+    db.prepare("DELETE FROM settings WHERE key = 'noshow_block_hours'").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('mig_block_2min', '1')").run();
+  }
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, String(v));
   return db;

@@ -8,7 +8,7 @@ const STATIC = {
   'Item berganda dalam pesanan.': 'Duplicate item in the order.',
   'Tayangan tidak dijumpai.': 'Hall not found.',
   'Pesanan untuk tayangan ini sudah ditutup.': 'Ordering for this hall is closed.',
-  'Kerusi ini tidak boleh membuat pesanan untuk tayangan ini. Sila hubungi kaunter.': 'This seat cannot order for this showing. Please contact the counter.',
+  'Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.': 'This seat is briefly blocked because no one was there when we delivered. Please try again in a few minutes.',
   'Kerusi ini sudah ada pesanan yang sedang diproses.': 'This seat already has an order in progress.',
   'Dapur sedang penuh. Sila cuba lagi dalam beberapa minit.': 'The kitchen is busy. Please try again in a few minutes.',
   'Pilih cara bayar.': 'Please choose a payment method.',
@@ -31,7 +31,7 @@ const STATIC = {
   'QR DuitNow belum dimuat naik.': 'The DuitNow QR has not been uploaded yet.',
   'Tidak dijumpai.': 'Not found.',
   'Sila imbas QR di panggung untuk membuat pesanan.': 'Please scan the QR code at the cinema to order.',
-  'Telefon ini disekat sementara kerana pesanan sebelum ini tiada orang di kerusi. Sila ke kaunter.': 'This phone is temporarily blocked because a previous order had no one at the seat. Please visit the counter.',
+  'Telefon ini disekat sebentar kerana tiada orang di kerusi semasa penghantaran. Cuba lagi dalam beberapa minit.': 'This phone is briefly blocked because no one was at the seat when we delivered. Please try again in a few minutes.',
   'Anda sudah ada pesanan yang sedang diproses. Tunggu sehingga ia sampai.': 'You already have an order in progress. Please wait until it arrives.',
   'Ralat sistem. Sila cuba lagi.': 'System error. Please try again.',
 };

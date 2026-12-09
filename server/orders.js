@@ -84,9 +84,9 @@ function createOrder(db, input, now = new Date()) {
     const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
 
     const block = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?').get(showing.id, seat);
-    // Tanpa jadual, satu "tayangan" meliputi sehari: sekatan hanya untuk tempoh satu filem.
-    if (block && (showing.film || now.getTime() - block.created_at < settings.seat_block_minutes * 60000)) {
-      throw new RuleError('Kerusi ini tidak boleh membuat pesanan untuk tayangan ini. Sila hubungi kaunter.', 'blocked');
+    // Sekatan sementara sahaja (lalai 2 minit): penonton mungkin ke tandas, boleh pesan semula selepas itu.
+    if (block && now.getTime() - block.created_at < settings.seat_block_minutes * 60000) {
+      throw new RuleError('Kerusi ini disekat sebentar kerana tiada orang semasa penghantaran. Cuba lagi dalam beberapa minit.', 'blocked');
     }
 
     const active = L.ACTIVE_STATUSES.map(() => '?').join(',');
@@ -102,7 +102,7 @@ function createOrder(db, input, now = new Date()) {
     if (device) {
       const ban = db.prepare('SELECT until FROM blocked_devices WHERE device = ?').get(device);
       if (ban && ban.until > now.getTime()) {
-        throw new RuleError('Telefon ini disekat sementara kerana pesanan sebelum ini tiada orang di kerusi. Sila ke kaunter.', 'device_blocked');
+        throw new RuleError('Telefon ini disekat sebentar kerana tiada orang di kerusi semasa penghantaran. Cuba lagi dalam beberapa minit.', 'device_blocked');
       }
       const mine = db.prepare(`SELECT COUNT(*) AS n FROM orders WHERE device = ? AND status IN (${active})`).get(device, ...L.ACTIVE_STATUSES).n;
       if (settings.device_active_limit > 0 && mine >= settings.device_active_limit) {
@@ -267,7 +267,7 @@ function deliverOrder(db, id, user, method, now = new Date()) {
   return getOrderRow(db, o.id);
 }
 
-/** Batal pesanan. blockSeat = tandakan "tiada orang", sekat kerusi untuk tayangan itu. */
+/** Batal pesanan. blockSeat = tandakan "tiada orang", sekat kerusi dan telefon itu sebentar (seat_block_minutes). */
 function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
   const o = requireOrder(db, id);
   if (!L.ACTIVE_STATUSES.includes(o.status)) throw new RuleError('Pesanan ini sudah selesai.', 'state');
@@ -281,11 +281,11 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
          ON CONFLICT(showing_id, seat) DO UPDATE SET created_at = excluded.created_at`
       ).run(o.showing_id, o.seat, now.getTime());
       // Telefon yang buat pesanan ini tidak boleh pesan lagi buat sementara (elak pesanan palsu berulang).
-      const hours = getSettings(db).noshow_block_hours;
-      if (o.device && hours > 0) {
+      const mins = getSettings(db).seat_block_minutes;
+      if (o.device && mins > 0) {
         db.prepare(
           `INSERT INTO blocked_devices (device, until) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET until = excluded.until`
-        ).run(o.device, now.getTime() + hours * 3600000);
+        ).run(o.device, now.getTime() + mins * 60000);
       }
     }
   })();
