@@ -26,30 +26,8 @@
     cancelled: '',
   };
 
-  // Watak crew kartun (kaki di y=0, menghadap kanan). tray: bawa dulang popcorn.
-  function crew(tray = true) {
-    return `<ellipse cx="0" cy="0" rx="7.5" ry="2" fill="#000" opacity=".35"/>
-      <path class="leg l" d="M-2.6 -11 L-3 -1.2" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
-      <path class="leg r" d="M2.6 -11 L3 -1.2" stroke="#2a1f24" stroke-width="3.4" stroke-linecap="round"/>
-      <g class="bob">
-        <path d="M-7.5 -10 Q-8 -22.5 0 -22.5 Q8 -22.5 7.5 -10 Z" fill="#c21a3a"/>
-        <rect x="-7.6" y="-13" width="15.2" height="3" fill="#7d0d22"/>
-        <path d="M-2.4 -22.4 L0 -18.6 L2.4 -22.4 Z" fill="#ffcc33"/>
-        ${tray ? `<path d="M4.5 -18 Q8.5 -15.5 11.5 -19" stroke="#c21a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-        <circle cx="11.6" cy="-19.2" r="1.7" fill="#f6c9a0"/>
-        <rect x="6.5" y="-21.6" width="13" height="2.2" rx="1.1" fill="#f4f1f2"/>
-        <path d="M9 -21.4 L9.8 -28.4 L16.4 -28.4 L15.6 -21.4 Z" fill="#fff"/>
-        <path d="M11.4 -21.4 L11.6 -28.4 M13.9 -21.4 L14.1 -28.4" stroke="#c21a3a" stroke-width="1.3"/>
-        <circle cx="10.6" cy="-29.2" r="1.8" fill="#ffd86b"/><circle cx="13.1" cy="-30.4" r="2" fill="#ffe9a8"/><circle cx="15.5" cy="-29.2" r="1.8" fill="#ffd86b"/>` : ''}
-        <circle cx="0" cy="-28.5" r="6.8" fill="#f6c9a0"/>
-        <circle cx="-3.8" cy="-26.4" r="1.3" fill="#ff8a8a" opacity=".55"/><circle cx="4.4" cy="-26.4" r="1.3" fill="#ff8a8a" opacity=".55"/>
-        <g class="eyes"><circle cx="-2" cy="-29" r="1.05" fill="#2a1f24"/><circle cx="2.7" cy="-29" r="1.05" fill="#2a1f24"/></g>
-        <path d="M-1.6 -26 Q0.6 -24 2.8 -26" stroke="#2a1f24" stroke-width="1" fill="none" stroke-linecap="round"/>
-        <path d="M-7 -30 A7 7 0 0 1 7 -30 Z" fill="#7d0d22"/>
-        <path d="M4.2 -30.6 H10.6 a1.3 1.3 0 0 1 0 2.6 H4.2 Z" fill="#ffcc33"/>
-        <circle cx="-0.4" cy="-33" r="1.3" fill="#ffcc33"/>
-      </g>`;
-  }
+  // Watak crew kartun (dikongsi dengan skrin staff).
+  const crew = SP.art.crew;
 
   // Babak candy bar: mesin popcorn meletup, air sedang diisi, crew mencedok. Tiga keadaan: new, preparing, ready.
   function sceneSvg() {

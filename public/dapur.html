@@ -7,10 +7,17 @@
 <title>Staff</title>
 <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body class="staff-page">
+<!-- Latar panggung malap (hiasan sahaja) -->
+<div class="cine-bg dim" aria-hidden="true">
+  <div class="curtain l"></div><div class="curtain r"></div>
+  <div class="beam l"></div><div class="beam r"></div>
+  <div class="pops" id="pops"></div>
+</div>
 <header class="topbar">
-  <div class="row"><div class="brand-mark" id="logo"></div><h1>Staff</h1><span class="muted small" id="summary"></span></div>
+  <div class="row"><div class="brand-mark" id="logo"></div><div class="tb-title"><h1>Staff</h1><b class="cinema-name" data-cinema hidden></b></div><span class="live" id="live"><i></i><span data-i18n>Langsung</span></span></div>
   <div class="row">
+    <b class="tb-clock" id="clock" aria-live="off"></b>
     <button class="btn small ghost lang" id="lang" type="button">EN</button>
     <button class="btn small primary" id="sound">Hidupkan bunyi</button>
     <span class="small muted" id="me"></span>
@@ -20,12 +27,19 @@
 <p class="error" id="err" hidden style="margin:16px"></p>
 <!-- Pesanan yang sedang saya hantar: kerusi, pintu dan butang bayaran. -->
 <section id="mine" class="mine"></section>
-<div class="cols">
-  <section class="col"><h2 id="h-new" data-i18n>Baru</h2><div id="c-new"></div></section>
-  <section class="col"><h2 id="h-prep" data-i18n>Sedang sedia</h2><div id="c-prep"></div></section>
-  <section class="col"><h2 id="h-out" data-i18n>Hantar</h2><div id="c-out"></div></section>
+<!-- Ringkasan: kerja sekarang dan prestasi 30 minit terakhir -->
+<div class="stats" id="stats">
+  <div class="stat s-new"><span class="ico" aria-hidden="true">🔔</span><div><b id="sNew">0</b><small data-i18n>Baru masuk</small></div></div>
+  <div class="stat s-prep"><span class="ico" aria-hidden="true">🍿</span><div><b id="sPrep">0</b><small id="summary" data-i18n>Dalam proses</small></div></div>
+  <div class="stat s-done"><span class="ico" aria-hidden="true">✅</span><div><b id="sDone">0</b><small data-i18n>Sampai (30 minit)</small></div></div>
+  <div class="stat s-avg"><span class="ico" aria-hidden="true">⏱️</span><div><b id="sAvg">–</b><small data-i18n>Purata masa sampai</small></div></div>
 </div>
-<details style="margin:0 16px 40px">
+<div class="cols">
+  <section class="col col-new"><h2><span class="col-ico" aria-hidden="true">🔔</span><span data-i18n>Baru</span><b class="cnt" id="h-new">0</b></h2><div id="c-new"></div></section>
+  <section class="col col-prep"><h2><span class="col-ico" aria-hidden="true">🍿</span><span data-i18n>Sedang sedia</span><b class="cnt" id="h-prep">0</b></h2><div id="c-prep"></div></section>
+  <section class="col col-out"><h2><span class="col-ico" aria-hidden="true">🏃</span><span data-i18n>Hantar</span><b class="cnt" id="h-out">0</b></h2><div id="c-out"></div></section>
+</div>
+<details class="done-list">
   <summary class="muted" data-i18n>Selesai 30 minit terakhir</summary>
   <div id="done" class="stack" style="margin-top:10px"></div>
 </details>
@@ -61,12 +75,26 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>
+<script src="/js/art.js"></script>
 <script src="/js/staff.js"></script>
 <script>
 (function () {
   const { esc, rm, api, toast, clock, PAY_LABEL, t } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
+  SP.popcornSky($('pops'));
+  const tick = () => { $('clock').textContent = clock(Date.now()); };
+  tick(); setInterval(tick, 10000);
+  // Gambar item sebenar dari menu (jika admin muat naik), selain itu ilustrasi.
+  let menu = new Map();
+  api('/api/public/menu').then((m) => { menu = new Map((m.items || []).map((x) => [x.code, x])); if (board) board.refresh(); }).catch(() => {});
+  const pic = (i) => { const m = menu.get(i.code); return m && m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m || { name: i.name }, { rounded: 10 }); };
+  // Kartun bila kolum kosong.
+  const EMPTY = {
+    new: () => `<div class="col-empty"><svg viewBox="-30 -46 60 50" class="e-crew">${SP.art.crew(false)}<g class="e-wave"><path d="M6 -17 Q12 -24 11 -32" stroke="#c21a3a" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="11" cy="-33" r="2" fill="#f6c9a0"/></g></svg><b>${t('Tiada pesanan baru')}</b><small>${t('Menunggu pesanan seterusnya…')}</small></div>`,
+    prep: () => `<div class="col-empty"><div class="e-bucket">${SP.art.part('bucket', ['classic', true])}</div><b>${t('Kosong')}</b><small>${t('Tiada yang sedang disedia')}</small></div>`,
+    out: () => `<div class="col-empty"><svg viewBox="-30 -46 60 50" class="e-crew e-idle">${SP.art.crew(true)}</svg><b>${t('Kosong')}</b><small>${t('Belum ada yang perlu dihantar')}</small></div>`,
+  };
   let me = null;
   // QR bayaran berfungsi macam tunai: penonton imbas QR staff sendiri. Butang tunjuk QR hanya jika admin muat naik satu.
   let hasQr = false;
@@ -82,7 +110,11 @@
   const isMine = (o) => o.status === 'on_the_way' && me && (o.runner_id === me.staffId || (me.role === 'admin' && !o.runner_id));
 
   function ticket(o, isNew) {
-    const items = o.items.map((i) => `<li>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''} <b>x${i.qty}</b>${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</li>`).join('');
+    const items = o.items.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('');
+    const m = mins(o.created_at);
+    const target = o.target_minutes || 15;
+    const pct = Math.min(100, Math.round((Date.now() - o.created_at) / (target * 600)));
+    const timer = ['new', 'preparing'].includes(o.status) ? `<div class="t-bar ${pct >= 100 ? 'over' : pct >= 70 ? 'warn' : ''}"><i style="width:${pct}%"></i></div>` : '';
     let acts = '';
     const more = `<button class="btn small more-time" data-delay="${o.id}">${t('+ Masa')}</button>`;
     if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">${t('Mula sedia')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
@@ -90,11 +122,11 @@
     if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
     if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
-    return `<article class="ticket ${cls}">
-      <div class="row between"><b>#${esc(o.number)}</b><span class="small ${o.late ? '' : 'muted'}">${o.late ? `<span class="tag late">${t('Lewat')}</span> ` : ''}${mins(o.created_at)} min</span></div>
-      <div><span class="seat">${esc(o.seat)}</span> <span class="muted">${esc(o.hall_name)}</span></div>
+    return `<article class="ticket ${cls}" data-st="${o.status}">
+      <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
+      ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
-      <ul>${items}</ul>
+      <ul class="t-items">${items}</ul>
       ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
       ${o.extra_minutes ? `<div class="small delay-tag"><span class="tag">+${o.extra_minutes} min</span> ${esc(t(o.delay_note || ''))}</div>` : ''}
       <div class="row between"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
@@ -132,20 +164,25 @@
     const groups = { new: by(['new']), prep: by(['preparing']), out: by(['ready', 'on_the_way']).filter((o) => !isMine(o)) };
     $('mine').innerHTML = mine.map(mineCard).join('');
     $('mine').hidden = !mine.length;
-    $('c-new').innerHTML = groups.new.map((o) => ticket(o, fresh.includes(o.id))).join('') || `<div class="empty">${t('Tiada pesanan baru')}</div>`;
-    $('c-prep').innerHTML = groups.prep.map((o) => ticket(o)).join('') || `<div class="empty">${t('Kosong')}</div>`;
-    $('c-out').innerHTML = groups.out.map((o) => ticket(o)).join('') || `<div class="empty">${t('Kosong')}</div>`;
-    $('h-new').textContent = `${t('Baru')} (${groups.new.length})`;
-    $('h-prep').textContent = `${t('Sedang sedia')} (${groups.prep.length})`;
-    $('h-out').textContent = `${t('Hantar')} (${groups.out.length + mine.length})`;
-    $('summary').textContent = t('{n} sedang disedia', { n: groups.new.length + groups.prep.length });
+    $('c-new').innerHTML = groups.new.map((o) => ticket(o, fresh.includes(o.id))).join('') || EMPTY.new();
+    $('c-prep').innerHTML = groups.prep.map((o) => ticket(o)).join('') || EMPTY.prep();
+    $('c-out').innerHTML = groups.out.map((o) => ticket(o)).join('') || EMPTY.out();
+    $('h-new').textContent = groups.new.length;
+    $('h-prep').textContent = groups.prep.length;
+    $('h-out').textContent = groups.out.length + mine.length;
+    document.querySelector('.col-new').classList.toggle('has', groups.new.length > 0);
+    $('sNew').textContent = groups.new.length;
+    $('sPrep').textContent = groups.new.length + groups.prep.length;
+    const got = orders.filter((o) => o.status === 'delivered' && o.delivered_at);
+    $('sDone').textContent = got.length;
+    $('sAvg').textContent = got.length ? `${Math.round(got.reduce((a, o) => a + (o.delivered_at - o.created_at), 0) / got.length / 60000)} min` : '–';
     const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();
     $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(o.seat)}:
         ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}</div>`).join('') ||
       `<div class="muted small">${t('Tiada.')}</div>`;
   }
 
-  const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; } });
+  const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; $('live').classList.toggle('off', !!m); } });
   board.me().then((u) => { me = u; $('me').textContent = u ? u.name : ''; board.refresh(); });
   api('/api/staff/duitnow/status').then((r) => { hasQr = !!r.uploaded; if (hasQr) board.refresh(); }).catch(() => {});
   const advance = (id) => api(`/api/staff/orders/${id}/advance`, { method: 'POST', body: {} });

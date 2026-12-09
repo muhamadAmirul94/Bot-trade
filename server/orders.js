@@ -212,6 +212,7 @@ function staffView(order, now = new Date(), settings) {
     customer_name: order.customer_name || '',
     extra_minutes: order.extra_minutes || 0,
     delay_note: order.delay_note || '',
+    target_minutes: settings.target_minutes + (order.extra_minutes || 0),
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
   };
 }
