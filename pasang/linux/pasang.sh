@@ -142,6 +142,15 @@ $1 {
 	reverse_proxy 127.0.0.1:3000
 }
 EOF
+    # Domain utama (cth. justscan.app): www.justscan.app dihala ke alamat utama.
+    if [ "$(tr -cd . <<<"$1" | wc -c)" -eq 1 ]; then
+      cat >> /etc/caddy/Caddyfile <<EOF
+
+www.$1 {
+	redir https://$1{uri} permanent
+}
+EOF
+    fi
     open_web_ports
     systemctl enable caddy
     systemctl restart caddy
@@ -149,10 +158,10 @@ EOF
 
   case "$way" in
     1)
-      read -rp "Domain (tanpa https://), cth. pesan.wayangku.my: " dom
-      dom="${dom#https://}"; dom="${dom%/}"
+      read -rp "Domain (tanpa https://), cth. justscan.app atau pesan.wayangku.my: " dom
+      dom="${dom#https://}"; dom="${dom#http://}"; dom="${dom%/}"; dom="$(tr "[:upper:]" "[:lower:]" <<<"$dom")"
       [ -n "$dom" ] || die "Domain kosong."
-      echo "Pastikan DNS domain ini (rekod A) sudah menghala ke ${ip:-IP server ini}."
+      echo "Pastikan DNS domain ini (rekod A, dan www jika domain utama) sudah menghala ke ${ip:-IP server ini}."
       caddy_for "$dom"
       URL="https://$dom"
       ;;
