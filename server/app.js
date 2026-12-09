@@ -95,6 +95,32 @@ function createApp(config) {
   const photoVersion = (code) => {
     try { return Math.round(fs.statSync(photoFile(code)).mtimeMs); } catch { return 0; }
   };
+  // Gambar asal (dipotong dari papan menu) dalam setup/gambar-menu/<KOD>.jpg.
+  // Dipasang sekali sahaja bagi setiap kod; kalau admin buang/tukar, kekal pilihan admin.
+  const defaultPhotoDir = config.defaultPhotoDir === undefined ? path.join(__dirname, '..', 'setup', 'gambar-menu') : config.defaultPhotoDir;
+  function seedDefaultPhotos() {
+    if (!defaultPhotoDir || !fs.existsSync(defaultPhotoDir)) return 0;
+    const markFile = path.join(photoDir, '.gambar-asal.json');
+    let done = [];
+    try { done = JSON.parse(fs.readFileSync(markFile, 'utf8')); } catch { /* belum ada */ }
+    let n = 0;
+    for (const { code } of db.prepare('SELECT code FROM menu').all()) {
+      const src = path.join(defaultPhotoDir, `${code}.jpg`);
+      if (done.includes(code) || !fs.existsSync(src)) continue;
+      fs.mkdirSync(photoDir, { recursive: true });
+      const f = photoFile(code);
+      if (!fs.existsSync(f)) {
+        fs.copyFileSync(src, f);
+        fs.writeFileSync(`${f}.json`, JSON.stringify({ type: 'image/jpeg' }));
+        n++;
+      }
+      done.push(code);
+    }
+    if (n || done.length) fs.writeFileSync(markFile, JSON.stringify(done));
+    return n;
+  }
+  seedDefaultPhotos();
+
   api.get('/public/menu-photo/:code', (req, res) => {
     const f = photoFile(req.params.code);
     if (!fs.existsSync(f)) return res.status(404).json({ error: 'Tiada gambar.' });
@@ -233,6 +259,7 @@ function createApp(config) {
   admin.post('/import', express.raw({ type: '*/*', limit: '10mb' }), wrap(async (req, res) => {
     if (!req.body || !req.body.length) return res.status(400).json({ error: 'Tiada fail.' });
     const result = await importWorkbook(db, req.body);
+    seedDefaultPhotos();
     notify();
     res.status(result.ok ? 200 : 400).json(result);
   }));

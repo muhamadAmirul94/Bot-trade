@@ -327,3 +327,25 @@ test('admin tambah, sunting dan padam item menu', async (t) => {
   assert.equal((await admin('DELETE', '/api/admin/menu/PZ01')).status, 200);
   assert.equal((await admin('DELETE', '/api/admin/menu/PZ01')).status, 404);
 });
+
+test('gambar asal menu dipasang sekali sahaja', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const defaultPhotoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-def-'));
+  fs.writeFileSync(path.join(defaultPhotoDir, 'CB01.jpg'), Buffer.from([0xff, 0xd8, 0xff, 9]));
+  const db = openDb(':memory:');
+  db.prepare("INSERT INTO menu (code, name, category, price_cents) VALUES ('CB01', 'Royale', 'Combo', 2200), ('X1', 'Lain', 'Snek', 500)").run();
+  const start = async () => {
+    const { server } = createApp({ db, dataDir, defaultPhotoDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+    await new Promise((r) => server.listen(0, r));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const items = (await (await fetch(`${base}/api/public/menu`)).json()).items;
+    await new Promise((r) => server.close(r));
+    return Object.fromEntries(items.map((m) => [m.code, m.photo]));
+  };
+  const first = await start();
+  assert.match(first.CB01, /^\/api\/public\/menu-photo\/CB01/);
+  assert.equal(first.X1, null);
+  // Admin buang gambar: bila server mula semula, gambar asal tidak dipasang lagi.
+  fs.rmSync(path.join(dataDir, 'menu-photo', 'CB01'));
+  assert.equal((await start()).CB01, null);
+});

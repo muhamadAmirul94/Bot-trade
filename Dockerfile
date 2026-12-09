@@ -8,6 +8,7 @@ COPY server ./server
 COPY public ./public
 COPY scripts ./scripts
 COPY Template_Setup_Wayang.xlsx ./
+COPY setup/gambar-menu ./setup/gambar-menu
 RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node
 VOLUME ["/app/data"]
