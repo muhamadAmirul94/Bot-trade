@@ -133,6 +133,11 @@ test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => 
   assert.equal(rep.body.delivered, 1);
   assert.equal(rep.body.cash_cents, 3940);
   assert.deepEqual(rep.body.cash_by_runner, [{ name: 'Aiman (contoh)', cents: 3940 }]);
+  // Data untuk laporan bercetak
+  assert.equal(rep.body.cash_count, 1);
+  assert.equal(rep.body.qr_count, 0);
+  assert.equal(rep.body.items.reduce((a, i) => a + i.cents, 0), 3940);
+  assert.ok(Array.isArray(rep.body.cancelled_list));
 });
 
 test('tiada orang: batal dan sekat kerusi', async (t) => {

@@ -430,6 +430,12 @@ function dailyReport(db, dateStr) {
     avg_delivery_minutes: durations.length ? Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10 : null,
     cash_by_runner: [...byCollector].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents),
     top_items: [...items.values()].sort((a, b) => b.qty - a.qty).slice(0, 10),
+    // Untuk laporan bercetak: semua item, dan senarai pesanan dibatalkan.
+    items: [...items.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)),
+    cash_count: delivered.filter((o) => o.paid_method === 'cash').length,
+    qr_count: delivered.filter((o) => o.paid_method === 'qr').length,
+    cancelled_list: rows.filter((o) => o.status === STATUS.CANCELLED).sort((a, b) => a.created_at - b.created_at)
+      .map((o) => ({ number: orderNumber(o.id), seat: o.seat, hall_code: o.hall_code, time: o.created_at, reason: o.cancel_reason || '', cents: o.total_cents })),
   };
 }
 

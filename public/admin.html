@@ -31,7 +31,10 @@
   <section class="adm" data-pane="report">
     <div class="row between" style="flex-wrap:wrap">
       <h2>Laporan</h2>
-      <input class="input" type="date" id="repDate" style="width:auto">
+      <div class="row" style="gap:8px">
+        <input class="input" type="date" id="repDate" style="width:auto">
+        <button class="btn primary" id="repPrint" type="button">🖨️ Cetak laporan</button>
+      </div>
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="form-grid">
@@ -152,6 +155,9 @@
     </div>
   </section>
 </main>
+
+<!-- Laporan bercetak (A4). Hanya kelihatan semasa cetak. -->
+<article id="printRep" class="print-rep" aria-hidden="true"></article>
 
 <!-- Penyunting item menu -->
 <div class="sheet-bg" id="ed" hidden>

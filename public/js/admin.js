@@ -26,6 +26,89 @@
   // ---------- laporan ----------
   $('repDate').value = today();
   $('repDate').addEventListener('change', loadReport);
+  $('repPrint').addEventListener('click', printReport);
+  let cinemaName = '';
+  api('/api/public/info').then((d) => { cinemaName = d.cinema || ''; }).catch(() => {});
+
+  // Laporan harian untuk dicetak (A4, hitam putih, dengan ruang tandatangan).
+  async function printReport() {
+    const date = $('repDate').value || today();
+    let r;
+    try { r = await api(`/api/admin/report?date=${date}`); } catch (e) { toast(e.message); return; }
+    const [y, m, d] = date.split('-').map(Number);
+    const day = new Date(y, m - 1, d).toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const now = new Date().toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const hm = (ts) => new Date(ts).toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+    const qty = r.items.reduce((a, i) => a + i.qty, 0);
+    const row = (l, v, cls = '') => `<tr class="${cls}"><td>${esc(l)}</td><td class="num">${esc(v)}</td></tr>`;
+    $('printRep').innerHTML = `
+      <header class="pr-head">
+        <div><div class="pr-brand">${esc(cinemaName || 'Menu Wayang')}</div><h1>Laporan Jualan Harian</h1><div class="pr-date">${esc(day)}</div></div>
+        <div class="pr-meta">Scan &amp; Pesan<br>Dicetak: ${esc(now)}</div>
+      </header>
+
+      <section class="pr-kpis">
+        <div><small>Jumlah jualan</small><b>${rm(r.sales_cents)}</b></div>
+        <div><small>Pesanan selesai</small><b>${r.delivered}</b></div>
+        <div><small>Item dijual</small><b>${qty}</b></div>
+        <div><small>Purata masa hantar</small><b>${r.avg_delivery_minutes == null ? '–' : `${r.avg_delivery_minutes} min`}</b></div>
+      </section>
+
+      <div class="pr-cols">
+        <section>
+          <h2>Ringkasan bayaran</h2>
+          <table>
+            <tr><th>Kaedah</th><th class="num">Pesanan</th><th class="num">Jumlah</th></tr>
+            <tr><td>DuitNow QR</td><td class="num">${r.qr_count}</td><td class="num">${rm(r.qr_cents)}</td></tr>
+            <tr><td>Tunai</td><td class="num">${r.cash_count}</td><td class="num">${rm(r.cash_cents)}</td></tr>
+            <tr class="tot"><td>Jumlah</td><td class="num">${r.delivered}</td><td class="num">${rm(r.sales_cents)}</td></tr>
+          </table>
+          <h2>Status pesanan</h2>
+          <table>
+            ${row('Jumlah pesanan diterima', r.orders)}
+            ${row('Selesai (dihantar dan dibayar)', r.delivered)}
+            ${row('Dibatalkan', r.cancelled)}
+            ${r.active ? row('Belum selesai semasa dicetak', r.active, 'warn') : ''}
+          </table>
+        </section>
+        <section>
+          <h2>Tunai dikutip setiap staff</h2>
+          <table>
+            <tr><th>Staff</th><th class="num">Tunai</th><th class="sig">Tandatangan</th></tr>
+            ${r.cash_by_runner.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${rm(c.cents)}</td><td class="sig"></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Tiada kutipan tunai.</td></tr>'}
+            <tr class="tot"><td>Jumlah tunai</td><td class="num">${rm(r.cash_cents)}</td><td></td></tr>
+          </table>
+          <table class="pr-check"><tr><td>Tunai sebenar dalam laci</td><td class="line">RM</td></tr><tr><td>Beza (lebih / kurang)</td><td class="line">RM</td></tr></table>
+        </section>
+      </div>
+
+      <section>
+        <h2>Jualan mengikut item</h2>
+        <table class="pr-items">
+          <tr><th>#</th><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr>
+          ${r.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.name)}</td><td class="num">${i.qty}</td><td class="num">${rm(i.cents)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tiada jualan.</td></tr>'}
+          ${r.items.length ? `<tr class="tot"><td></td><td>Jumlah</td><td class="num">${qty}</td><td class="num">${rm(r.sales_cents)}</td></tr>` : ''}
+        </table>
+      </section>
+
+      ${r.cancelled_list.length ? `<section>
+        <h2>Pesanan dibatalkan</h2>
+        <table>
+          <tr><th>No.</th><th>Masa</th><th>Kerusi</th><th>Sebab</th><th class="num">Nilai</th></tr>
+          ${r.cancelled_list.map((c) => `<tr><td>${esc(c.number)}</td><td>${esc(hm(c.time))}</td><td>${esc(c.hall_code)} ${esc(c.seat)}</td><td>${esc(c.reason || '–')}</td><td class="num">${rm(c.cents)}</td></tr>`).join('')}
+        </table>
+      </section>` : ''}
+
+      <footer class="pr-sign">
+        <div><span></span>Disediakan oleh (nama &amp; tandatangan)</div>
+        <div><span></span>Disemak oleh (pengurus)</div>
+        <div><span></span>Tarikh</div>
+      </footer>`;
+    const old = document.title;
+    document.title = `Laporan-Jualan-${date}`; // nama fail bila simpan sebagai PDF
+    window.addEventListener('afterprint', () => { document.title = old; }, { once: true });
+    window.print();
+  }
   async function loadReport() {
     try {
       const r = await api(`/api/admin/report?date=${$('repDate').value || today()}`);
