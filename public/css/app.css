@@ -680,3 +680,11 @@ body[data-st=delivered] .my-seat, body[data-st=delivered] .my-seat rect, body[da
 .big-card .t-items { text-align: left; margin-bottom: 10px; }
 .big-card .btn { margin-top: 8px; font-size: 18px; padding: 14px; }
 @media (prefers-reduced-motion: reduce) { .big-tag, .big-alert, .big-ico, .big-card { animation: none; } }
+
+/* Popup crew: senarai panjang boleh skrol; kepala crew dan butang kekal kelihatan */
+.crew-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.crew-head, .crew-note, .crew-tot, #crewClose { flex: none; }
+.crew-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-right: -2px; }
+.crew-items.long { -webkit-mask: linear-gradient(#000 calc(100% - 28px), transparent); mask: linear-gradient(#000 calc(100% - 28px), transparent); padding-bottom: 20px; }
+.crew-tot { margin-top: 10px !important; }
+html.sheet-open, html.sheet-open body { overflow: hidden; }

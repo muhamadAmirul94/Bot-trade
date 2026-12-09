@@ -510,12 +510,15 @@
     $('crewPay').textContent = `${t('Jumlah')} (${PAY_LABEL[o.payment_method]})`;
     $('crewTot').textContent = rm(o.total_cents);
     $('crewSheet').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    $('crewItems').scrollTop = 0;
+    $('crewItems').classList.toggle('long', o.items.length > 4);
     $('crewClose').focus({ preventScroll: true });
     // Gambar sebenar dari menu (jika ada) menggantikan ilustrasi.
     const info = await loadMenu();
     if (!$('crewSheet').hidden && order === o) $('crewItems').innerHTML = o.items.map((l) => row(l, info.get(l.code))).join('');
   }
-  const closeCrew = () => { $('crewSheet').hidden = true; };
+  const closeCrew = () => { $('crewSheet').hidden = true; document.documentElement.classList.remove('sheet-open'); };
   document.addEventListener('click', (e) => {
     if (e.target.closest('.tap-crew') || e.target.closest('#crewBtn')) openCrew();
   });
