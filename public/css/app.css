@@ -911,3 +911,16 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 /* Halaman tambahan (add-on) */
 .addon-cart { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); }
 .ac-chip { padding: 3px 10px; border-radius: 99px; background: rgba(255,204,51,.14); color: #ffd98a; font-size: 13px; font-weight: 700; }
+
+/* Penonton batal sendiri */
+.self-cancel { margin-top: 14px; display: grid; gap: 6px; text-align: center; }
+.sc-btn { border-color: rgba(255,90,110,.5) !important; color: #ff8a9a; }
+.sc-reasons button.on { background: #e2405c; border-color: #e2405c; color: #fff; }
+.sc-sheet textarea { margin-top: 4px; }
+.cx-alert { background: rgba(60,0,10,.85); animation: none; }
+.cx-card { border-color: #e2405c; box-shadow: 0 0 0 8px rgba(226,64,92,.2), 0 20px 60px rgba(0,0,0,.6); }
+.cx-card h2 { color: #ff6b82; }
+.cx-why { margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: rgba(226,64,92,.14); display: grid; gap: 2px; }
+.cx-why small { color: var(--mute); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+.cx-why b { font-size: 19px; }
+.cx-card .t-items li { opacity: .75; text-decoration: line-through; text-decoration-color: rgba(255,107,130,.7); }

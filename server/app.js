@@ -219,6 +219,16 @@ function createApp(config) {
     res.json(O.publicView(db, r, now()));
   }));
 
+  // Penonton batal sendiri (dalam had masa, sebelum candy bar mula sedia), dengan sebab.
+  api.post('/public/orders/:id/cancel', wrap((req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    const b = req.body || {};
+    if (!row || !safeEqual(row.token, String(b.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    const r = O.customerCancel(db, row.id, b.reason, now());
+    notify(r.id);
+    res.json(O.publicView(db, r, now()));
+  }));
+
   // Rating penonton selepas pesanan sampai.
   api.post('/public/orders/:id/rate', wrap((req, res) => {
     const row = O.getOrderRow(db, req.params.id);

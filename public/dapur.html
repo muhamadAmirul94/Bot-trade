@@ -68,6 +68,18 @@
   </div>
 </div>
 <!-- Amaran pesanan besar: kekal sehingga staff tekan "Faham" -->
+<!-- Penonton batal sendiri: candy bar dimaklumkan dengan sebab -->
+<div id="cxAlert" class="big-alert cx-alert" role="alertdialog" aria-modal="true" aria-labelledby="cxTitle" hidden>
+  <div class="big-card cx-card">
+    <div class="big-ico" aria-hidden="true">❌</div>
+    <h2 id="cxTitle" data-i18n>Penonton batalkan pesanan</h2>
+    <div class="big-seat" id="cxSeat"></div>
+    <div class="cx-why"><small data-i18n>Sebab</small><b id="cxWhy"></b></div>
+    <p class="small muted" style="margin:6px 0" data-i18n>Jangan sediakan item ini:</p>
+    <ul class="t-items" id="cxItems"></ul>
+    <button class="btn primary block" id="cxOk" type="button" data-i18n>Faham</button>
+  </div>
+</div>
 <div id="bigAlert" class="big-alert" role="alertdialog" aria-modal="true" aria-labelledby="bigTitle" hidden>
   <div class="big-card">
     <div class="big-ico" aria-hidden="true">📦</div>
@@ -236,6 +248,39 @@
   const qtyOf = (o) => o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
   const isBig = (o) => bigMin > 0 && qtyOf(o) >= bigMin;
 
+  // Penonton batal sendiri: popup dengan sebab + bunyi amaran, sehingga staff tekan Faham.
+  const cxQueue = [];
+  const CX_KEY = 'sp_cx_ack';
+  const cxSeen = new Set((() => { try { return JSON.parse(localStorage.getItem(CX_KEY) || '[]'); } catch { return []; } })());
+  const cxReason = (r) => { const i = (r || '').indexOf(': '); return i > 0 ? `${t(r.slice(0, i))}: ${r.slice(i + 2)}` : t(r || ''); };
+  let cxFirst = true;
+  function showCx() {
+    const o = cxQueue[0];
+    if (!o) { $('cxAlert').hidden = true; return; }
+    $('cxSeat').textContent = `${o.hall_name} · ${t('Kerusi')} ${o.seat} · #${o.number}${o.customer_name ? ` · ${o.customer_name}` : ''}`;
+    $('cxWhy').textContent = cxReason(o.cancel_reason);
+    $('cxItems').innerHTML = o.items.map((i) => `<li><span class="ii">${pic(i)}</span><span class="grow">${esc(i.name)}${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</span><b class="iq">×${i.qty}</b></li>`).join('');
+    $('cxAlert').hidden = false;
+  }
+  $('cxOk').addEventListener('click', () => {
+    const o = cxQueue.shift();
+    // Ingat yang sudah dilihat supaya muat semula tidak papar lagi.
+    if (o) { try { const a = JSON.parse(localStorage.getItem(CX_KEY) || '[]'); a.push(o.id); localStorage.setItem(CX_KEY, JSON.stringify(a.slice(-50))); } catch { /* storan disekat */ } }
+    showCx();
+  });
+  function checkCustomerCancel(orders) {
+    const fresh = orders.filter((o) => o.status === 'cancelled' && o.cancelled_by_customer && !cxSeen.has(o.id));
+    fresh.forEach((o) => cxSeen.add(o.id));
+    // Muatan pertama: hanya tunjuk pembatalan dalam 2 minit terakhir (skrin baru dibuka / dimuat semula).
+    const show = cxFirst ? fresh.filter((o) => Date.now() - (o.cancelled_at || 0) < 120000) : fresh;
+    cxFirst = false;
+    if (!show.length) return;
+    show.forEach((o) => cxQueue.push(o));
+    showCx();
+    try { navigator.vibrate && navigator.vibrate([400, 150, 400]); } catch { /* iPhone */ }
+    SP.wakeAudio().then((ok) => { if (ok) SP.alarm(); });
+  }
+
   // Pesanan besar: popup + bunyi amaran khas (+ suara jika admin benarkan). Pesanan biasa hanya loceng.
   const bigQueue = [];
   const bigSeen = new Set();
@@ -370,6 +415,7 @@
   let seen = null;
   function render(orders) {
     checkAdded(orders);
+    checkCustomerCancel(orders);
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
     const fresh = seen ? [...ids].filter((x) => !seen.has(x)) : [];
     alert.update(ids.size, fresh.length > 0);
@@ -395,7 +441,7 @@
     checkSos();
     const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();
     $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(o.seat)}:
-        ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}</div>`).join('') ||
+        ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${o.cancelled_by_customer ? `${t('dibatalkan penonton')} (${esc(cxReason(o.cancel_reason))})` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}`}</div>`).join('') ||
       `<div class="muted small">${t('Tiada.')}</div>`;
   }
 

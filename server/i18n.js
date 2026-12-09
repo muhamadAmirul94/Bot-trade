@@ -12,6 +12,10 @@ const STATIC = {
   'Rating boleh diberi selepas pesanan sampai.': 'You can rate once your order has arrived.',
   'Terima kasih, rating anda sudah diterima.': 'Thank you, your rating has already been received.',
   'Pilih 1 hingga 5 bintang.': 'Choose 1 to 5 stars.',
+  'Pembatalan oleh penonton tidak dibenarkan. Sila hubungi candy bar.': 'Cancelling is not available. Please contact the candy bar.',
+  'Sila beritahu sebab pembatalan.': 'Please tell us why you are cancelling.',
+  'Pesanan ini sudah dibatalkan.': 'This order has already been cancelled.',
+  'Candy bar sudah mula menyediakan pesanan anda. Pesanan tidak boleh dibatalkan lagi.': 'The candy bar has started preparing your order. It can no longer be cancelled.',
   'Terlalu banyak item.': 'Too many items.',
   'Kuantiti tidak sah.': 'Invalid quantity.',
   'Item tidak dijumpai.': 'Item not found.',
@@ -60,6 +64,7 @@ const DYNAMIC = {
   seat_number: (p) => `Seat ${p.seat} does not exist in this hall.`,
   sold_out: (p) => `${p.item} is sold out.`,
   option: (p) => `Please choose a ${groupEn(p.group)} for ${p.item}.`,
+  cancel_late: (p) => `The ${p.minutes}-minute window to cancel has passed.`,
   cash_limit: (p) => `Cash orders are limited to RM${p.limit}. Please choose DuitNow QR.`,
 };
 

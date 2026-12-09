@@ -44,6 +44,7 @@
     <div class="card grp-box" id="groupBox" hidden><div class="grp-title">🧾 <span data-i18n>Pesanan anda</span></div><div class="grp-list" id="groupList"></div></div>
     <div class="card add-box again-box" id="againBox" hidden><a class="btn again-btn block" id="againBtn" href="#">🍿 <span data-i18n>Pesan lagi ke kerusi ini</span></a><small class="muted" data-i18n>Pesanan baru disimpan bersama pesanan anda yang lain.</small></div>
     <div class="card add-box" id="addBox" hidden><a class="btn add-btn block" id="addBtn" href="#">➕ <span data-i18n>Tambah item ke pesanan ini</span></a><small class="muted" data-i18n>Dihantar sekali dengan pesanan ini. Bayar sekali bila sampai.</small></div>
+    <div class="card self-cancel" id="selfCancel" hidden><button class="btn ghost block sc-btn" id="scBtn" type="button">✕ <span data-i18n>Batal pesanan</span></button><small class="muted" id="scLeft"></small></div>
 
     <!-- Staff beri masa tambahan (cth. makanan sedang dimasak) -->
     <div class="card delay-box" id="delayBox" role="status" aria-live="polite" hidden>
@@ -86,6 +87,19 @@
 </main>
 
 <!-- Ketik crew: tunjuk pesanan yang sedang disediakan / dibawa -->
+<div class="sheet-bg" id="scSheet" hidden>
+  <div class="sheet sc-sheet" role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <h2 id="scTitle" data-i18n>Kenapa nak batal?</h2>
+    <p class="small muted" style="margin:0 0 12px" data-i18n>Beritahu sebab supaya candy bar tahu. Pesanan yang dibatalkan tidak boleh dikembalikan.</p>
+    <div class="chips sc-reasons" id="scReasons" role="group" aria-label="Sebab"></div>
+    <textarea class="input" id="scNote" rows="2" maxlength="120" placeholder="Tulis sebab anda" data-i18n-ph hidden></textarea>
+    <p class="error" id="scErr" hidden></p>
+    <div class="row" style="gap:10px;margin-top:14px">
+      <button class="btn ghost" id="scKeep" type="button" data-i18n>Jangan batal</button>
+      <button class="btn danger" id="scGo" type="button" style="flex:1" disabled data-i18n>Ya, batalkan</button>
+    </div>
+  </div>
+</div>
 <div class="sheet-bg" id="crewSheet" hidden>
   <div class="sheet crew-sheet" role="dialog" aria-modal="true" aria-labelledby="crewSay">
     <div class="crew-head">

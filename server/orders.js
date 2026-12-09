@@ -148,6 +148,27 @@ const ADD_STATUSES = [STATUS.NEW, STATUS.PREPARING];
 // Selepas siap/dihantar/sampai: penonton boleh "pesan lagi" (pesanan baru dalam kumpulan yang sama).
 const AGAIN_STATUSES = [STATUS.READY, STATUS.ON_THE_WAY, STATUS.DELIVERED];
 
+/**
+ * Penonton batal sendiri: hanya dalam customer_cancel_minutes selepas pesan, dan hanya selagi
+ * candy bar belum mula sedia (status Baru). Sebab wajib supaya candy bar tahu.
+ */
+function customerCancel(db, id, reason, now = new Date()) {
+  const mins = getSettings(db).customer_cancel_minutes;
+  if (!mins) throw new RuleError('Pembatalan oleh penonton tidak dibenarkan. Sila hubungi candy bar.', 'cancel_off');
+  const why = String(reason || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (why.length < 2) throw new RuleError('Sila beritahu sebab pembatalan.', 'reason');
+  return db.transaction(() => {
+    const o = requireOrder(db, id);
+    if (o.status === STATUS.CANCELLED) throw new RuleError('Pesanan ini sudah dibatalkan.', 'state');
+    if (o.status !== STATUS.NEW) throw new RuleError('Candy bar sudah mula menyediakan pesanan anda. Pesanan tidak boleh dibatalkan lagi.', 'cancel_started');
+    if (now.getTime() - o.created_at > mins * 60000) throw new RuleError(`Masa untuk batal (${mins} minit) sudah tamat.`, 'cancel_late', { minutes: mins });
+    const r = db.prepare(`UPDATE orders SET status = 'cancelled', cancel_reason = ?, cancelled_at = ?, cancelled_by_customer = 1 WHERE id = ? AND status = 'new'`)
+      .run(why, now.getTime(), o.id);
+    if (r.changes !== 1) throw new RuleError('Candy bar sudah mula menyediakan pesanan anda. Pesanan tidak boleh dibatalkan lagi.', 'cancel_started');
+    return getOrderRow(db, o.id);
+  })();
+}
+
 /** Penonton beri rating (1-5 bintang + komen pendek) selepas pesanan sampai. Sekali sahaja. */
 function rateOrder(db, id, stars, note, now = new Date()) {
   const o = requireOrder(db, id);
@@ -243,6 +264,8 @@ function publicView(db, order, now = new Date()) {
     // Butang panggil candy bar: boleh ditekan sekali bila pesanan masih baru selepas nudge_minutes.
     can_add: ADD_STATUSES.includes(order.status) && (order.add_count || 0) < 5,
     can_reorder: AGAIN_STATUSES.includes(order.status),
+    cancel_until: order.status === STATUS.NEW && settings.customer_cancel_minutes > 0 ? order.created_at + settings.customer_cancel_minutes * 60000 : null,
+    cancelled_by_customer: !!order.cancelled_by_customer,
     rating: order.rating ? { stars: order.rating, note: order.rating_note || '' } : null,
     group: groupOf(db, order).map((g) => ({ id: g.id, number: orderNumber(g.id), token: g.token, status: g.status, status_label: L.STATUS_LABEL[g.status], total_cents: g.total_cents, created_at: g.created_at })),
     add_count: order.add_count || 0,
@@ -293,6 +316,8 @@ function staffView(order, now = new Date(), settings) {
     nudged_at: order.nudged_at || null,
     nudge_ack_at: order.nudge_ack_at || null,
     added_at: order.added_at || null,
+    cancelled_by_customer: !!order.cancelled_by_customer,
+    cancelled_at: order.cancelled_at || null,
     add_count: order.add_count || 0,
     target_minutes: settings.target_minutes + (order.extra_minutes || 0),
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
@@ -615,6 +640,7 @@ function dailyReport(db, dateStr) {
 module.exports = {
   nudgeOrder,
   addToOrder,
+  customerCancel,
   rateOrder,
   reorder,
   ackNudge,

@@ -794,3 +794,45 @@ test('admin tanda item add-on: dipapar dalam menu awam', async (t) => {
   await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
   assert.ok((await guest('GET', '/api/public/menu')).body.items.find((m) => m.code === code).addon);
 });
+
+test('penonton batal sendiri: dalam 2 minit, perlu sebab, tidak selepas candy bar mula', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0, one_order_per_seat: 0 });
+  let clock = new Date(NOW.getTime());
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const guest = mk(); const runner = mk();
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const mkOrder = async (seat) => (await guest('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: 'M01', qty: 1 }], payment: 'qr' })).body;
+  const cancel = (o, reason, tok = o.token) => guest('POST', `/api/public/orders/${o.id}/cancel`, { t: tok, reason });
+  const a = await mkOrder('A1');
+  const view = (await guest('GET', `/api/public/orders/${a.id}?t=${a.token}`)).body;
+  assert.equal(view.cancel_until, NOW.getTime() + 2 * 60000);
+  assert.equal((await cancel(a, '')).body.code, 'reason');
+  assert.equal((await cancel(a, 'Tukar fikiran', 'salah')).status, 404);
+  const ok = await cancel(a, 'Tukar fikiran');
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  await runner('POST', '/api/auth/login', { role: 'runner', name: 'Ali', pin: '1111' });
+  const staff = (await runner('GET', '/api/staff/orders')).body;
+  const list = staff.orders || staff;
+  const sa = list.find((o) => o.id === a.id);
+  assert.equal(sa.status, 'cancelled');
+  assert.ok(sa.cancelled_by_customer);
+  assert.equal(sa.cancel_reason, 'Tukar fikiran');
+  assert.equal((await cancel(a, 'lagi')).body.code, 'state');
+  // Candy bar sudah mula sedia: tidak boleh batal.
+  const b = await mkOrder('A2');
+  await runner('POST', `/api/staff/orders/${b.id}/advance`, {});
+  assert.equal((await cancel(b, 'Tukar fikiran')).body.code, 'cancel_started');
+  // Lebih 2 minit: tidak boleh batal.
+  const c = await mkOrder('A3');
+  clock = new Date(clock.getTime() + 2 * 60000 + 1000);
+  assert.equal((await cancel(c, 'Tukar fikiran')).body.code, 'cancel_late');
+});

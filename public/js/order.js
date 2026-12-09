@@ -446,6 +446,7 @@
     $('addBox').hidden = !o.can_add;
     if (o.can_add) $('addBtn').href = `/?add=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
     paintRate(o);
+    paintSelfCancel();
     // Pesan lagi (selepas siap/dihantar/sampai) dan senarai semua pesanan penonton yang sama.
     $('againBox').hidden = !o.can_reorder;
     if (o.can_reorder) $('againBtn').href = `/?again=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
@@ -476,7 +477,11 @@
     } else pay.hidden = true;
 
     $('cancelBox').hidden = o.status !== 'cancelled';
-    if (o.status === 'cancelled') $('cancelBox').textContent = t('Pesanan dibatalkan: {why}.', { why: o.cancel_reason ? t(o.cancel_reason) : t('sila hubungi kaunter') });
+    if (o.status === 'cancelled') {
+      $('cancelBox').textContent = o.cancelled_by_customer
+        ? t('Anda telah membatalkan pesanan ini. Sebab: {why}.', { why: o.cancel_reason })
+        : t('Pesanan dibatalkan: {why}.', { why: o.cancel_reason ? t(o.cancel_reason) : t('sila hubungi kaunter') });
+    }
 
     $('runnerBox').hidden = !o.runner_name;
     if (o.runner_name) {
@@ -543,6 +548,55 @@
 
   // Butang "panggil candy bar": muncul bila pesanan masih baru selepas had minit; sekali sahaja.
   let nudging = false;
+  // ---------- penonton batal sendiri (dalam had masa, sebelum candy bar mula) ----------
+  const SC_REASONS = ['Tersalah pilih item', 'Tersalah kerusi atau dewan', 'Tukar fikiran', 'Nak keluar dari panggung', 'Lain-lain'];
+  let scPick = '';
+  function paintSelfCancel() {
+    const o = order;
+    const left = o && o.status === 'new' && o.cancel_until ? o.cancel_until - Date.now() : 0;
+    $('selfCancel').hidden = left <= 0;
+    if (left <= 0) { if (!$('scSheet').hidden && o && o.status !== 'new') closeSc(); return; }
+    const sec = Math.ceil(left / 1000);
+    $('scLeft').textContent = t('Boleh batal dalam {t} lagi, sebelum candy bar mula sedia.', { t: `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` });
+  }
+  setInterval(paintSelfCancel, 1000);
+  function closeSc() { $('scSheet').hidden = true; document.documentElement.classList.remove('sheet-open'); }
+  $('scBtn').addEventListener('click', () => {
+    scPick = '';
+    $('scReasons').innerHTML = SC_REASONS.map((r) => `<button type="button" data-r="${esc(r)}" aria-pressed="false">${esc(t(r))}</button>`).join('');
+    $('scNote').value = ''; $('scNote').hidden = true; $('scErr').hidden = true; $('scGo').disabled = true;
+    $('scSheet').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+  });
+  const scReady = () => { $('scGo').disabled = !scPick || (scPick === 'Lain-lain' && $('scNote').value.trim().length < 2); };
+  $('scReasons').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-r]');
+    if (!b) return;
+    scPick = b.dataset.r;
+    [...$('scReasons').children].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    $('scNote').hidden = false;
+    $('scNote').placeholder = t(scPick === 'Lain-lain' ? 'Tulis sebab anda' : 'Maklumat tambahan (pilihan)');
+    if (scPick === 'Lain-lain') $('scNote').focus();
+    scReady();
+  });
+  $('scNote').addEventListener('input', scReady);
+  $('scKeep').addEventListener('click', closeSc);
+  $('scSheet').addEventListener('click', (e) => { if (e.target === $('scSheet')) closeSc(); });
+  $('scGo').addEventListener('click', async () => {
+    const extra = $('scNote').value.trim();
+    const reason = scPick === 'Lain-lain' ? extra : extra ? `${scPick}: ${extra}` : scPick;
+    $('scGo').disabled = true;
+    try {
+      const out = await api(`/api/public/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { t: tok, reason } });
+      closeSc();
+      render(out);
+    } catch (err) {
+      $('scErr').textContent = err.message; $('scErr').hidden = false;
+      load().catch(() => {});
+      setTimeout(closeSc, 2500);
+    }
+  });
+
   // ---------- rating selepas sampai ----------
   let rateKey = '';
   let rateStars = 0;

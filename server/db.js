@@ -106,6 +106,7 @@ const DEFAULT_SETTINGS = {
   scan_pass_minutes: 180, // pesanan dibenarkan selama ini selepas imbas QR di panggung (0 = tiada had)
   device_active_limit: 2, // pesanan aktif serentak setiap telefon
   nudge_minutes: 3, // penonton boleh tekan butang 'panggil candy bar' (siren di skrin staff) bila pesanan belum dimula selepas N minit (0 = tiada butang)
+  customer_cancel_minutes: 2, // penonton boleh batal sendiri dalam N minit selepas pesan, selagi candy bar belum mula sedia (0 = tidak)
   unstarted_alert_minutes: 5, // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
   big_order_items: 5, // amaran 'pesanan besar' di skrin staff bila jumlah item >= ini (0 = tidak)
   staff_voice: 0, // 1: skrin staff sebut pesanan baru dengan suara selepas loceng
@@ -182,7 +183,7 @@ function openDb(file) {
   }
   // Penonton tambah item ke pesanan sedia ada: bila kali terakhir dan berapa kali.
   // Pesanan berulang oleh penonton yang sama: semua dikumpul di bawah pesanan pertama (group_id).
-  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0'], ['group_id', 'INTEGER'], ['rating', 'INTEGER'], ['rating_note', "TEXT NOT NULL DEFAULT ''"], ['rated_at', 'INTEGER']]) {
+  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0'], ['group_id', 'INTEGER'], ['rating', 'INTEGER'], ['rating_note', "TEXT NOT NULL DEFAULT ''"], ['rated_at', 'INTEGER'], ['cancelled_by_customer', 'INTEGER NOT NULL DEFAULT 0']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
   // Item yang dicadangkan di halaman tambahan (add-on) sebelum sahkan. Tiada yang ditanda = pilihan automatik.
