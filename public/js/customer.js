@@ -1,5 +1,5 @@
 (function () {
-  const { esc, rm, api, store, t, groupLabel } = window.SP;
+  const { esc, rm, api, store, t, groupLabel, toast } = window.SP;
   SP.popcornSky(document.getElementById('pops'));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pic = (m) => (m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m));
@@ -382,6 +382,113 @@
     $('stepScan').hidden = false;
   }
   SP.scanGate = scanGate;
+
+  // ---------- pengimbas QR dalam halaman ----------
+  // Android Chrome guna BarcodeDetector terbina; iPhone Safari guna jsQR (dimuat bila perlu sahaja).
+  let camStream = null;
+  let camTimer = 0;
+  let camBusy = false;
+  const camCanvas = document.createElement('canvas');
+  const camCtx = camCanvas.getContext('2d', { willReadFrequently: true });
+  const loadJsQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = '/js/vendor/jsQR.js';
+    s.onload = ok;
+    s.onerror = () => no(new Error(t('Tiada sambungan internet. Sila cuba lagi.')));
+    document.head.appendChild(s);
+  });
+  function camStop() {
+    clearTimeout(camTimer);
+    if (camStream) camStream.getTracks().forEach((tr) => tr.stop());
+    camStream = null;
+    $('camVideo').srcObject = null;
+    $('cam').hidden = true;
+    document.body.classList.remove('cam-on');
+  }
+  function camSay(msg, bad) {
+    $('camHint').textContent = msg;
+    $('camHint').classList.toggle('bad', !!bad);
+  }
+  // QR JustScan: alamat laman ini dengan kod ?k=. Lain-lain ditolak.
+  function camHandle(text) {
+    let u = null;
+    try { u = new URL(String(text).trim()); } catch { /* bukan pautan */ }
+    const host = (h) => h.replace(/^www\./, '');
+    if (u && host(u.host) === host(location.host) && u.searchParams.get('k')) {
+      camSay(t('QR dikesan. Membuka menu…'));
+      $('cam').classList.add('ok');
+      if (navigator.vibrate) navigator.vibrate(60);
+      setTimeout(() => { camStop(); location.replace(u.pathname + u.search); }, 250);
+      return true;
+    }
+    camSay(t('Ini bukan QR JustScan. Imbas QR pada poster atau kad di panggung.'), true);
+    return false;
+  }
+  async function camTick(detector) {
+    const v = $('camVideo');
+    if (!camStream) return;
+    if (!camBusy && v.readyState >= 2 && v.videoWidth) {
+      camBusy = true;
+      try {
+        let found = null;
+        if (detector) {
+          const codes = await detector.detect(v);
+          found = codes[0] && codes[0].rawValue;
+        } else {
+          // Kecilkan bingkai supaya laju di telefon lama; potong ke segi empat di tengah.
+          const side = Math.min(v.videoWidth, v.videoHeight);
+          const n = Math.min(720, side);
+          camCanvas.width = n; camCanvas.height = n;
+          camCtx.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, n, n);
+          const img = camCtx.getImageData(0, 0, n, n);
+          const r = window.jsQR(img.data, n, n, { inversionAttempts: 'dontInvert' });
+          found = r && r.data;
+        }
+        if (found && camHandle(found)) return;
+      } catch { /* bingkai rosak, cuba lagi */ }
+      camBusy = false;
+    }
+    camTimer = setTimeout(() => camTick(detector), 120);
+  }
+  async function camStart() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast(t('Telefon ini tidak benarkan kamera di pelayar. Guna aplikasi Kamera untuk imbas QR.'));
+      return;
+    }
+    $('cam').hidden = false;
+    $('cam').classList.remove('ok');
+    document.body.classList.add('cam-on');
+    camSay(t('Halakan ke QR pada poster atau kad di panggung'));
+    try {
+      let detector = null;
+      if ('BarcodeDetector' in window) {
+        try {
+          const fm = await window.BarcodeDetector.getSupportedFormats();
+          if (fm.includes('qr_code')) detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        } catch { detector = null; }
+      }
+      const [stream] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }),
+        detector ? null : loadJsQR(),
+      ]);
+      if ($('cam').hidden) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+      camStream = stream;
+      $('camVideo').srcObject = stream;
+      await $('camVideo').play().catch(() => {});
+      camBusy = false;
+      camTick(detector);
+    } catch (e) {
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      camStop();
+      toast(denied
+        ? t('Kamera tidak dibenarkan. Benarkan kamera untuk laman ini dalam tetapan pelayar, atau guna aplikasi Kamera.')
+        : (e && e.message && !e.name) ? e.message : t('Kamera tidak dapat dibuka. Guna aplikasi Kamera untuk imbas QR.'));
+    }
+  }
+  $('camBtn').addEventListener('click', camStart);
+  $('camClose').addEventListener('click', camStop);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cam').hidden) camStop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && camStream) camStop(); });
   api('/api/public/pass').then((p) => {
     if (!p.ok) return scanGate();
     if (p.expires_at) {

@@ -422,3 +422,25 @@ textarea.input { resize: vertical; font-size: 14px; }
   .scene .kern { opacity: 0; }
   .scene .fillcup { transform: scaleY(.6); }
 }
+
+/* Butang dan pengimbas QR dalam halaman */
+.cam-btn { display: inline-flex; align-items: center; gap: 10px; margin: 18px auto 4px; padding: 16px 26px; font-size: 18px; box-shadow: 0 10px 30px rgba(255, 204, 51, .25); }
+.cam-btn svg { width: 26px; height: 26px; }
+body.cam-on { overflow: hidden; }
+.cam { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; }
+.cam[hidden] { display: none; }
+.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-frame { position: relative; width: min(70vw, 300px); aspect-ratio: 1; border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); }
+.cam-frame i { position: absolute; width: 44px; height: 44px; border: 5px solid var(--pop); }
+.cam-frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 22px; }
+.cam-frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 22px; }
+.cam-frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 22px; }
+.cam-frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 22px; }
+.cam-line { position: absolute; left: 10%; right: 10%; top: 50%; height: 3px; border-radius: 2px; background: #e2405c; box-shadow: 0 0 12px #e2405c; animation: camLine 1.8s ease-in-out infinite alternate; }
+@keyframes camLine { from { transform: translateY(calc(min(70vw, 300px) * -.38)); } to { transform: translateY(calc(min(70vw, 300px) * .38)); } }
+.cam.ok .cam-frame i { border-color: var(--go); }
+.cam.ok .cam-line { display: none; }
+.cam-hint { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 28px); margin: 0; text-align: center; font-weight: 700; font-size: 17px; color: #fff; text-shadow: 0 1px 6px #000; }
+.cam-hint.bad { color: #ffb3b3; }
+.cam-close { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); min-width: 140px; background: rgba(27, 24, 28, .85); border: 1.5px solid rgba(255, 255, 255, .25); }
+@media (prefers-reduced-motion: reduce) { .cam-line { animation: none; } }
