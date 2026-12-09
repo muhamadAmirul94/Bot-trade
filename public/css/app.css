@@ -522,9 +522,12 @@ body.track .delay-box, .delay-box { display: grid; grid-template-columns: 56px 1
 
 /* Ketik crew: lihat apa yang dibawa */
 .tap-crew { cursor: pointer; }
-.crew-tip { animation: tipBob 1.2s ease-in-out infinite; transform-box: fill-box; }
+.crew-tip .tip-in { animation: tipBob 1.1s ease-in-out infinite; }
+.crew-tip .tip-box { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.crew-tip .tip-box rect { animation: tipGlow 1.6s ease-in-out infinite; }
+@keyframes tipGlow { 50% { fill: #fff1b8; } }
 body.crew-seen .crew-tip { display: none; }
-@keyframes tipBob { 50% { transform: translateY(-2px); } }
+@keyframes tipBob { 50% { transform: translateY(-3px); } }
 .crew-btn { display: block; width: 100%; margin: 8px 0 0; padding: 8px 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,.06); color: #ffd36b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .crew-sheet { position: relative; }
 .crew-head { display: flex; align-items: flex-end; gap: 10px; margin: -78px 0 12px; }
@@ -543,7 +546,7 @@ body.crew-seen .crew-tip { display: none; }
 .sheet-bg:not([hidden]) .crew-items li { animation: ciIn .35s cubic-bezier(.2,.9,.25,1) backwards; }
 .crew-items li:nth-child(2) { animation-delay: .06s !important; } .crew-items li:nth-child(3) { animation-delay: .12s !important; } .crew-items li:nth-child(n+4) { animation-delay: .18s !important; }
 @keyframes ciIn { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .crew-tip, .crew-ava .bob { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .crew-tip .tip-in, .crew-tip .tip-box rect, .crew-ava .bob { animation: none; } }
 
 /* ====== Skrin staff: lebih hidup, tetap mudah dibaca ====== */
 .staff-page .cine-bg.dim { opacity: .45; }

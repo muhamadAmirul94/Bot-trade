@@ -177,6 +177,7 @@ window.SP_EN = {
   'Belum ada yang perlu dihantar': 'Nothing to deliver yet',
   '👀 Ketik crew untuk lihat apa yang dibawa': '👀 Tap the crew to see what they are bringing',
   'Okay!': 'Okay!',
+  'Sentuh saya!': 'Touch me!',
   'Hai{name}! Saya dah terima pesanan awak. Sekejap lagi saya mula sediakan:': 'Hi{name}! I got your order. I will start preparing it soon:',
   'Hai{name}! Saya tengah sediakan ini untuk awak:': 'Hi{name}! I am preparing this for you:',
   'Dah siap{name}! Sekejap lagi saya bawa ke kerusi {seat}:': 'All ready{name}! I will bring it to seat {seat} shortly:',
