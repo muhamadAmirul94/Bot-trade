@@ -663,3 +663,4 @@ body[data-st=delivered] .my-seat, body[data-st=delivered] .my-seat rect, body[da
 }
 .tint-stop { animation: tintColor 7s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .scr, .scr-halo, .scr-glow, .scr-tint, .tint-stop { animation: none; } }
+.staff-page #voice.off { opacity: .6; }

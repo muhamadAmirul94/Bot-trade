@@ -192,6 +192,34 @@
     } catch { /* tiada bunyi */ }
   }
 
+  // Suara (text-to-speech pelayar). Pilih suara Melayu jika ada, kemudian Indonesia, selain itu bahasa semasa.
+  const synth = window.speechSynthesis;
+  function pickVoice() {
+    if (!synth) return null;
+    const vs = synth.getVoices() || [];
+    const want = LANG === 'en' ? [/^en-(GB|US|AU|MY)/i, /^en/i] : [/^ms/i, /^id/i];
+    for (const re of want) { const v = vs.find((x) => re.test(x.lang)); if (v) return v; }
+    return null;
+  }
+  /** Sebut ayat. Pulang false jika pelayar tiada suara. */
+  function speak(text, { rate = 1, volume = 1 } = {}) {
+    try {
+      if (!synth || !text) return false;
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pickVoice();
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : LANG === 'en' ? 'en-US' : 'ms-MY';
+      u.rate = rate; u.volume = volume;
+      synth.speak(u);
+      return true;
+    } catch { return false; }
+  }
+  /** iPhone/iPad: suara mesti dimulakan dalam sentuhan pengguna sekali. */
+  function primeSpeech() {
+    try { if (synth) { synth.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch { /* abaikan */ }
+  }
+  try { if (synth) synth.addEventListener('voiceschanged', () => {}); } catch { /* abaikan */ }
+
   // Popcorn terapung di latar belakang (kedudukan, saiz dan kelajuan rawak).
   function popcornSky(el) {
     if (!el) return;
@@ -254,6 +282,7 @@
     const unlock = () => {
       if (unlocked || !on) return;
       unlockAudio();
+      primeSpeech();
       unlocked = true;
       unlockedAt = Date.now();
       veil.hidden = true;
@@ -263,7 +292,9 @@
     };
     // Bunyi hidup secara automatik: jika pelayar dah benarkan (pernah guna laman ini), terus hidup.
     // Jika belum, sentuhan pertama di mana-mana skrin (atau tirai) membenarkannya.
+    let primed = false;
     const onTouch = () => {
+      if (!primed) { primed = true; primeSpeech(); }
       if (!on) return;
       if (!unlocked) return unlock();
       // Sudah hidup tetapi audio tergantung: sentuhan ini menyambungnya semula.
@@ -296,6 +327,8 @@
     paint();
 
     return {
+      /** Bunyi dihidupkan dan dibenarkan pelayar (untuk suara). */
+      get ready() { return on && unlocked; },
       /** n = bilangan kerja menunggu; fresh = ada yang baru masuk sejak kemas kini lepas. */
       update(n, fresh) {
         pending = n;
@@ -307,7 +340,7 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, logout, beep, chime, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { esc, rm, clock, api, toast, store, logout, beep, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

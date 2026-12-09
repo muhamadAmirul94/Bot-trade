@@ -20,6 +20,7 @@
     <b class="tb-clock" id="clock" aria-live="off"></b>
     <button class="btn small ghost lang" id="lang" type="button">EN</button>
     <button class="btn small primary" id="sound">Hidupkan bunyi</button>
+    <button class="btn small ghost" id="voice" type="button"></button>
     <span class="small muted" id="me"></span>
     <button class="btn small ghost" id="logout" data-i18n>Log keluar</button>
   </div>
@@ -101,6 +102,34 @@
   // Berbunyi bila pesanan baru masuk, dan setiap 20 saat selagi ada pesanan belum dimula.
   const alert = SP.alerter($('sound'), { every: 20000 });
 
+  // Suara: sebut pesanan baru selepas loceng, cth. "Pesanan baru. Cinema 1, kerusi E 5. 2 Royale Popcorn Combo."
+  let voiceOn = SP.store.get('sp_voice') !== false;
+  const paintVoice = () => {
+    $('voice').textContent = voiceOn ? t('🗣️ Suara: hidup') : t('🗣️ Suara: mati');
+    $('voice').classList.toggle('off', !voiceOn);
+  };
+  paintVoice();
+  const seatSay = (seat) => String(seat || '').replace(/^([A-Z]+)(\d+)$/i, '$1 $2');
+  const sayOrder = (o) => {
+    const items = o.items.slice(0, 3).map((i) => `${i.qty} ${i.name}`).join(', ') + (o.items.length > 3 ? `, ${t('dan lain-lain')}` : '');
+    return `${t('Pesanan baru.')} ${o.hall_name}, ${t('kerusi')} ${seatSay(o.seat)}. ${items}.`;
+  };
+  $('voice').addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    SP.store.set('sp_voice', voiceOn);
+    paintVoice();
+    SP.primeSpeech();
+    if (voiceOn) SP.speak(t('Suara dihidupkan.'));
+  });
+  function announce(list) {
+    if (!voiceOn || !alert.ready || !list.length) return;
+    // Tunggu loceng (~3 saat) habis dahulu.
+    setTimeout(() => {
+      if (list.length > 3) SP.speak(t('{n} pesanan baru.', { n: list.length }));
+      else list.forEach((o) => SP.speak(sayOrder(o)));
+    }, 3200);
+  }
+
   const mins = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
   const itemsText = (o) => o.items.map((i) => `${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? ` (${esc(i.options)})` : ''}`).join(', ');
   const door = (o) => {
@@ -158,6 +187,7 @@
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
     const fresh = seen ? [...ids].filter((x) => !seen.has(x)) : [];
     alert.update(ids.size, fresh.length > 0);
+    announce(orders.filter((o) => fresh.includes(o.id)));
     seen = ids;
     const by = (st) => orders.filter((o) => st.includes(o.status));
     const mine = orders.filter(isMine);
