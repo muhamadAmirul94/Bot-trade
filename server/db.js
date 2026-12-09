@@ -105,6 +105,7 @@ const DEFAULT_SETTINGS = {
   seat_block_minutes: 2, // kerusi dan telefon disekat selama ini selepas 'tiada orang di kerusi' (0 = tidak)
   scan_pass_minutes: 180, // pesanan dibenarkan selama ini selepas imbas QR di panggung (0 = tiada had)
   device_active_limit: 2, // pesanan aktif serentak setiap telefon
+  nudge_minutes: 3, // penonton boleh tekan butang 'panggil candy bar' (siren di skrin staff) bila pesanan belum dimula selepas N minit (0 = tiada butang)
   unstarted_alert_minutes: 5, // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
   big_order_items: 5, // amaran 'pesanan besar' di skrin staff bila jumlah item >= ini (0 = tidak)
   staff_voice: 0, // 1: skrin staff sebut pesanan baru dengan suara selepas loceng
@@ -173,6 +174,10 @@ function openDb(file) {
   }
   // Masa tambahan yang staff beri (cth. makanan perlu dimasak) dan nota untuk penonton.
   for (const [col, type] of [['extra_minutes', 'INTEGER NOT NULL DEFAULT 0'], ['delay_note', "TEXT NOT NULL DEFAULT ''"], ['delayed_at', 'INTEGER']]) {
+    if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+  }
+  // Butang kecemasan penonton: bila dipanggil dan bila staff terima.
+  for (const [col, type] of [['nudged_at', 'INTEGER'], ['nudge_ack_at', 'INTEGER']]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).

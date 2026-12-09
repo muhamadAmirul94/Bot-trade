@@ -233,6 +233,38 @@
     } catch { /* tiada bunyi */ }
   }
 
+  /**
+   * Siren kecemasan berterusan (naik-turun macam ambulans/penggera kebakaran) sehingga siren(false).
+   * Jika konteks audio diganti (iPhone selepas gangguan), panggil siren(true) semula untuk sambung.
+   */
+  let sirenNodes = null;
+  let sirenCtx = null;
+  function siren(on) {
+    try {
+      if (!on || (sirenNodes && sirenCtx !== audio)) {
+        if (sirenNodes) sirenNodes.forEach((n) => { try { n.stop(); } catch { /* abaikan */ } });
+        sirenNodes = null;
+        if (!on) return;
+      }
+      if (sirenNodes) return;
+      const a = ctx();
+      if (a.state !== 'running') a.resume();
+      const out = a.createGain(); out.gain.value = 0.32; out.connect(a.destination);
+      // Dua nada kasar sedikit berbeza untuk bunyi yang menusuk.
+      const o1 = a.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 950;
+      const o2 = a.createOscillator(); o2.type = 'square'; o2.frequency.value = 955;
+      const g2 = a.createGain(); g2.gain.value = 0.35;
+      // LFO: frekuensi naik turun ~1 kali sesaat (wail).
+      const lfo = a.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 0.85;
+      const depth = a.createGain(); depth.gain.value = 420;
+      lfo.connect(depth); depth.connect(o1.frequency); depth.connect(o2.frequency);
+      o1.connect(out); o2.connect(g2).connect(out);
+      o1.start(); o2.start(); lfo.start();
+      sirenNodes = [o1, o2, lfo];
+      sirenCtx = a;
+    } catch { /* tiada bunyi */ }
+  }
+
   // Suara (text-to-speech pelayar). Pilih suara Melayu jika ada, kemudian Indonesia, selain itu bahasa semasa.
   const synth = window.speechSynthesis;
   function pickVoice() {
@@ -381,7 +413,7 @@
     };
   }
 
-  window.SP = { esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

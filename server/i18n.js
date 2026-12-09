@@ -2,6 +2,10 @@
 const STATIC = {
   'Format kerusi tidak sah. Contoh: F12': 'Invalid seat format. Example: F12',
   'Pesanan kosong.': 'Your order is empty.',
+  'Butang ini tidak digunakan.': 'This button is not in use.',
+  'Candy bar sudah mula menyediakan pesanan anda.': 'The candy bar has already started on your order.',
+  'Candy bar sudah dipanggil untuk pesanan ini.': 'The candy bar has already been called for this order.',
+  'Sila tunggu sebentar lagi.': 'Please wait a little longer.',
   'Terlalu banyak item.': 'Too many items.',
   'Kuantiti tidak sah.': 'Invalid quantity.',
   'Item tidak dijumpai.': 'Item not found.',

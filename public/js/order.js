@@ -440,6 +440,7 @@
       }
     }
     delaySeen = dl ? dl.at : null;
+    paintNudge();
 
     // Babak candy bar semasa pesanan diterima, disediakan dan siap.
     const sc = $('scene');
@@ -525,6 +526,36 @@
   $('crewClose').addEventListener('click', closeCrew);
   $('crewSheet').addEventListener('click', (e) => { if (e.target === $('crewSheet')) closeCrew(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCrew(); });
+
+  // Butang "panggil candy bar": muncul bila pesanan masih baru selepas had minit; sekali sahaja.
+  let nudging = false;
+  function paintNudge() {
+    const box = $('nudgeBox');
+    const o = order;
+    const n = o && o.nudge;
+    if (!n || !n.after || !['new', 'preparing'].includes(o.status)) { box.hidden = true; return; }
+    let html = '';
+    if (n.at && (n.ack || o.status !== 'new')) {
+      html = `<div class="nb-row"><span class="nb-ico" aria-hidden="true">✅</span><div><b>${t('Candy bar dah terima panggilan anda')}</b><div class="small muted">${t('Pesanan anda sedang diuruskan sekarang. Terima kasih kerana bersabar.')}</div></div></div>`;
+    } else if (n.at) {
+      html = `<div class="nb-row calling"><span class="nb-ico" aria-hidden="true">🔔</span><div><b>${t('Candy bar sedang dipanggil…')}</b><div class="small muted">${t('Siren sedang berbunyi di candy bar.')}</div></div></div>`;
+    } else if (o.status === 'new' && Date.now() >= n.after) {
+      html = `<div class="nb-row"><span class="nb-ico" aria-hidden="true">⏳</span><div><b>${t('Lama sangat?')}</b><div class="small muted">${t('Pesanan anda belum mula disediakan. Tekan butang ini sekali untuk bunyikan siren di candy bar.')}</div></div></div>
+        <button class="btn block nudge-btn" id="nudgeBtn" type="button">🚨 ${t('Panggil candy bar')}</button>`;
+    }
+    box.hidden = !html;
+    if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+  }
+  $('nudgeBox').addEventListener('click', async (e) => {
+    if (!e.target.closest('#nudgeBtn') || nudging) return;
+    if (!confirm(t('Bunyikan siren di candy bar untuk pesanan anda?'))) return;
+    nudging = true;
+    e.target.closest('#nudgeBtn').disabled = true;
+    try { render(await api(`/api/public/orders/${encodeURIComponent(id)}/nudge`, { method: 'POST', body: { t: tok } })); }
+    catch (err) { SP.toast(err.message); load().catch(() => {}); }
+    nudging = false;
+  });
+  setInterval(paintNudge, 5000);
 
   function fail(msg) {
     $('loading').hidden = true;

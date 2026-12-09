@@ -500,7 +500,7 @@ test('pesanan perlu imbas QR, had setiap telefon dan sekatan tiada orang', async
 test('selepas 2 minit sekatan tiada orang, telefon dan kerusi sama boleh pesan semula', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
   const db = openDb(':memory:');
-  let clock = new Date(2026, 11, 14, 20, 0);
+  let clock = new Date(NOW.getTime());
   const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
   await new Promise((r) => server.listen(0, r));
   t.after(() => new Promise((r) => server.close(r)));
@@ -615,4 +615,39 @@ test('suara skrin staff dikawal admin (mati secara lalai)', async (t) => {
   assert.equal((await admin('GET', '/api/staff/config')).body.voice, true);
   await admin('PUT', '/api/admin/settings', { staff_voice: 0 });
   assert.equal((await admin('GET', '/api/staff/config')).body.voice, false);
+});
+
+test('butang panggil candy bar: selepas 3 minit, sekali sahaja, staff terima', async (t) => {
+  let clock = new Date(NOW.getTime());
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const admin = mk(); const guest = mk(); const kitchen = mk();
+  await admin('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' });
+  const buf = fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx'));
+  let cookieAdmin; // import guna klien admin (raw)
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: await (async () => { const r = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) }); cookieAdmin = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; '); return cookieAdmin; })() }, body: buf });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const created = await guest('POST', '/api/public/orders', { showingId: sh.id, seat: 'A1', items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const o = created.body;
+  const nudge = () => guest('POST', `/api/public/orders/${o.id}/nudge`, { t: o.token });
+  assert.equal((await guest('POST', `/api/public/orders/${o.id}/nudge`, { t: 'salah' })).status, 404);
+  assert.equal((await nudge()).body.code, 'early');
+  clock = new Date(clock.getTime() + 3 * 60000);
+  const r = await nudge();
+  assert.equal(r.status, 200);
+  assert.ok(r.body.nudge.at);
+  assert.equal((await nudge()).body.code, 'nudged');
+  await kitchen('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti', pin: '1111' });
+  const list = (await kitchen('GET', '/api/staff/orders')).body;
+  assert.ok(list.find((x) => x.id === o.id).nudged_at);
+  assert.equal((await kitchen('POST', `/api/staff/orders/${o.id}/ack-nudge`, {})).status, 200);
+  const pv = (await guest('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
+  assert.ok(pv.nudge.ack);
 });

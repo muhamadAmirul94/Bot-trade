@@ -57,6 +57,15 @@
     <button class="btn block" id="qrClose" style="margin-top:12px;background:#eee;color:#111" data-i18n>Tutup</button>
   </div>
 </div>
+<!-- KECEMASAN: penonton tekan butang panggil candy bar. Siren berbunyi sehingga staff tekan butang. -->
+<div id="sos" class="sos" role="alertdialog" aria-modal="true" aria-labelledby="sosTitle" hidden>
+  <div class="sos-inner">
+    <div class="sos-ico" aria-hidden="true">🚨</div>
+    <h2 id="sosTitle" data-i18n>Penonton memanggil candy bar!</h2>
+    <p class="sos-sub" data-i18n>Pesanan ini sudah lama belum dimula.</p>
+    <div id="sosList" class="sos-list"></div>
+  </div>
+</div>
 <!-- Amaran pesanan besar: kekal sehingga staff tekan "Faham" -->
 <div id="bigAlert" class="big-alert" role="alertdialog" aria-modal="true" aria-labelledby="bigTitle" hidden>
   <div class="big-card">
@@ -142,6 +151,47 @@
     SP.primeSpeech();
     if (voiceOn) SP.speak(t('Suara dihidupkan.'));
   });
+  // KECEMASAN: penonton tekan "panggil candy bar". Siren tanpa henti sehingga staff terima.
+  const sosDone = new Set(); // ditekan di skrin ini (elak siren berbunyi semula sebelum data dimuat semula)
+  const isSos = (o) => o.status === 'new' && o.nudged_at && !o.nudge_ack_at && !sosDone.has(o.id);
+  let sosKey = '';
+  function checkSos() {
+    const list = (board ? board.orders : []).filter(isSos).sort((a, b) => a.nudged_at - b.nudged_at);
+    $('sos').hidden = !list.length;
+    document.documentElement.classList.toggle('sos-on', list.length > 0);
+    const key = list.map((o) => o.id).join(',');
+    if (key !== sosKey) {
+      sosKey = key;
+      $('sosList').innerHTML = list.map((o) => `<div class="sos-card">
+        <div class="sos-where"><span class="t-seat">${esc(o.seat)}</span><div><b>${esc(o.hall_name)}</b><div>#${esc(o.number)}${o.customer_name ? ` · ${esc(o.customer_name)}` : ''}</div></div>
+          <span class="sos-wait">${t('Menunggu {n} min', { n: mins(o.created_at) })}</span></div>
+        ${itemList(o)}
+        <div class="sos-btns">
+          <button class="btn go grow" data-sos-start="${o.id}">${t('Mula sedia sekarang')}</button>
+          <button class="btn grow sos-ack" data-sos-ack="${o.id}">${t('Faham, berhenti siren')}</button>
+        </div></div>`).join('');
+    }
+    if (!list.length) { SP.siren(false); return; }
+    // Sambung semula audio jika tergantung, kemudian pastikan siren berbunyi.
+    SP.wakeAudio().then((ok) => { if (ok && $('sos').hidden === false) SP.siren(true); });
+    try { navigator.vibrate && navigator.vibrate([800, 200, 800]); } catch { /* iPhone */ }
+  }
+  setInterval(checkSos, 3000);
+  $('sos').addEventListener('click', async (e) => {
+    const st = e.target.closest('[data-sos-start]');
+    const ack = e.target.closest('[data-sos-ack]');
+    const id = (st || ack) && (st || ack).dataset[st ? 'sosStart' : 'sosAck'];
+    if (!id) return;
+    (st || ack).disabled = true;
+    sosDone.add(Number(id));
+    checkSos();
+    try {
+      await api(`/api/staff/orders/${id}/ack-nudge`, { method: 'POST', body: {} });
+      if (st) await advance(id);
+    } catch (err) { toast(err.message); }
+    board.refresh();
+  });
+
   // Pesanan lewat dimula: masih "Baru" melebihi overdueMin minit.
   const isOverdue = (o) => o.status === 'new' && overdueMin > 0 && Date.now() - o.created_at >= overdueMin * 60000;
   const overdueRung = new Set();
@@ -221,9 +271,10 @@
     if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
     if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
+    const sosTag = isSos(o) ? `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>` : '';
     const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
-    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}">${od}${big}
+    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}">${sosTag}${od}${big}
       <div class="t-head"><span class="t-seat">${esc(o.seat)}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
       ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
@@ -286,6 +337,7 @@
     $('sDone').textContent = got.length;
     $('sAvg').textContent = got.length ? `${Math.round(got.reduce((a, o) => a + (o.delivered_at - o.created_at), 0) / got.length / 60000)} min` : '–';
     checkOverdue();
+    checkSos();
     const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();
     $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(o.seat)}:
         ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}</div>`).join('') ||

@@ -173,6 +173,12 @@ function publicView(db, order, now = new Date()) {
     paid: !!order.paid,
     cancel_reason: order.status === STATUS.CANCELLED ? order.cancel_reason : null,
     customer_name: order.customer_name || '',
+    // Butang panggil candy bar: boleh ditekan sekali bila pesanan masih baru selepas nudge_minutes.
+    nudge: {
+      after: settings.nudge_minutes > 0 ? order.created_at + settings.nudge_minutes * 60000 : null,
+      at: order.nudged_at || null,
+      ack: order.nudge_ack_at || null,
+    },
     delay: order.extra_minutes ? { minutes: order.extra_minutes, note: order.delay_note || '', at: order.delayed_at } : null,
     times: {
       created: order.created_at,
@@ -212,6 +218,8 @@ function staffView(order, now = new Date(), settings) {
     customer_name: order.customer_name || '',
     extra_minutes: order.extra_minutes || 0,
     delay_note: order.delay_note || '',
+    nudged_at: order.nudged_at || null,
+    nudge_ack_at: order.nudge_ack_at || null,
     target_minutes: settings.target_minutes + (order.extra_minutes || 0),
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
   };
@@ -291,6 +299,26 @@ function delayOrder(db, id, user, minutes, note, now = new Date()) {
   const text = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   db.prepare('UPDATE orders SET extra_minutes = ?, delay_note = ?, delayed_at = ? WHERE id = ?')
     .run(total, text || o.delay_note || '', now.getTime(), o.id);
+  return getOrderRow(db, o.id);
+}
+
+/** Penonton tekan "panggil candy bar": sekali sahaja, hanya bila pesanan belum dimula selepas nudge_minutes. */
+function nudgeOrder(db, id, now = new Date()) {
+  const o = requireOrder(db, id);
+  const mins = getSettings(db).nudge_minutes;
+  if (!mins) throw new RuleError('Butang ini tidak digunakan.', 'nudge_off');
+  if (o.status !== STATUS.NEW) throw new RuleError('Candy bar sudah mula menyediakan pesanan anda.', 'state');
+  if (o.nudged_at) throw new RuleError('Candy bar sudah dipanggil untuk pesanan ini.', 'nudged');
+  if (now.getTime() - o.created_at < mins * 60000) throw new RuleError('Sila tunggu sebentar lagi.', 'early');
+  db.prepare('UPDATE orders SET nudged_at = ? WHERE id = ?').run(now.getTime(), o.id);
+  return getOrderRow(db, o.id);
+}
+
+/** Staff terima panggilan penonton (siren berhenti). */
+function ackNudge(db, id, user, now = new Date()) {
+  if (!STAFF_ROLES.includes(user.role)) throw new RuleError('Hanya staff.', 'role');
+  const o = requireOrder(db, id);
+  if (o.nudged_at && !o.nudge_ack_at) db.prepare('UPDATE orders SET nudge_ack_at = ? WHERE id = ?').run(now.getTime(), o.id);
   return getOrderRow(db, o.id);
 }
 
@@ -474,6 +502,8 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  nudgeOrder,
+  ackNudge,
   salesTrend,
   delayOrder,
   orderNumber,

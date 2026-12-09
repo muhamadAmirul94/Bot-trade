@@ -786,3 +786,33 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 @keyframes odTag { 50% { background: #e0284a; } }
 .staff-page .ticket.overdue { border-left-color: var(--warn); box-shadow: 0 0 0 2px rgba(255,90,90,.75), 0 8px 24px rgba(255,90,90,.2); }
 @media (prefers-reduced-motion: reduce) { .od-bar, .od-ico, .od-tag { animation: none; } }
+
+/* ===== KECEMASAN: penonton panggil candy bar ===== */
+.sos { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; overflow: auto; background: #5a0010; animation: sosFlash .5s steps(1) infinite; }
+@keyframes sosFlash { 50% { background: #c4001f; } }
+.sos-inner { width: 100%; max-width: 640px; display: grid; gap: 12px; text-align: center; color: #fff; }
+.sos-ico { font-size: 80px; line-height: 1; animation: ring .6s ease-in-out infinite; }
+.sos h2 { font-size: clamp(26px, 5vw, 40px); letter-spacing: -.01em; text-transform: uppercase; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.sos-sub { margin: -6px 0 6px; font-size: 18px; opacity: .9; }
+.sos-list { display: grid; gap: 12px; }
+.sos-card { display: grid; gap: 10px; padding: 16px; border-radius: 20px; background: rgba(13,11,12,.92); border: 3px solid #fff; box-shadow: 0 16px 50px rgba(0,0,0,.5); text-align: left; }
+.sos-where { display: flex; align-items: center; gap: 12px; }
+.sos-where .t-seat { font-size: 36px; min-width: 96px; }
+.sos-where b { font-size: 22px; }
+.sos-wait { margin-left: auto; padding: 4px 12px; border-radius: 99px; background: #c4001f; font-weight: 900; white-space: nowrap; }
+.sos-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.sos-btns .btn { min-height: 60px; font-size: 18px; }
+.sos-ack { background: #fff; color: #5a0010; }
+.sos-tag { background: #c4001f; }
+html.sos-on, html.sos-on body { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .sos { animation: none; background: #8a0018; } .sos-ico { animation: none; } }
+
+/* Butang panggil candy bar (penonton) */
+.nudge-box { margin-top: 14px; display: grid; gap: 12px; border: 1.5px solid rgba(255,90,90,.45) !important; }
+.nb-row { display: flex; align-items: center; gap: 12px; }
+.nb-ico { font-size: 30px; flex: none; }
+.nb-row b { font-size: 16px; }
+.nb-row.calling .nb-ico { animation: ring .7s ease-in-out infinite; }
+.nudge-btn { background: linear-gradient(180deg, #ff3b4f, #c4001f); color: #fff; font-size: 18px; font-weight: 900; padding: 14px; box-shadow: 0 6px 20px rgba(196,0,31,.45), inset 0 -3px 0 rgba(0,0,0,.25); animation: nudgeGlow 1.6s ease-in-out infinite; }
+@keyframes nudgeGlow { 50% { box-shadow: 0 6px 30px rgba(255,59,79,.75), inset 0 -3px 0 rgba(0,0,0,.25); } }
+@media (prefers-reduced-motion: reduce) { .nudge-btn, .nb-row.calling .nb-ico { animation: none; } }

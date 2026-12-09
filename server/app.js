@@ -190,6 +190,16 @@ function createApp(config) {
     res.json(O.publicView(db, row, now()));
   }));
 
+  // Penonton tekan butang "panggil candy bar" (siren di skrin staff). Had kadar biasa untuk API awam terpakai.
+  api.post('/public/orders/:id/nudge', wrap((req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    const tok = (req.body && req.body.t) || req.query.t || '';
+    if (!row || !safeEqual(row.token, tok)) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    const r = O.nudgeOrder(db, row.id, now());
+    notify(r.id);
+    res.json(O.publicView(db, r, now()));
+  }));
+
   // ---------- log masuk staff ----------
   api.get('/auth/staff', wrap((req, res) => {
     res.json(db.prepare(`SELECT id, name, role FROM staff WHERE active = 1 ORDER BY role, name`).all());
@@ -253,6 +263,12 @@ function createApp(config) {
     const row = O.delayOrder(db, req.params.id, user(req), b.minutes, b.note, now());
     notify(row.id);
     res.json({ ok: true, extra_minutes: row.extra_minutes });
+  }));
+
+  api.post('/staff/orders/:id/ack-nudge', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    const row = O.ackNudge(db, req.params.id, user(req), now());
+    notify(row.id);
+    res.json({ ok: true });
   }));
 
   api.post('/staff/orders/:id/cancel', requireRole('kitchen', 'runner'), wrap((req, res) => {
