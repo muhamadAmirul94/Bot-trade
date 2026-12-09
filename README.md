@@ -106,10 +106,16 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - **Halaman tambahan (add-on).** Aliran pesanan kini 4 langkah: kerusi → menu → **tambahan** → sahkan. Halaman tambahan mencadangkan sehingga 6 item yang belum ada dalam troli (kategori minuman/snek dahulu, kemudian item RM12 ke bawah, paling laris diutamakan), dengan senarai troli dan butang "Tak perlu, teruskan". Jika tiada cadangan, terus ke sahkan. Juga digunakan dalam mod Tambah item dan Pesan lagi. Admin boleh pilih sendiri item cadangan dengan suis **Add-on** di Admin › Menu; jika ada item yang dihidupkan, hanya item itu dicadangkan (ikut susunan menu, maksimum 8). Import Excel tidak memadam tanda Add-on.
 - **Rating penonton.** Selepas pesanan sampai, halaman jejak minta rating 1–5 bintang dan komen pilihan (sekali sahaja). Admin › Laporan tunjuk purata, taburan bintang, rating ikut runner dan komen terkini (rating 1–2 ditanda merah).
 - **Amaran pesanan hampir tutup.** Dalam 10 minit terakhir sebelum pesanan untuk tayangan ditutup, penonton nampak jalur oren melekat di atas ("Pesanan tutup dalam N minit, hantar sebelum HH:MM") dan kad dewan bertanda "⏰ Tutup dalam N min". Selepas tutup, jalur bertukar merah.
+### Popcorn berjalan atas bar progress
+
+- Bar 4 bahagian di halaman pesanan penonton: popcorn 🍿 berjalan terhuyung-hayang di hujung bar hijau yang sedang diisi.
+- Bila pesanan sampai, popcorn duduk di hujung bar dan melompat. Bar hijau dengan sedikit kecerunan.
+
 ### Kumpulan: satu pesanan untuk beberapa kerusi
 
 - Langkah 1 ada tiga kotak: **Baris**, **Nombor** dan **Hingga (ramai)**. Datang bertiga di N2, N3, N4: Baris N, Nombor 2, Hingga 4. Seorang: biarkan Hingga kosong.
 - **Pelan kerusi** di bawahnya: tekan kerusi pertama, kemudian kerusi terakhir dalam baris yang sama untuk julat. Kerusi dipilih menyala (kuning), kerusi utama (hantar ke sini) merah jambu. Tekan kerusi utama sekali lagi untuk kosongkan. Pelan dan kotak input sentiasa sama.
+- Taip berterabur pun tak apa: Nombor 8, Hingga 6 disusun sendiri jadi 6 hingga 8 (kotak berkelip sekejap). Server juga menyusun kerusi tambahan.
 - Label ringkas di mana-mana: **N2–N4** (halaman pesanan, skrin staff, kad runner, peta, resit, laporan).
 - Peta penonton dan peta runner menyalakan semua kerusi kumpulan; pin dan crew ke kerusi utama.
 - Kerusi dalam kumpulan dikira "ada pesanan" (orang lain tidak boleh pesan ke N3 semasa pesanan N2–N4 aktif). "Tiada orang" menyekat semua kerusi kumpulan.

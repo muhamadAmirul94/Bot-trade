@@ -85,7 +85,10 @@ function createOrder(db, input, now = new Date()) {
     const seat = L.validateSeat(hallLayout, input.seat);
     // Kumpulan: beberapa kerusi dalam satu pesanan (dihantar ke kerusi utama).
     const extra = Array.isArray(input.seats) ? input.seats : [];
-    const all = [...new Set([seat, ...extra.map((x) => L.validateSeat(hallLayout, String(x)))])];
+    // Kerusi tambahan disusun (baris, nombor) walaupun dihantar berterabur; kerusi utama kekal di depan.
+    const seatKey = (x) => { const p = L.parseSeat(x); return [p.row.length, p.row, p.num]; };
+    const cmp = (x, y) => { const a = seatKey(x); const b = seatKey(y); return a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2]; };
+    const all = [...new Set([seat, ...extra.map((x) => L.validateSeat(hallLayout, String(x))).sort(cmp)])];
     const maxSeats = Math.max(1, settings.group_max_seats || 1);
     if (all.length > maxSeats) throw new RuleError(`Maksimum ${maxSeats} kerusi untuk satu pesanan.`, 'group_max', { max: maxSeats });
 

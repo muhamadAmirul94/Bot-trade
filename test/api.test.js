@@ -931,7 +931,7 @@ test('kumpulan kerusi: satu pesanan untuk beberapa kerusi, label N2–N4, kerusi
   const order = (seat, seats) => guest('POST', '/api/public/orders', { showingId: sh.id, seat, seats, items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
   assert.equal((await order('A1', ['A2', 'A3', 'A4', 'A5'])).body.code, 'group_max');
   assert.equal((await order('A1', ['A2', 'ZZ9'])).status, 400);
-  const g = await order('A2', ['A3', 'A4']);
+  const g = await order('A2', ['A4', 'A3']); // berterabur: disusun sendiri
   assert.equal(g.status, 201, JSON.stringify(g.body));
   const v = (await guest('GET', `/api/public/orders/${g.body.id}?t=${g.body.token}`)).body;
   assert.equal(v.seat, 'A2');

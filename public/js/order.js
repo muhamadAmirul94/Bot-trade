@@ -423,6 +423,19 @@
     [...$('prog').children].forEach((s, i) => {
       s.className = step < 0 ? '' : i < step || done ? 'done' : i === step ? 'now' : '';
     });
+    // Popcorn berjalan di hujung bar hijau; bila sampai, melompat di hujung.
+    const walk = $('progWalk');
+    walk.hidden = step < 0;
+    const mode = done ? 'done' : 'walk';
+    const seg = done ? 3 : Math.max(0, step);
+    if (walk.dataset.key !== `${mode}${seg}`) {
+      walk.dataset.key = `${mode}${seg}`;
+      walk.dataset.mode = mode;
+      walk.style.setProperty('--s', seg);
+      // Mulakan semula animasi supaya seiring dengan isian bar.
+      const now = $('prog').children[seg];
+      [walk.querySelector('.pw-pop'), now].forEach((el) => { if (!el) return; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+    }
 
     if (o.status !== heroStatus) {
       const first = !heroStatus;

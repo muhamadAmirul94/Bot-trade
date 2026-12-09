@@ -160,8 +160,23 @@
     const out = [];
     for (let n = Math.min(a, b); n <= Math.max(a, b); n++) if (n >= r.from && n <= r.to && !miss.has(n)) out.push(`${r.row}${n}`);
     const first = `${r.row}${a}`;
-    return out.includes(first) ? [first, ...out.filter((x) => x !== first)] : out;
+    return out.includes(first) ? [first, ...out.filter((x) => x !== first)] : out; // kerusi utama = Nombor (yang terkecil selepas disusun)
   }
+  // Susun sendiri: Nombor 8, Hingga 6 -> 6 hingga 8. Hingga sama dengan Nombor -> satu kerusi.
+  function sortRange() {
+    const a = Number($('seatNum').value);
+    const b = Number($('seatTo').value);
+    if (!a || !b) return false;
+    if (b === a) { $('seatTo').value = ''; return true; }
+    if (b < a) {
+      $('seatNum').value = String(b); $('seatTo').value = String(a);
+      [$('seatNum'), $('seatTo')].forEach((el) => { el.classList.remove('swapped'); void el.offsetWidth; el.classList.add('swapped'); });
+      return true;
+    }
+    return false;
+  }
+  ['seatNum', 'seatTo'].forEach((k) => $(k).addEventListener('blur', () => { if (sortRange()) { drawPlan(); updateSeatCta(); } }));
+
   function labelOf(list) {
     if (list.length < 2) return list[0] || '';
     const row = list[0].replace(/\d+$/, '');
@@ -218,7 +233,7 @@
     const cur = rangeSeats();
     const sameRow = row === $('seatRow').value && $('seatNum').value;
     if (sameRow && cur.length === 1 && cur[0] === s.dataset.s) { $('seatNum').value = ''; $('seatTo').value = ''; }
-    else if (sameRow && !$('seatTo').value && state.groupMax > 1) $('seatTo').value = num;
+    else if (sameRow && !$('seatTo').value && state.groupMax > 1) { $('seatTo').value = num; sortRange(); }
     else { $('seatRow').value = row; $('seatNum').value = num; $('seatTo').value = ''; }
     $('seatErr').hidden = true;
     seatHint(); updateSeatCta(); drawPlan();
@@ -600,6 +615,7 @@
 
   $('cta').addEventListener('click', () => {
     if (state.step === 'seat') {
+      if (sortRange()) drawPlan();
       if (!checkSeatLocally()) return;
       state.seat = seatValue();
       state.seats = rangeSeats();
