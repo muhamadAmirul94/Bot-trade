@@ -185,7 +185,7 @@ function openDb(file) {
   }
   // Penonton tambah item ke pesanan sedia ada: bila kali terakhir dan berapa kali.
   // Pesanan berulang oleh penonton yang sama: semua dikumpul di bawah pesanan pertama (group_id).
-  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0'], ['group_id', 'INTEGER'], ['rating', 'INTEGER'], ['rating_note', "TEXT NOT NULL DEFAULT ''"], ['rated_at', 'INTEGER'], ['cancelled_by_customer', 'INTEGER NOT NULL DEFAULT 0'], ['moved_at', 'INTEGER'], ['move_count', 'INTEGER NOT NULL DEFAULT 0'], ['moved_from', "TEXT NOT NULL DEFAULT ''"], ['seats', "TEXT NOT NULL DEFAULT ''"]]) {
+  for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0'], ['group_id', 'INTEGER'], ['rating', 'INTEGER'], ['rating_note', "TEXT NOT NULL DEFAULT ''"], ['rated_at', 'INTEGER'], ['cancelled_by_customer', 'INTEGER NOT NULL DEFAULT 0'], ['moved_at', 'INTEGER'], ['move_count', 'INTEGER NOT NULL DEFAULT 0'], ['moved_from', "TEXT NOT NULL DEFAULT ''"], ['seats', "TEXT NOT NULL DEFAULT ''"], ['move_log', "TEXT NOT NULL DEFAULT ''"]]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
   // Item yang dicadangkan di halaman tambahan (add-on) sebelum sahkan. Tiada yang ditanda = pilihan automatik.

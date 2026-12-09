@@ -272,6 +272,14 @@
   const mvSeen = new Set((() => { try { return JSON.parse(localStorage.getItem(MV_KEY) || '[]'); } catch { return []; } })());
   const STATUS_TXT = { new: 'Pesanan diterima', preparing: 'Dapur sedang sedia', ready: 'Sedia untuk dihantar', on_the_way: 'Runner dalam perjalanan' };
   const mvKey = (o) => `${o.id}:${o.moved_at}`;
+  // Tag tukar kerusi: bilangan + rantaian penuh (dulu A → B → sekarang), supaya staff nampak sejarah sebenar.
+  function mvTagOf(o) {
+    if (!o.moved_at || !o.moved_from) return '';
+    const mv = o.moves && o.moves.length ? o.moves : [{ from: o.moved_from }];
+    const n = mv.length;
+    const chain = n > 1 ? `<div class="mv-chain">${mv.map((m) => esc(m.from)).join(' → ')} → ${esc(o.hall_name)} · ${esc(o.seat_label || o.seat)}</div>` : '';
+    return `<div class="od-tag mv-tag">🔄 ${t('Kerusi ditukar')}${n > 1 ? ` ${n}×` : ''} · ${t('dulu')} ${esc(o.moved_from)}${chain}</div>`;
+  }
   const mvQueue = [];
   let mvTimer = null;
   function mvRing() {
@@ -393,7 +401,7 @@
     const sosTag = isSos(o) ? `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>` : '';
     const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
     const addTag = o.add_count && ['new', 'preparing'].includes(o.status) ? `<div class="od-tag add-tag-staff">➕ ${t('Item ditambah')}${o.add_count > 1 ? ` ×${o.add_count}` : ''} · ${esc(clock(o.added_at))}</div>` : '';
-    const mvTag = o.moved_at && o.moved_from ? `<div class="od-tag mv-tag">🔄 ${t('Kerusi ditukar')} · ${t('dulu')} ${esc(o.moved_from)}</div>` : '';
+    const mvTag = mvTagOf(o);
     const grpTag = o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
     return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${mvTag}${addTag}${grpTag}${od}${big}
@@ -416,7 +424,7 @@
     const n = o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
     return `<div class="card mine-card">
       <div class="mc-top"><span class="mc-label">🏃 ${t('Hantar sekarang')}</span><span class="small muted">#${esc(o.number)}</span></div>
-      ${o.moved_at && o.moved_from ? `<div class="od-tag mv-tag">🔄 ${t('Kerusi ditukar')} · ${t('dulu')} ${esc(o.moved_from)}</div>` : ''}
+      ${mvTagOf(o)}
       ${o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : ''}
       <div class="mc-where">
         ${seqNo ? `<span class="mc-n" title="${esc(t('Susunan hantar'))}">${seqNo}</span>` : ''}

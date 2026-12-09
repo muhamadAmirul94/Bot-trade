@@ -541,6 +541,65 @@
       o.items.map((l) => `<div class="line${l.added ? ' added' : ''}"><span>${l.added ? `<em class="add-tag">+ ${t('Tambahan')}</em> ` : ''}${l.qty}× ${esc(l.name)}${l.size ? ` ${esc(l.size)}` : ''}${l.options ? `<small class="opts">${esc(l.options)}</small>` : ''}</span><span class="nowrap">${rm(l.line_cents)}</span></div>`).join('') +
       (o.note ? `<div class="line muted small"><span>${t('Nota')}: ${esc(o.note)}</span></div>` : '') +
       `<div class="line tot"><span>${t('Jumlah')} (${esc(PAY_LABEL[o.payment_method])})</span><span class="nowrap">${rm(o.total_cents)}</span></div>`;
+    paintLog(o);
+    rememberMine(o);
+    loadMine(o);
+  }
+
+  // ---------- sejarah pesanan + pesanan saya (elak pertikaian) ----------
+  const dayTime = (ms) => {
+    const d = new Date(ms);
+    const today = new Date();
+    const same = d.toDateString() === today.toDateString();
+    return same ? clock(ms) : `${d.toLocaleDateString(SP.LANG === 'en' ? 'en-GB' : 'ms-MY', { day: 'numeric', month: 'short' })}, ${clock(ms)}`;
+  };
+  function paintLog(o) {
+    const moves = o.moves || [];
+    const first = moves.length ? moves[0].from : `${o.hall_name} · ${o.seat_label || o.seat}`;
+    const ev = [{ at: o.times.created, icon: '🧾', text: t('Pesanan dibuat ke {where}', { where: first }) }];
+    moves.forEach((m, i) => ev.push({
+      at: m.at, icon: '🔄', cls: 'mv',
+      text: `${t('Anda tukar dewan/kerusi ({n})', { n: i + 1 })}: ${m.from}${m.to ? ` → ${m.to}` : ''}`,
+    }));
+    if (o.times.preparing) ev.push({ at: o.times.preparing, icon: '👩‍🍳', text: t('Candy bar mula sediakan') });
+    if (o.times.ready) ev.push({ at: o.times.ready, icon: '✅', text: t('Pesanan siap') });
+    if (o.times.on_the_way) ev.push({ at: o.times.on_the_way, icon: '🏃', text: o.runner_name ? t('Dibawa oleh {name}', { name: o.runner_name }) : t('Runner dalam perjalanan') });
+    if (o.times.delivered) ev.push({ at: o.times.delivered, icon: '🍿', text: `${t('Sampai di kerusi')} · ${o.hall_name} · ${o.seat_label || o.seat}${o.paid ? ` · ${t('Dibayar')}${o.paid_method ? ` (${PAY_LABEL[o.paid_method] || o.paid_method})` : ''}` : ''}` });
+    if (o.status === 'cancelled') ev.push({
+      at: o.cancelled_at || null, icon: '✕', cls: 'cx',
+      text: o.cancelled_by_customer ? t('Anda batalkan pesanan. Sebab: {why}', { why: o.cancel_reason || '-' }) : t('Dibatalkan oleh candy bar: {why}', { why: o.cancel_reason ? t(o.cancel_reason) : '-' }),
+    });
+    ev.sort((a, b) => (a.at || Infinity) - (b.at || Infinity));
+    $('logList').innerHTML = ev.map((e) => `<li class="${e.cls || ''}"><span class="lg-ic" aria-hidden="true">${e.icon}</span><span class="lg-tx">${esc(e.text)}</span><time>${e.at ? esc(dayTime(e.at)) : ''}</time></li>`).join('');
+    $('logBox').hidden = false;
+  }
+  const MY_KEY = 'sp_my';
+  function rememberMine(o) {
+    try {
+      const list = (SP.store.get(MY_KEY) || []).filter((x) => x && x.id !== o.id);
+      list.unshift({ id: o.id, t: tok });
+      SP.store.set(MY_KEY, list.slice(0, 30));
+    } catch { /* storan disekat */ }
+  }
+  let mineKey = '';
+  async function loadMine(o) {
+    const key = `${o.id}:${o.status}:${(o.moves || []).length}`;
+    if (key === mineKey) return;
+    mineKey = key;
+    let list = [];
+    try { list = (await api('/api/public/my-orders', { method: 'POST', body: { orders: SP.store.get(MY_KEY) || [] } })).orders || []; } catch { return; }
+    $('mineBox').hidden = list.length < 1;
+    $('mineList').innerHTML = list.map((m) => {
+      const cur = m.id === o.id;
+      const tags = [
+        m.move_count ? `<em class="mn-tag mv">🔄 ${esc(t('Tukar {n}×', { n: m.move_count }))}</em>` : '',
+        m.cancelled_by_customer ? `<em class="mn-tag cx">${esc(t('Anda batalkan'))}</em>` : '',
+      ].join('');
+      return `<a class="mine-row${cur ? ' cur' : ''}" href="/pesanan?id=${m.id}&t=${encodeURIComponent(m.token)}"${cur ? ' aria-current="page"' : ''}>
+        <span class="mn-l"><b>${esc(m.number)}</b> <span class="small muted">${esc(dayTime(m.created_at))}</span>
+          <span class="mn-where">${esc(m.hall_name)} · ${esc(m.seat_label)} · ${esc(t('{n} item', { n: m.item_count }))}</span>${tags}</span>
+        <span class="mn-r"><b>${rm(m.total_cents)}</b><span class="tag st-${esc(m.status)}">${esc(t(m.status_label))}</span></span></a>`;
+    }).join('');
   }
 
   // Ketik crew: popup crew tunjuk apa yang sedang disediakan / dibawa.

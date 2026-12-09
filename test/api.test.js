@@ -914,6 +914,53 @@ test('tukar kerusi kumpulan: julat baru, kerusi sendiri boleh bertindih, duplica
   assert.equal(n.status, 201, JSON.stringify(n.body));
 });
 
+test('sejarah: log tukar kerusi kekal (penonton, staff, admin, CSV) dan pesanan saya ikut telefon', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0, customer_move_limit: 5 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); const txt = await r.text(); let body = txt; try { body = JSON.parse(txt); } catch { /* csv */ } return { status: r.status, body }; }; };
+  const phone = mk(); const other = mk(); const admin = mk(); const runner = mk();
+  await admin('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' });
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await phone('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const mkOrder = (who, seat) => who('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: 'M01', qty: 2 }], payment: 'qr' });
+  const o = (await mkOrder(phone, 'A1')).body;
+  const o2 = (await mkOrder(phone, 'A6')).body;
+  const x = (await mkOrder(other, 'A8')).body;
+  const move = (seat) => phone('POST', `/api/public/orders/${o.id}/move`, { t: o.token, showingId: sh.id, seat });
+  assert.equal((await move('A2')).status, 200);
+  const m2 = await move('A3');
+  assert.equal(m2.body.moves.length, 2);
+  assert.match(m2.body.moves[0].from, /A1$/);
+  assert.match(m2.body.moves[0].to, /A2$/);
+  assert.match(m2.body.moves[1].from, /A2$/);
+  assert.match(m2.body.moves[1].to, /A3$/);
+  await runner('POST', '/api/auth/login', { role: 'runner', name: 'Ali', pin: '1111' });
+  const list = (await runner('GET', '/api/staff/orders')).body;
+  assert.equal((list.orders || list).find((y) => y.id === o.id).moves.length, 2);
+  const his = (await admin('GET', '/api/admin/orders')).body.orders.find((y) => y.id === o.id);
+  assert.equal(his.moves.length, 2);
+  const csv = (await admin('GET', '/api/admin/orders.csv')).body;
+  assert.match(csv, /Tukar dewan\/kerusi/);
+  assert.match(csv, /A1 -> .*A2; .*A2 -> .*A3/);
+  // Pesanan saya: ikut sesi telefon; telefon lain tak nampak; token salah ditolak.
+  const mine = (await phone('POST', '/api/public/my-orders', { orders: [] })).body.orders;
+  assert.deepEqual(mine.map((y) => y.id).sort(), [o.id, o2.id].sort());
+  assert.equal(mine.find((y) => y.id === o.id).move_count, 2);
+  assert.equal(mine.find((y) => y.id === o.id).item_count, 2);
+  const theirs = (await other('POST', '/api/public/my-orders', { orders: [{ id: o.id, t: 'salah' }] })).body.orders;
+  assert.deepEqual(theirs.map((y) => y.id), [x.id]);
+  const fresh = mk();
+  const viaToken = (await fresh('POST', '/api/public/my-orders', { orders: [{ id: o.id, t: o.token }] })).body.orders;
+  assert.deepEqual(viaToken.map((y) => y.id), [o.id]);
+});
+
 test('admin padam data test: perlu PIN + PADAM, backup dibuat, nombor mula semula A001', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
   const db = openDb(':memory:');

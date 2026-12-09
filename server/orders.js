@@ -196,6 +196,11 @@ function customerCancel(db, id, reason, now = new Date()) {
  * Pesanan lain dalam kumpulan yang sama (ke kerusi yang sama, belum sampai) ikut sekali.
  * Candy bar dapat alarm kuat (moved_at) dengan kerusi lama (moved_from).
  */
+/** Semua tukar dewan/kerusi: [{at, from, to}] (lama dahulu). Pesanan lama tanpa log: guna moved_from sahaja. */
+function movesOf(o) {
+  try { const a = JSON.parse(o.move_log || '[]'); if (Array.isArray(a) && a.length) return a; } catch { /* abaikan */ }
+  return o.moved_at && o.moved_from ? [{ at: o.moved_at, from: o.moved_from, to: '' }] : [];
+}
 const MOVE_STATUSES = [STATUS.NEW, STATUS.PREPARING, STATUS.READY, STATUS.ON_THE_WAY];
 function moveOrder(db, id, input, now = new Date()) {
   const settings = getSettings(db);
@@ -248,8 +253,14 @@ function moveOrder(db, id, input, now = new Date()) {
     }
     const from = `${o.hall_name} · ${L.seatLabel(o.seat, o.seats)}`;
     const seatsCol = all.length > 1 ? all.join(',') : '';
-    const up = db.prepare('UPDATE orders SET showing_id = ?, hall_code = ?, seat = ?, seats = ?, moved_at = ?, moved_from = ?, move_count = move_count + 1 WHERE id = ?');
-    for (const m of mates) up.run(showing.id, showing.hall_code, seat, seatsCol, now.getTime(), from, m);
+    const to = `${showing.hall_name} · ${L.seatLabel(seat, seatsCol)}`;
+    const up = db.prepare('UPDATE orders SET showing_id = ?, hall_code = ?, seat = ?, seats = ?, moved_at = ?, moved_from = ?, move_count = move_count + 1, move_log = ? WHERE id = ?');
+    const logQ = db.prepare('SELECT move_log, moved_at, moved_from FROM orders WHERE id = ?');
+    for (const m of mates) {
+      // Rekod kekal setiap tukar (elak pertikaian: "saya tak pernah tukar kerusi").
+      const log = [...movesOf(logQ.get(m)), { at: now.getTime(), from, to }].slice(-20);
+      up.run(showing.id, showing.hall_code, seat, seatsCol, now.getTime(), from, JSON.stringify(log), m);
+    }
     return { order: getOrderRow(db, o.id), ids: mates };
   })();
 }
@@ -372,6 +383,8 @@ function publicView(db, order, now = new Date()) {
     cancelled_by_customer: !!order.cancelled_by_customer,
     can_move: MOVE_STATUSES.includes(order.status) && settings.customer_move_limit > 0 && (order.move_count || 0) < settings.customer_move_limit,
     moved: order.moved_at ? { at: order.moved_at, from: order.moved_from } : null,
+    moves: movesOf(order),
+    cancelled_at: order.cancelled_at || null,
     rating: order.rating ? { stars: order.rating, note: order.rating_note || '' } : null,
     group: groupOf(db, order).map((g) => ({ id: g.id, number: orderNumber(g.id), token: g.token, status: g.status, status_label: L.STATUS_LABEL[g.status], total_cents: g.total_cents, created_at: g.created_at })),
     add_count: order.add_count || 0,
@@ -429,6 +442,7 @@ function staffView(order, now = new Date(), settings) {
     moved_at: order.moved_at || null,
     moved_from: order.moved_from || '',
     move_count: order.move_count || 0,
+    moves: movesOf(order),
     add_count: order.add_count || 0,
     target_minutes: settings.target_minutes + (order.extra_minutes || 0),
     late: [STATUS.NEW, STATUS.PREPARING].includes(order.status) && now.getTime() - order.created_at > (settings.target_minutes + (order.extra_minutes || 0)) * 60000,
@@ -576,6 +590,40 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
 }
 
 /**
+ * Pesanan saya (telefon penonton): pesanan dari sesi telefon ini + pasangan id/token yang disimpan dalam telefon.
+ * Hanya 30 hari terakhir, maksimum 30 pesanan.
+ */
+function myOrders(db, device, pairs, now = new Date()) {
+  const since = now.getTime() - 30 * 86400000;
+  const q = `SELECT o.*, h.name AS hall_name, s.film FROM orders o JOIN halls h ON h.code = o.hall_code JOIN showings s ON s.id = o.showing_id WHERE o.created_at >= ?`;
+  const byId = new Map();
+  if (device) db.prepare(`${q} AND o.device = ? ORDER BY o.id DESC LIMIT 30`).all(since, device).forEach((o) => byId.set(o.id, o));
+  const one = db.prepare(`${q} AND o.id = ? AND o.token = ?`);
+  for (const p of (Array.isArray(pairs) ? pairs : []).slice(0, 40)) {
+    const id = Number(p && p.id);
+    if (!id || byId.has(id)) continue;
+    const o = one.get(since, id, String(p.t || ''));
+    if (o) byId.set(o.id, o);
+  }
+  return [...byId.values()].sort((a, b) => b.created_at - a.created_at).slice(0, 30).map((o) => ({
+    id: o.id,
+    number: orderNumber(o.id),
+    token: o.token,
+    created_at: o.created_at,
+    hall_name: o.hall_name,
+    film: o.film || '',
+    seat_label: L.seatLabel(o.seat, o.seats),
+    total_cents: o.total_cents,
+    status: o.status,
+    status_label: L.STATUS_LABEL[o.status],
+    paid: !!o.paid,
+    cancelled_by_customer: !!o.cancelled_by_customer,
+    move_count: movesOf(o).length,
+    item_count: JSON.parse(o.items).reduce((a, l) => a + (l.qty || 0), 0),
+  }));
+}
+
+/**
  * Sejarah pesanan untuk admin: tapis ikut tarikh, nombor pesanan/kerusi, dewan, status dan cara bayar.
  * Tarikh dalam waktu tempatan (YYYY-MM-DD), termasuk kedua-dua hari.
  */
@@ -640,6 +688,8 @@ function orderHistory(db, f = {}) {
     extra_minutes: o.extra_minutes || 0,
     delay_note: o.delay_note || '',
     delayed_at: o.delayed_at || null,
+    cancelled_by_customer: !!o.cancelled_by_customer,
+    moves: movesOf(o),
   }));
   return { orders: list, more };
 }
@@ -772,4 +822,5 @@ module.exports = {
   cancelOrder,
   dailyReport,
   orderHistory,
+  myOrders,
 };

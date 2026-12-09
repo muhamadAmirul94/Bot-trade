@@ -535,7 +535,7 @@
         const [label, cls] = STAT[o.status] || [o.status, ''];
         return `<tr class="his-row" data-his="${o.id}" tabindex="0">
           <td class="nowrap">${esc(when(o.created_at, true))}</td><td><b>${esc(o.number)}</b></td>
-          <td class="nowrap">${esc(o.hall_name)}, <b>${esc(o.seat)}</b>${o.customer_name ? `<div class="small muted">${esc(o.customer_name)}</div>` : ''}</td>
+          <td class="nowrap">${esc(o.hall_name)}, <b>${esc(o.seat)}</b>${o.moves && o.moves.length ? ` <span class="tag" title="Kerusi ditukar">🔄${o.moves.length}</span>` : ''}${o.customer_name ? `<div class="small muted">${esc(o.customer_name)}</div>` : ''}</td>
           <td>${o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
           <td class="num">${rm(o.total_cents)}</td><td>${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}</td>
           <td><span class="tag ${cls}">${label}</span></td><td>${esc(o.collector_name || o.runner_name || o.canceller_name || '')}</td></tr>`;
@@ -558,9 +558,10 @@
         ${step('Siap', T.ready, T.preparing)}
         ${step('Dibawa', T.on_the_way, T.ready, o.runner_name ? ` oleh ${esc(o.runner_name)}` : '')}
         ${step('Sampai', T.delivered, T.on_the_way, o.collector_name ? `, bayaran dikutip oleh ${esc(o.collector_name)}` : '')}
-        ${step('Dibatalkan', T.cancelled, null, o.canceller_name ? ` oleh ${esc(o.canceller_name)}` : '')}
+        ${step('Dibatalkan', T.cancelled, null, o.cancelled_by_customer ? ' oleh penonton sendiri' : o.canceller_name ? ` oleh ${esc(o.canceller_name)}` : '')}
         ${o.status === 'cancelled' && !T.cancelled ? '<li><b>Dibatalkan</b></li>' : ''}
       </ol>
+      ${o.moves && o.moves.length ? `<p class="small"><b>Tukar dewan/kerusi oleh penonton (${o.moves.length}×):</b></p><ol class="his-tl">${o.moves.map((m) => `<li>${esc(when(m.at))}: ${esc(m.from)} → <b>${esc(m.to || '?')}</b></li>`).join('')}</ol>` : ''}
       ${o.extra_minutes ? `<p class="small">Masa tambahan diberi: <b>+${o.extra_minutes} min</b>${o.delay_note ? ` (${esc(o.delay_note)})` : ''}${o.delayed_at ? `, terakhir ${esc(when(o.delayed_at))}` : ''}</p>` : ''}
       ${o.cancel_reason ? `<p class="small">Sebab batal: <b>${esc(o.cancel_reason)}</b></p>` : ''}
       ${T.delivered ? `<p class="small muted">Jumlah masa dari pesan hingga sampai: ${Math.round((T.delivered - T.created) / 60000)} min</p>` : ''}

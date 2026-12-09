@@ -193,6 +193,10 @@ function createApp(config) {
     res.status(201).json(out);
   }));
 
+  // Pesanan saya: senarai pesanan dari telefon ini (sesi + id/token yang disimpan dalam telefon).
+  api.post('/public/my-orders', wrap((req, res) => {
+    res.json({ orders: O.myOrders(db, req.session.dev || '', (req.body || {}).orders, now()) });
+  }));
   api.get('/public/orders/:id', wrap((req, res) => {
     const row = O.getOrderRow(db, req.params.id);
     if (!row || !safeEqual(row.token, req.query.t || '')) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
@@ -400,13 +404,14 @@ function createApp(config) {
       const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
       return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
     };
-    const head = ['No', 'Tarikh & masa', 'Dewan', 'Kerusi', 'Nama', 'Item', 'Jumlah (RM)', 'Bayaran', 'Status', 'Mula sedia', 'Siap', 'Dibawa', 'Sampai', 'Dibawa oleh', 'Kutip bayaran', 'Batal pada', 'Batal oleh', 'Sebab batal', 'Masa tambahan (min)', 'Sebab masa tambahan', 'Nota', 'Telefon'];
+    const head = ['No', 'Tarikh & masa', 'Dewan', 'Kerusi', 'Nama', 'Item', 'Jumlah (RM)', 'Bayaran', 'Status', 'Mula sedia', 'Siap', 'Dibawa', 'Sampai', 'Dibawa oleh', 'Kutip bayaran', 'Batal pada', 'Batal oleh', 'Sebab batal', 'Masa tambahan (min)', 'Sebab masa tambahan', 'Nota', 'Telefon', 'Batal oleh penonton', 'Tukar dewan/kerusi'];
     const lines = orders.map((o) => [
       o.number, t(o.created_at), o.hall_name, o.seat, o.customer_name,
       o.items.map((i) => `${i.qty}x ${i.name}${i.size ? ` ${i.size}` : ''}${i.options ? ` (${i.options})` : ''}`).join('; '),
       (o.total_cents / 100).toFixed(2), o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai', STAT[o.status] || o.status,
       t(o.times.preparing), t(o.times.ready), t(o.times.on_the_way), t(o.times.delivered),
       o.runner_name, o.collector_name, t(o.times.cancelled), o.canceller_name, o.cancel_reason, o.extra_minutes || '', o.delay_note, o.note, o.device,
+      o.cancelled_by_customer ? 'Ya' : '', o.moves.map((m) => `${t(m.at)} ${m.from} -> ${m.to || '?'}`).join('; '),
     ].map(cell).join(','));
     const name = `sejarah-pesanan-${req.query.from || 'semua'}${req.query.to && req.query.to !== req.query.from ? `-hingga-${req.query.to}` : ''}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
