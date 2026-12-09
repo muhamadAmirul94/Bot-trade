@@ -418,7 +418,13 @@
       }
       $('heroArt').innerHTML = (HERO[o.status] || HERO.new)();
       if (!first) { $('statusTitle').classList.remove('change'); void $('statusTitle').offsetWidth; $('statusTitle').classList.add('change'); }
-      if (o.status === 'delivered' && (!first || Date.now() - o.times.delivered < 10 * 60000)) confetti();
+      if (o.status === 'delivered' && (!first || Date.now() - o.times.delivered < 10 * 60000)) {
+        // Skrin terima kasih sekali sahaja untuk setiap pesanan (bukan setiap kali muat semula).
+        let seen = false;
+        try { seen = !!sessionStorage.getItem(`sp_thx_${id}`); sessionStorage.setItem(`sp_thx_${id}`, '1'); } catch { /* abaikan */ }
+        if (!seen) SP.thanks({ sub: t('Pesanan anda sudah sampai. Selamat menonton!'), amount: o.paid ? rm(o.total_cents) : '', method: o.paid ? PAY_LABEL[o.paid_method] || '' : '' });
+        confetti();
+      }
     }
     $('statusTitle').textContent = t(o.status_label);
     $('statusText').textContent = TEXT[o.status] || '';

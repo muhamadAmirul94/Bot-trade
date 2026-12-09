@@ -413,6 +413,40 @@
     };
   }
 
+  /**
+   * Skrin "Terima kasih!" penuh: tanda ✓ dilukis, huruf melompat, popcorn meletup.
+   * Tutup sendiri selepas ~3 saat atau bila diketik.
+   */
+  function thanks({ title, sub, amount, method } = {}) {
+    const old = document.getElementById('thanksFx');
+    if (old) old.remove();
+    const word = title || t('Terima kasih!');
+    const letters = [...word].map((ch, i) => `<span style="animation-delay:${0.35 + i * 0.045}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+    const bits = Array.from({ length: 26 }, (_, i) => {
+      const ang = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
+      const dist = 140 + Math.random() * 160;
+      const kind = ['🍿', '✨', '🎉', '⭐'][i % 4];
+      return `<i style="--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist - 40).toFixed(0)}px;--r:${(Math.random() * 540 - 270).toFixed(0)}deg;animation-delay:${(0.15 + Math.random() * 0.15).toFixed(2)}s">${kind}</i>`;
+    }).join('');
+    const el = document.createElement('div');
+    el.id = 'thanksFx';
+    el.className = 'thanks-fx';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="tx-card">
+      <div class="tx-burst" aria-hidden="true">${bits}</div>
+      <svg class="tx-check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg>
+      <h2 class="tx-title" aria-label="${esc(word)}">${letters}</h2>
+      ${amount ? `<p class="tx-amount">${esc(amount)}${method ? ` <small>${esc(method)}</small>` : ''}</p>` : ''}
+      ${sub ? `<p class="tx-sub">${esc(sub)}</p>` : ''}
+    </div>`;
+    document.body.appendChild(el);
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
+    el.addEventListener('click', close);
+    setTimeout(close, 3200);
+    chime('done');
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([60, 40, 60]); } catch { /* iPhone */ }
+  }
+
   // Jumlah kerusi sebenar dalam dewan (tolak nombor yang tiada).
   function seatCount(rows) {
     return (rows || []).reduce((sum, r) => {
@@ -422,7 +456,7 @@
       return sum + n;
     }, 0);
   }
-  window.SP = { seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

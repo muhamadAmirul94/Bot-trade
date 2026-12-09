@@ -531,8 +531,13 @@
       }
       if (pay) {
         if (!confirm(t(pay.dataset.pay === 'qr' ? 'Sahkan bayaran DuitNow QR diterima dan pesanan sampai?' : 'Sahkan tunai diterima dan pesanan sampai?'))) return;
+        const po = board && board.orders.find((x) => String(x.id) === pay.dataset.id);
         await api(`/api/staff/orders/${pay.dataset.id}/deliver`, { method: 'POST', body: { method: pay.dataset.pay } });
-        toast(t('Pesanan selesai.'));
+        SP.thanks({
+          amount: po ? rm(po.total_cents) : '',
+          method: PAY_LABEL[pay.dataset.pay] || '',
+          sub: po ? `#${po.number} · ${po.seat}${po.customer_name ? ` · ${po.customer_name}` : ''} · ${t('Selamat menonton!')}` : t('Selamat menonton!'),
+        });
       }
       if (noone) {
         if (!confirm(t('Tiada orang di kerusi? Pesanan akan dibatalkan dan kerusi disekat sebentar.'))) return;

@@ -960,3 +960,25 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .hall-seats { display: block; font-size: 12px; font-weight: 600; color: var(--mute); }
 .opt.hall.on .hall-seats { color: var(--pop); }
 .rm-seats { font-size: 12px; color: var(--mute); font-weight: 700; }
+
+/* Skrin terima kasih */
+.thanks-fx { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: radial-gradient(circle at 50% 42%, #164a2e, #0c0508 62%); animation: txIn .25s ease-out; cursor: pointer; }
+.thanks-fx.out { opacity: 0; transition: opacity .35s; }
+.tx-card { position: relative; text-align: center; max-width: 520px; }
+.tx-check { width: 132px; height: 132px; margin: 0 auto 6px; display: block; animation: txPop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.tx-check circle { fill: #1f9d57; stroke: #6ff0a4; stroke-width: 4; }
+.tx-check path { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 70; stroke-dashoffset: 70; animation: txDraw .4s .3s ease-out forwards; }
+.tx-title { margin: 6px 0 4px; font-size: clamp(40px, 11vw, 72px); font-weight: 900; color: var(--pop); line-height: 1.05; text-shadow: 0 4px 24px rgba(255,204,51,.35); }
+.tx-title span { display: inline-block; opacity: 0; animation: txJump .55s cubic-bezier(.2,1.5,.4,1) both; }
+.tx-amount { margin: 6px 0 0; font-size: 30px; font-weight: 900; color: #6ff0a4; }
+.tx-amount small { display: block; font-size: 15px; color: var(--mute); font-weight: 700; }
+.tx-sub { margin: 8px 0 0; font-size: 17px; color: var(--ink); font-weight: 600; opacity: 0; animation: txFade .4s 1s forwards; }
+.tx-burst { position: absolute; left: 50%; top: 66px; width: 0; height: 0; pointer-events: none; }
+.tx-burst i { position: absolute; font-style: normal; font-size: 26px; left: -13px; top: -16px; opacity: 0; animation: txFly 1.3s cubic-bezier(.15,.8,.3,1) both; }
+@keyframes txIn { from { opacity: 0; } }
+@keyframes txPop { from { transform: scale(0) rotate(-30deg); } }
+@keyframes txDraw { to { stroke-dashoffset: 0; } }
+@keyframes txJump { 0% { opacity: 0; transform: translateY(30px) scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes txFade { to { opacity: 1; } }
+@keyframes txFly { 0% { opacity: 1; transform: translate(0,0) scale(.4) rotate(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .thanks-fx *, .thanks-fx { animation-duration: .01s !important; animation-delay: 0s !important; } .tx-burst { display: none; } }
