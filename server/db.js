@@ -161,6 +161,10 @@ function openDb(file) {
   if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'device')) {
     db.exec("ALTER TABLE orders ADD COLUMN device TEXT NOT NULL DEFAULT ''");
   }
+  // Siapa dan bila pesanan dibatalkan (untuk sejarah pesanan).
+  for (const [col, type] of [['cancelled_at', 'INTEGER'], ['cancelled_by', 'INTEGER']]) {
+    if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+  }
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('scan_key', ?)").run(newScanKey());
   // Nama panggung dipapar kepada penonton dan pada poster (boleh ubah di Admin › Tetapan).

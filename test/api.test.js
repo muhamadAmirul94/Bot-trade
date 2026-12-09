@@ -34,7 +34,7 @@ async function setup() {
       const text = await res.text();
       let json = null;
       try { json = JSON.parse(text); } catch { /* bukan JSON */ }
-      return { status: res.status, body: json, headers: res.headers };
+      return { status: res.status, body: json, text, headers: res.headers };
     };
   };
   return { db, server, base, client, close: () => new Promise((r) => server.close(r)) };
@@ -152,6 +152,33 @@ test('tiada orang: batal dan sekat kerusi', async (t) => {
 
   const again = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'A1', items: [{ code: 'P01', qty: 1 }], payment: 'qr' });
   assert.equal(again.body.code, 'blocked');
+
+  // Sejarah pesanan: cari ikut kerusi, nombor dan tarikh; siapa batal direkod.
+  const other = (await env.client()('POST', '/api/public/orders', { showingId: s3.id, seat: 'B2', items: [{ code: 'P01', qty: 2 }], payment: 'cash' })).body;
+  let h = await admin('GET', '/api/admin/orders?from=2026-12-14&to=2026-12-14');
+  assert.equal(h.status, 200);
+  assert.equal(h.body.orders.length, 2);
+  h = await admin('GET', '/api/admin/orders?from=2026-12-14&q=a1');
+  assert.equal(h.body.orders.length, 1);
+  const o = h.body.orders[0];
+  assert.equal(o.id, id);
+  assert.equal(o.status, 'cancelled');
+  assert.equal(o.canceller_name, aiman.name);
+  assert.ok(o.times.created && o.times.cancelled);
+  assert.equal(o.items[0].qty, 1);
+  h = await admin('GET', `/api/admin/orders?q=A${String(other.id).padStart(3, "0")}`);
+  assert.deepEqual(h.body.orders.map((x) => x.seat), ['B2']);
+  h = await admin('GET', '/api/admin/orders?from=2026-12-13&to=2026-12-13');
+  assert.equal(h.body.orders.length, 0);
+  h = await admin('GET', '/api/admin/orders?status=cancelled');
+  assert.equal(h.body.orders.length, 1);
+  assert.equal((await guest('GET', '/api/admin/orders')).status, 401);
+  const csv = await admin('GET', '/api/admin/orders.csv?from=2026-12-14');
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get('content-disposition'), /sejarah-pesanan-2026-12-14/);
+  assert.match(csv.text, /Tarikh & masa/);
+  assert.match(csv.text, /Batal oleh/);
+  assert.equal(csv.text.trim().split('\n').length, 3);
 });
 
 test('dapur penuh menolak pesanan baru', async (t) => {

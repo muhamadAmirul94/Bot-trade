@@ -273,7 +273,8 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
   if (!L.ACTIVE_STATUSES.includes(o.status)) throw new RuleError('Pesanan ini sudah selesai.', 'state');
   const why = String(reason || '').trim().slice(0, 120) || (blockSeat ? 'Tiada orang di kerusi' : 'Dibatalkan oleh staff');
   db.transaction(() => {
-    db.prepare(`UPDATE orders SET status = 'cancelled', cancel_reason = ? WHERE id = ?`).run(why, o.id);
+    db.prepare(`UPDATE orders SET status = 'cancelled', cancel_reason = ?, cancelled_at = ?, cancelled_by = ? WHERE id = ?`)
+      .run(why, now.getTime(), user.staffId || null, o.id);
     if (blockSeat) {
       db.prepare(
         `INSERT INTO blocked_seats (showing_id, seat, created_at) VALUES (?, ?, ?)
@@ -289,6 +290,69 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
     }
   })();
   return getOrderRow(db, o.id);
+}
+
+/**
+ * Sejarah pesanan untuk admin: tapis ikut tarikh, nombor pesanan/kerusi, dewan, status dan cara bayar.
+ * Tarikh dalam waktu tempatan (YYYY-MM-DD), termasuk kedua-dua hari.
+ */
+function orderHistory(db, f = {}) {
+  const day = (s, add = 0) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + add).getTime() : null;
+  };
+  const where = [];
+  const args = [];
+  const from = day(f.from);
+  const to = day(f.to, 1);
+  if (from != null) { where.push('o.created_at >= ?'); args.push(from); }
+  if (to != null) { where.push('o.created_at < ?'); args.push(to); }
+  const q = String(f.q || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (q) {
+    // "A012" atau "12" = nombor pesanan; "E17" = kerusi; "E" = semua kerusi baris E.
+    const num = /^A?0*(\d+)$/.exec(q);
+    // "A012" ialah nombor pesanan, tapi "A1"/"A12" juga nama kerusi: cari kedua-duanya.
+    if (num && /^A/.test(q)) { where.push('(o.id = ? OR o.seat = ?)'); args.push(Number(num[1]), q); }
+    else if (num) { where.push('(o.id = ? OR o.seat LIKE ?)'); args.push(Number(num[1]), `%${q}`); }
+    else if (/^[A-Z]{1,2}\d+$/.test(q)) { where.push('o.seat = ?'); args.push(q); }
+    else { where.push('o.seat LIKE ?'); args.push(`${q}%`); }
+  }
+  if (f.hall) { where.push('o.hall_code = ?'); args.push(String(f.hall)); }
+  if (f.status === 'active') { where.push(`o.status IN (${L.ACTIVE_STATUSES.map(() => '?').join(',')})`); args.push(...L.ACTIVE_STATUSES); }
+  else if (f.status) { where.push('o.status = ?'); args.push(String(f.status)); }
+  if (f.payment) { where.push('o.payment_method = ?'); args.push(String(f.payment)); }
+  const limit = Math.min(Math.max(Number(f.limit) || 300, 1), 5000);
+  const rows = db.prepare(
+    `SELECT o.*, h.name AS hall_name, s.film, r.name AS runner_name, c.name AS collector_name, x.name AS canceller_name
+     FROM orders o JOIN halls h ON h.code = o.hall_code JOIN showings s ON s.id = o.showing_id
+     LEFT JOIN staff r ON r.id = o.runner_id LEFT JOIN staff c ON c.id = o.collected_by LEFT JOIN staff x ON x.id = o.cancelled_by
+     ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`
+  ).all(...args, limit + 1);
+  const more = rows.length > limit;
+  const list = rows.slice(0, limit).map((o) => ({
+    id: o.id,
+    number: orderNumber(o.id),
+    created_at: o.created_at,
+    hall_code: o.hall_code,
+    hall_name: o.hall_name,
+    film: o.film || '',
+    seat: o.seat,
+    items: JSON.parse(o.items),
+    total_cents: o.total_cents,
+    payment_method: o.payment_method,
+    paid: !!o.paid,
+    paid_method: o.paid_method,
+    status: o.status,
+    note: o.note,
+    times: { created: o.created_at, preparing: o.preparing_at, ready: o.ready_at, on_the_way: o.picked_at, delivered: o.delivered_at, cancelled: o.cancelled_at },
+    runner_name: o.runner_name || '',
+    collector_name: o.collector_name || '',
+    cancel_reason: o.cancel_reason || '',
+    canceller_name: o.canceller_name || (o.status === 'cancelled' && o.cancelled_at ? 'Admin' : ''),
+    // Telefon penonton: hanya 6 aksara pertama, cukup untuk kenal pesanan dari telefon yang sama.
+    device: o.device ? o.device.slice(0, 6) : '',
+  }));
+  return { orders: list, more };
 }
 
 /** Laporan harian untuk admin. */
@@ -347,4 +411,5 @@ module.exports = {
   deliverOrder,
   cancelOrder,
   dailyReport,
+  orderHistory,
 };

@@ -16,6 +16,7 @@
     document.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== tab));
     if (tab === 'report') loadReport();
     else loadOverview();
+    if (tab === 'history') loadHistory();
     if (/^[a-z]+$/.test(tab)) history.replaceState(null, '', `#${tab}`);
   }
   $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab); });
@@ -265,6 +266,83 @@
     delete body.close_time;
     try { await api('/api/admin/settings', { method: 'PUT', body }); toast('Tetapan disimpan.'); } catch (err) { toast(err.message); }
   });
+
+  // ---------- sejarah pesanan ----------
+  const STAT = { new: ['Baru', ''], preparing: ['Sedang sedia', ''], ready: ['Siap', ''], on_the_way: ['Dalam perjalanan', ''], delivered: ['Sampai', 'qr'], cancelled: ['Batal', 'late'] };
+  const when = (ms, withDate) => {
+    if (!ms) return '';
+    const d = new Date(ms);
+    const tm = d.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit', second: withDate ? undefined : '2-digit' });
+    return withDate ? `${d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' })}, ${tm}` : tm;
+  };
+  const gap = (a, b) => (a && b ? ` (${Math.max(0, Math.round((b - a) / 60000))} min)` : '');
+  {
+    const f = $('hisForm');
+    f.elements.from.value = today();
+    f.elements.to.value = today();
+  }
+  let hisRows = [];
+  const hisQuery = () => new URLSearchParams([...new FormData($('hisForm'))].filter(([, v]) => v !== '')).toString();
+  async function loadHistory() {
+    const hall = $('hisHall');
+    if (!data) data = await api('/api/admin/overview').catch(() => null);
+    if (data && hall.options.length <= 1) hall.insertAdjacentHTML('beforeend', data.halls.map((h) => `<option value="${esc(h.code)}">${esc(h.name)}</option>`).join(''));
+    $('hisCsv').href = `/api/admin/orders.csv?${hisQuery()}`;
+    $('hisTbl').innerHTML = '<tr><td colspan="8" class="muted">Memuatkan…</td></tr>';
+    try {
+      const r = await api(`/api/admin/orders?${hisQuery()}`);
+      hisRows = r.orders;
+      const done = hisRows.filter((o) => o.status === 'delivered');
+      $('hisSum').textContent = `${hisRows.length}${r.more ? '+' : ''} pesanan, ${done.length} sampai (${rm(done.reduce((a, o) => a + o.total_cents, 0))}), ${hisRows.filter((o) => o.status === 'cancelled').length} batal` +
+        (r.more ? '. Hanya 300 terbaru dipapar; kecilkan tarikh atau muat turun CSV untuk semua.' : '');
+      $('hisTbl').innerHTML = hisRows.map((o) => {
+        const [label, cls] = STAT[o.status] || [o.status, ''];
+        return `<tr class="his-row" data-his="${o.id}" tabindex="0">
+          <td class="nowrap">${esc(when(o.created_at, true))}</td><td><b>${esc(o.number)}</b></td>
+          <td class="nowrap">${esc(o.hall_name)}, <b>${esc(o.seat)}</b></td>
+          <td>${o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
+          <td class="num">${rm(o.total_cents)}</td><td>${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}</td>
+          <td><span class="tag ${cls}">${label}</span></td><td>${esc(o.collector_name || o.runner_name || o.canceller_name || '')}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="muted">Tiada pesanan untuk carian ini.</td></tr>';
+    } catch (e) { $('hisTbl').innerHTML = `<tr><td colspan="8" class="error">${esc(e.message)}</td></tr>`; }
+  }
+  function hisDetail(o) {
+    const T = o.times;
+    const step = (label, ms, prev, extra = '') => (ms ? `<li><b>${label}</b> ${esc(when(ms))}${gap(prev, ms)}${extra}</li>` : '');
+    return `<tr class="his-detail"><td colspan="8"><div class="his-box">
+      <div><h3>${esc(o.number)} · ${esc(o.hall_name)}, kerusi ${esc(o.seat)}</h3>
+        <ul class="his-items">${o.items.map((i) => `<li>${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="small muted">${esc(i.options)}</div>` : ''}<span class="num">${rm(i.line_cents)}</span></li>`).join('')}</ul>
+        <p class="small"><b>Jumlah ${rm(o.total_cents)}</b>, ${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}${o.paid ? `, dibayar (${o.paid_method === 'qr' ? 'QR' : 'tunai'})` : ', belum dibayar'}</p>
+        ${o.note ? `<p class="small">Nota penonton: ${esc(o.note)}</p>` : ''}
+        ${o.film ? `<p class="small muted">Filem: ${esc(o.film)}</p>` : ''}</div>
+      <div><h3>Garis masa</h3><ol class="his-tl">
+        ${step('Dipesan', T.created)}
+        ${step('Mula sedia', T.preparing, T.created)}
+        ${step('Siap', T.ready, T.preparing)}
+        ${step('Dibawa', T.on_the_way, T.ready, o.runner_name ? ` oleh ${esc(o.runner_name)}` : '')}
+        ${step('Sampai', T.delivered, T.on_the_way, o.collector_name ? `, bayaran dikutip oleh ${esc(o.collector_name)}` : '')}
+        ${step('Dibatalkan', T.cancelled, null, o.canceller_name ? ` oleh ${esc(o.canceller_name)}` : '')}
+        ${o.status === 'cancelled' && !T.cancelled ? '<li><b>Dibatalkan</b></li>' : ''}
+      </ol>
+      ${o.cancel_reason ? `<p class="small">Sebab batal: <b>${esc(o.cancel_reason)}</b></p>` : ''}
+      ${T.delivered ? `<p class="small muted">Jumlah masa dari pesan hingga sampai: ${Math.round((T.delivered - T.created) / 60000)} min</p>` : ''}
+      ${o.device ? `<p class="small muted">Telefon penonton: ${esc(o.device)} (pesanan dari telefon sama berkongsi kod ini)</p>` : ''}</div>
+    </div></td></tr>`;
+  }
+  $('hisForm').addEventListener('submit', (e) => { e.preventDefault(); loadHistory(); });
+  $('hisForm').addEventListener('change', () => { $('hisCsv').href = `/api/admin/orders.csv?${hisQuery()}`; });
+  const toggleHis = (tr) => {
+    const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('his-detail');
+    document.querySelectorAll('.his-detail').forEach((d) => d.remove());
+    document.querySelectorAll('.his-row.on').forEach((r) => r.classList.remove('on'));
+    if (open) return;
+    const o = hisRows.find((x) => String(x.id) === tr.dataset.his);
+    if (!o) return;
+    tr.classList.add('on');
+    tr.insertAdjacentHTML('afterend', hisDetail(o));
+  };
+  $('hisTbl').addEventListener('click', (e) => { const tr = e.target.closest('.his-row'); if (tr) toggleHis(tr); });
+  $('hisTbl').addEventListener('keydown', (e) => { const tr = e.target.closest('.his-row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleHis(tr); } });
 
   // ---------- QR ----------
   fetch('/api/admin/qr.svg', { method: 'HEAD' }).then((r) => {

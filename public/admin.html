@@ -17,6 +17,7 @@
 </header>
 <nav class="adm-nav" id="nav">
   <button data-tab="report" class="on">Hari ini</button>
+  <button data-tab="history">Sejarah pesanan</button>
   <button data-tab="import">Import Excel</button>
   <button data-tab="menu">Menu</button>
   <button data-tab="halls">Dewan &amp; jadual</button>
@@ -37,6 +38,25 @@
       <div><h3 style="margin-bottom:8px">Tunai dikutip setiap staff</h3><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
       <div><h3 style="margin-bottom:8px">Item paling laris</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>
     </div>
+  </section>
+
+  <!-- Sejarah pesanan -->
+  <section class="adm" data-pane="history" hidden>
+    <h2>Sejarah pesanan</h2>
+    <p class="muted" style="margin:0">Cari pesanan lama untuk semak aduan: masa pesan, kerusi, item, bayaran, siapa hantar dan siapa batal. Tekan satu baris untuk lihat butiran penuh.</p>
+    <form id="hisForm" class="his-filter">
+      <label class="field"><span class="small muted">Dari</span><input class="input" type="date" name="from"></label>
+      <label class="field"><span class="small muted">Hingga</span><input class="input" type="date" name="to"></label>
+      <label class="field"><span class="small muted">No. pesanan atau kerusi</span><input class="input" name="q" placeholder="cth. A012 atau E17" autocomplete="off"></label>
+      <label class="field"><span class="small muted">Dewan</span><select class="input" name="hall" id="hisHall"><option value="">Semua</option></select></label>
+      <label class="field"><span class="small muted">Status</span><select class="input" name="status">
+        <option value="">Semua</option><option value="delivered">Sampai</option><option value="cancelled">Batal</option><option value="active">Sedang diproses</option></select></label>
+      <label class="field"><span class="small muted">Bayaran</span><select class="input" name="payment">
+        <option value="">Semua</option><option value="qr">DuitNow QR</option><option value="cash">Tunai</option></select></label>
+      <div class="row his-act"><button class="btn primary" type="submit">Cari</button><a class="btn ghost" id="hisCsv" href="#">Muat turun CSV</a></div>
+    </form>
+    <p class="small muted" id="hisSum" style="margin:0"></p>
+    <div class="table-wrap"><table class="his"><thead><tr><th>Masa</th><th>No.</th><th>Dewan, kerusi</th><th>Item</th><th class="num">Jumlah</th><th>Bayaran</th><th>Status</th><th>Staff</th></tr></thead><tbody id="hisTbl"></tbody></table></div>
   </section>
 
   <!-- Import -->
