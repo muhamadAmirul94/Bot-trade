@@ -122,6 +122,8 @@ window.SP_EN = {
   'Bunyi: mati': 'Sound: off',
   'Bunyi: hidup': 'Sound: on',
   'Ketik untuk hidupkan bunyi': 'Tap to turn on sound',
+  'Ketik di mana-mana untuk mula': 'Tap anywhere to start',
+  'Bunyi amaran akan dihidupkan.': 'Alert sound will be turned on.',
   'Hidupkan bunyi': 'Turn on sound',
   'Sambungan terputus. Menyambung semula…': 'Connection lost. Reconnecting…',
 

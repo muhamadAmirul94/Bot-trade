@@ -126,6 +126,11 @@ button { cursor: pointer; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; flex-wrap: wrap; }
 .topbar h1 { font-size: 20px; }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+.sound-veil { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 8px; border: 0; background: rgba(10,8,9,.88); color: #fff; font: inherit; font-size: 22px; cursor: pointer; padding: 24px; text-align: center; }
+.sound-veil[hidden] { display: none; }
+.sound-veil small { color: var(--mute); font-size: 15px; }
+.sound-ico { font-size: 56px; animation: ring 1.2s ease-in-out infinite; }
+@keyframes ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-14deg); } 20%, 40% { transform: rotate(14deg); } }
 .mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; padding: 16px 16px 0; }
 .mine[hidden] { display: none; }
 .col h2 { font-size: 14px; color: var(--mute); font-weight: 700; margin: 0 0 10px; }

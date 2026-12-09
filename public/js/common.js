@@ -105,33 +105,48 @@
     location.href = '/login.html';
   }
 
-  // Bunyi amaran ringkas (perlu satu klik pengguna dahulu untuk dibenarkan pelayar).
+  // Bunyi amaran (pelayar perlukan satu sentuhan pengguna dahulu sebelum bunyi dibenarkan).
   let audio;
-  // Tiga nada naik, cukup kuat untuk dapur yang bising.
-  function beep() {
+  const ctx = () => (audio = audio || new (window.AudioContext || window.webkitAudioContext)());
+  // Loceng panjang ~3 saat: tiga nada naik diulang 4 kali, cukup kuat untuk kaunter yang bising.
+  function beep(times = 4) {
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      const t = audio.currentTime;
-      [[0, 880], [0.18, 1175], [0.36, 1568]].forEach(([d, f]) => {
-        const o = audio.createOscillator();
-        const g = audio.createGain();
-        o.type = 'triangle';
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t + d);
-        g.gain.exponentialRampToValueAtTime(0.8, t + d + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
-        o.connect(g).connect(audio.destination);
-        o.start(t + d);
-        o.stop(t + d + 0.18);
-      });
+      const a = ctx();
+      if (a.state === 'suspended') a.resume();
+      const t0 = a.currentTime + 0.02;
+      const master = a.createGain();
+      master.gain.value = 0.9;
+      master.connect(a.destination);
+      for (let r = 0; r < times; r++) {
+        [[0, 880], [0.16, 1175], [0.32, 1568], [0.48, 1175]].forEach(([d, f]) => {
+          const start = t0 + r * 0.78 + d;
+          [['triangle', 1], ['square', 0.18]].forEach(([type, vol]) => {
+            const o = a.createOscillator();
+            const g = a.createGain();
+            o.type = type;
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+            o.connect(g).connect(master);
+            o.start(start);
+            o.stop(start + 0.17);
+          });
+        });
+      }
     } catch { /* tiada bunyi */ }
   }
 
+  /** Cuba benarkan bunyi. Pulang true jika pelayar sudah benarkan. */
   function unlockAudio() {
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume();
-    } catch { /* abaikan */ }
+      const a = ctx();
+      if (a.state === 'suspended') a.resume();
+      // Bunyi senyap pendek untuk "buka kunci" audio di iPhone.
+      const o = a.createOscillator(); const g = a.createGain();
+      g.gain.value = 0.0001; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.05);
+      return a.state === 'running';
+    } catch { return false; }
   }
 
   const PAY_LABEL = { qr: 'DuitNow QR', cash: t('Tunai') };
@@ -144,6 +159,7 @@
   function alerter(button, { every = 20000, title = document.title } = {}) {
     let on = store.get('sp_sound') !== false;
     let unlocked = false;
+    let unlockedAt = 0;
     let pending = 0;
     let timer = null;
     let lock = null;
@@ -154,27 +170,47 @@
     const ring = () => {
       if (!on || !unlocked) return;
       beep();
-      try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch { /* iPhone tidak bergetar */ }
+      try { navigator.vibrate && navigator.vibrate([500, 150, 500, 150, 500, 150, 800]); } catch { /* iPhone tidak bergetar */ }
     };
     const paint = () => {
       button.textContent = t(!on ? 'Bunyi: mati' : unlocked ? 'Bunyi: hidup' : 'Ketik untuk hidupkan bunyi');
       button.className = `btn small ${on && unlocked ? 'ghost' : 'primary'}`;
       document.title = pending ? `(${pending}) ${t(title)}` : t(title);
     };
+    // Tirai penuh skrin: satu ketik di mana-mana terus hidupkan bunyi, supaya staff tak terlepas.
+    const veil = document.createElement('button');
+    veil.type = 'button';
+    veil.className = 'sound-veil';
+    veil.innerHTML = `<span class="sound-ico" aria-hidden="true">🔔</span><b>${t('Ketik di mana-mana untuk mula')}</b><small>${t('Bunyi amaran akan dihidupkan.')}</small>`;
+    veil.hidden = true;
+    document.body.appendChild(veil);
     const unlock = () => {
       if (unlocked || !on) return;
       unlockAudio();
       unlocked = true;
+      unlockedAt = Date.now();
+      veil.hidden = true;
       keepAwake();
       paint();
+      if (pending) ring();
     };
-    // Sentuhan pertama di mana-mana skrin membenarkan bunyi.
-    document.addEventListener('pointerdown', unlock, { capture: true });
+    // Bunyi hidup secara automatik: jika pelayar dah benarkan (pernah guna laman ini), terus hidup.
+    // Jika belum, sentuhan pertama di mana-mana skrin (atau tirai) membenarkannya.
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true }));
+    try {
+      if (on && ctx().state === 'running') { unlocked = true; keepAwake(); }
+      else if (on) {
+        audio.resume().then(() => { if (audio.state === 'running') { unlocked = true; veil.hidden = true; keepAwake(); paint(); } }).catch(() => {});
+        setTimeout(() => { if (on && !unlocked) veil.hidden = false; }, 400);
+      }
+    } catch { /* tiada audio */ }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
     button.addEventListener('click', () => {
+      // Ketik yang baru membuka kunci bunyi jangan pula matikannya.
+      if (Date.now() - unlockedAt < 1000) { ring(); return; }
       on = !on;
       store.set('sp_sound', on);
-      if (on) { unlock(); ring(); }
+      if (on) { unlock(); ring(); } else veil.hidden = true;
       paint();
     });
     paint();
