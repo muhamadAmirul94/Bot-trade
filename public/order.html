@@ -41,6 +41,7 @@
     <!-- Butang panggil candy bar bila pesanan lama belum dimula (siren di skrin staff) -->
     <div class="card nudge-box" id="nudgeBox" role="status" aria-live="polite" hidden></div>
     <div class="card rate-box" id="rateBox" hidden></div>
+    <div class="card receipt-box" id="receiptBox" hidden><button class="btn primary block" id="rcBtn" type="button">🧾 <span data-i18n>Simpan resit</span></button><small class="muted" data-i18n>Simpan gambar resit ke galeri atau kongsi.</small></div>
     <div class="card grp-box" id="groupBox" hidden><div class="grp-title">🧾 <span data-i18n>Pesanan anda</span></div><div class="grp-list" id="groupList"></div></div>
     <div class="card add-box again-box" id="againBox" hidden><a class="btn again-btn block" id="againBtn" href="#">🍿 <span data-i18n>Pesan lagi ke kerusi ini</span></a><small class="muted" data-i18n>Pesanan baru disimpan bersama pesanan anda yang lain.</small></div>
     <div class="card add-box" id="addBox" hidden><a class="btn add-btn block" id="addBtn" href="#">➕ <span data-i18n>Tambah item ke pesanan ini</span></a><small class="muted" data-i18n>Dihantar sekali dengan pesanan ini. Bayar sekali bila sampai.</small></div>
@@ -118,6 +119,17 @@
     <div class="row" style="gap:10px;margin-top:14px">
       <button class="btn ghost" id="mvKeep" type="button" data-i18n>Tutup</button>
       <button class="btn primary" id="mvGo" type="button" style="flex:1" disabled data-i18n>Tukar kerusi</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="rcSheet" hidden>
+  <div class="sheet rc-sheet" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+    <h2 id="rcTitle" data-i18n>Resit anda</h2>
+    <img id="rcImg" class="rc-img" alt="Resit">
+    <p class="small muted" style="margin:8px 0 0;text-align:center" data-i18n>Tekan lama pada gambar untuk simpan ke galeri.</p>
+    <div class="row" style="gap:10px;margin-top:12px">
+      <button class="btn ghost" id="rcClose" type="button" data-i18n>Tutup</button>
+      <button class="btn primary" id="rcSave" type="button" style="flex:1">⬇️ <span data-i18n>Simpan / Kongsi</span></button>
     </div>
   </div>
 </div>

@@ -950,3 +950,8 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .mv-arrow { font-size: 28px; color: var(--pop); }
 .mv-runner { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(226,64,92,.18); color: #ffb3bf; font-weight: 800; }
 .od-tag.mv-tag { background: rgba(255,204,51,.18); color: var(--pop); border: 1px solid rgba(255,204,51,.5); }
+
+/* Resit */
+.receipt-box { margin-top: 14px; display: grid; gap: 6px; text-align: center; }
+.rc-sheet { max-height: 92vh; overflow: auto; }
+.rc-img { display: block; width: 100%; max-width: 380px; margin: 0 auto; border-radius: 12px; -webkit-touch-callout: default; user-select: auto; }

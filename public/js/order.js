@@ -448,6 +448,7 @@
     paintRate(o);
     paintSelfCancel();
     paintMove(o);
+    $('receiptBox').hidden = o.status !== 'delivered';
     // Pesan lagi (selepas siap/dihantar/sampai) dan senarai semua pesanan penonton yang sama.
     $('againBox').hidden = !o.can_reorder;
     if (o.can_reorder) $('againBtn').href = `/?again=${encodeURIComponent(o.id)}&t=${encodeURIComponent(tok)}`;
@@ -673,6 +674,101 @@
       $('mvErr').textContent = err.message; $('mvErr').hidden = false;
       mvCheck();
     }
+  });
+
+  // ---------- resit (gambar PNG) selepas pesanan sampai ----------
+  let rcBlob = null;
+  function receiptCanvas(o) {
+    const W = 720, P = 48, scale = 2;
+    const font = getComputedStyle(document.body).fontFamily;
+    const cinema = (document.querySelector('[data-cinema]') || {}).textContent || 'JustScan';
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    const f = (w, size) => `${w} ${size}px ${font}`;
+    // Pecah teks panjang ikut lebar.
+    const wrap = (text, w, size, weight = 400) => {
+      g.font = f(weight, size);
+      const out = []; let line = '';
+      for (const word of String(text).split(' ')) {
+        const tryLine = line ? `${line} ${word}` : word;
+        if (g.measureText(tryLine).width > w && line) { out.push(line); line = word; } else line = tryLine;
+      }
+      if (line) out.push(line);
+      return out;
+    };
+    const d = new Date(o.times.delivered || o.times.created);
+    const date = d.toLocaleDateString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+    const rows = o.items.map((i) => ({
+      name: wrap(`${i.name}${i.size ? ` (${i.size})` : ''}`, W - P * 2 - 230, 26, 700),
+      opts: i.options ? wrap(i.options, W - P * 2 - 230, 21) : [],
+      qty: i.qty, cents: i.line_cents,
+    }));
+    // Lukis dua kali: kali pertama untuk dapat tinggi sebenar, kali kedua pada saiz itu.
+    const paint = (H) => {
+    c.width = W * scale; c.height = H * scale;
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    // Latar kertas resit + hujung bergerigi.
+    g.fillStyle = '#1a0a10'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fffaf0';
+    g.beginPath(); g.moveTo(24, 20);
+    for (let x = 24; x < W - 24; x += 24) { g.lineTo(x + 12, 32); g.lineTo(x + 24, 20); }
+    g.lineTo(W - 24, H - 20);
+    for (let x = W - 24; x > 24; x -= 24) { g.lineTo(x - 12, H - 32); g.lineTo(x - 24, H - 20); }
+    g.closePath(); g.fill();
+    let y = 92;
+    const text = (s, x, size, weight = 400, color = '#241016', align = 'left') => { g.font = f(weight, size); g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y); };
+    const dash = () => { g.strokeStyle = '#c9b9a6'; g.setLineDash([8, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(P, y); g.lineTo(W - P, y); g.stroke(); g.setLineDash([]); };
+    text('🍿', W / 2, 44, 400, '#000', 'center'); y += 46;
+    text(cinema.trim().toUpperCase(), W / 2, 30, 900, '#c21a3a', 'center'); y += 30;
+    text(t('Resit pesanan ke kerusi'), W / 2, 22, 500, '#6b5a50', 'center'); y += 34;
+    dash(); y += 44;
+    const kv = (k, v, big) => { text(k, P, 22, 500, '#6b5a50'); text(v, W - P, big ? 30 : 24, big ? 900 : 700, '#241016', 'right'); y += big ? 44 : 38; };
+    kv(t('Pesanan'), `#${o.number}`, true);
+    kv(t('Tarikh'), `${date}, ${clock(o.times.delivered || o.times.created)}`);
+    kv(t('Dewan'), o.hall_name);
+    kv(t('Kerusi'), o.seat);
+    if (o.customer_name) kv(t('Nama'), o.customer_name);
+    if (o.runner_name) kv(t('Dihantar oleh'), o.runner_name);
+    y += 2; dash(); y += 42;
+    for (const r of rows) {
+      r.name.forEach((ln, i) => { text(ln, P, 26, 700); if (i === 0) { text(`×${r.qty}`, W - P - 150, 26, 700, '#6b5a50', 'right'); text(rm(r.cents), W - P, 26, 700, '#241016', 'right'); } y += 34; });
+      r.opts.forEach((ln) => { text(ln, P + 4, 21, 400, '#8a776b'); y += 28; });
+      y += 18;
+    }
+    dash(); y += 52;
+    text(t('Jumlah'), P, 30, 900); text(rm(o.total_cents), W - P, 38, 900, '#c21a3a', 'right'); y += 46;
+    const how = PAY_LABEL[o.paid_method || o.payment_method] || '';
+    text(o.paid ? t('Dibayar: {how}', { how }) : t('Bayaran: {how}', { how }), P, 22, 600, o.paid ? '#18864b' : '#6b5a50'); y += 56;
+    text(t('Terima kasih & selamat menonton!'), W / 2, 24, 800, '#241016', 'center'); y += 30;
+    text('justscan.my', W / 2, 20, 500, '#8a776b', 'center');
+    return y;
+    };
+    paint(paint(4000) + 64);
+    return c;
+  }
+  async function openReceipt() {
+    const c = receiptCanvas(order);
+    $('rcImg').src = c.toDataURL('image/png');
+    rcBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    $('rcSheet').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+  }
+  const closeRc = () => { $('rcSheet').hidden = true; document.documentElement.classList.remove('sheet-open'); };
+  $('rcBtn').addEventListener('click', openReceipt);
+  $('rcClose').addEventListener('click', closeRc);
+  $('rcSheet').addEventListener('click', (e) => { if (e.target === $('rcSheet')) closeRc(); });
+  $('rcSave').addEventListener('click', async () => {
+    if (!rcBlob) return;
+    const name = `resit-${order.number}.png`;
+    const file = new File([rcBlob], name, { type: 'image/png' });
+    // Telefon: kongsi terus (iPhone ada "Simpan Imej"). Komputer: muat turun fail.
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(rcBlob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   });
 
   // ---------- rating selepas sampai ----------

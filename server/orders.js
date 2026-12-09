@@ -309,6 +309,7 @@ function publicView(db, order, now = new Date()) {
     eta_minutes: L.etaMinutes(order, now, settings),
     runner_name: order.runner_name ? order.runner_name.replace(/\s*\(.*\)\s*$/, '') : null,
     paid: !!order.paid,
+    paid_method: order.paid ? order.paid_method : null,
     cancel_reason: order.status === STATUS.CANCELLED ? order.cancel_reason : null,
     customer_name: order.customer_name || '',
     // Butang panggil candy bar: boleh ditekan sekali bila pesanan masih baru selepas nudge_minutes.
