@@ -213,7 +213,18 @@
     if (!target) target = { x: W / 2, y: top, lane: top };
     const kx = aisleX;
     const ky = H - 18;
-    const d = `M${kx} ${ky} V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
+    // Laluan terpantas: terus naik lorong sebelah candy bar, atau lintas laluan belakang ke lorong
+    // sebelah lagi. Berjalan dalam baris (celah kaki penonton) dikira 3x lebih lambat daripada lorong,
+    // jadi runner masuk baris dari hujung yang paling dekat dengan kerusi.
+    const ROW_COST = 3;
+    const otherX = left ? W - 12 : 12;
+    const walkY = top + rows.length * rh + 8;
+    const near = (ky - target.lane) + ROW_COST * Math.abs(target.x - kx);
+    const far = (ky - walkY) + Math.abs(otherX - kx) + (walkY - target.lane) + ROW_COST * Math.abs(target.x - otherX);
+    const tail = `V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
+    const d = far < near
+      ? `M${kx} ${ky} V${walkY.toFixed(1)} H${otherX} ${tail}`
+      : `M${kx} ${ky} ${tail}`;
     // Kotak label candy bar: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
     const kText = 'CANDY BAR';
     const kW = 30 + kText.length * 8;

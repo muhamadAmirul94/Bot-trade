@@ -67,6 +67,7 @@ window.SP_EN = {
   'Untuk keselamatan, pesanan hanya boleh dibuat selepas imbas QR pada poster atau kad di dalam panggung.': 'For security, orders can only be placed after scanning the QR on a poster or card inside the cinema.',
   'Buka kamera telefon dan halakan ke QR JustScan.': 'Open your phone camera and point it at the JustScan QR.',
   'Buka kamera & imbas QR': 'Open camera & scan QR',
+  'Dapur sedang sedia': 'Being prepared',
   'Atau buka aplikasi Kamera telefon dan halakan ke QR JustScan.': 'Or open your phone’s Camera app and point it at the JustScan QR.',
   'Imbas QR': 'Scan QR',
   'Halakan ke QR pada poster atau kad di panggung': 'Point at the QR on the poster or card in the cinema',

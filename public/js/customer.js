@@ -60,12 +60,45 @@
     updateSeatCta();
   }
 
+  // Panggung mini: skrin bermain filem, cahaya projektor dan kepala penonton. Bergerak bila dewan dipilih.
+  function miniCinema(wide) {
+    const W = wide ? 112 : 48;
+    const H = wide ? 34 : 36;
+    const c = W / 2;
+    const sw = wide ? 36 : 30;
+    const sx = c - sw / 2;
+    const sy = wide ? 3 : 5;
+    const sh = wide ? 13 : 15;
+    const by = sy + sh;
+    const heads = (y, r, step, off) => {
+      let o = '';
+      for (let x = off; x < W + r; x += step) o += `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+      return o;
+    };
+    return `<svg class="mini-cine${wide ? ' wide' : ''}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <rect width="${W}" height="${H}" rx="7" fill="#120a0d"/>
+    <svg x="${sx}" y="${sy}" width="${sw}" height="${sh}" viewBox="0 0 30 15" preserveAspectRatio="xMidYMid slice">
+      <rect width="30" height="15" fill="#2b3f73"/>
+      <rect class="mc-sky" width="30" height="15" fill="#f08a24" opacity="0"/>
+      <circle class="mc-sun" cx="22" cy="5" r="2.6" fill="#ffcc33"/>
+      <g class="mc-pan"><path d="M-2 15 L5 7 L10 12 L16 5 L23 13 L28 8 L36 15 L43 7 L49 12 L56 5 L63 13 L68 8 L76 15 Z" fill="#14203d"/></g>
+      <rect class="mc-flick" width="30" height="15" fill="#fff" opacity="0"/>
+    </svg>
+    <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="none" stroke="#f4f1f2" stroke-opacity=".5" stroke-width=".8"/>
+    <path d="M0 3 Q${sx - 2} 4 ${sx - 1} ${by + 2} L0 ${by + 4} Z" fill="#7d0d22"/><path d="M${W} 3 Q${W - sx + 2} 4 ${W - sx + 1} ${by + 2} L${W} ${by + 4} Z" fill="#7d0d22"/>
+    <path class="mc-beam" d="M${c} ${H - 1} L${sx} ${by} H${sx + sw} Z" fill="#fff" opacity=".07"/>
+    <g fill="#2a1f24">${heads(H - 9, 3, 8, wide ? 4 : 11)}${heads(H - 3, 3.4, 9, wide ? 0 : 7)}</g>
+    <circle class="mc-pop" cx="${c + 10}" cy="${H - 13}" r="1.4" fill="#ffd86b"/><circle class="mc-pop b" cx="${c - 9}" cy="${H - 13}" r="1.2" fill="#ffe9a8"/>
+  </svg>`;
+  }
+
+  const noFilmLayout = () => $('halls').classList.contains('grid2');
   function renderHalls() {
     $('halls').innerHTML = state.showings
       .map((s) => {
         const on = state.showing && state.showing.id === s.id;
-        return `<button class="opt${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}">
-          <b>${esc(s.hall_name)}</b><span class="radio"></span>
+        return `<button class="opt hall${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}">
+          ${miniCinema(noFilmLayout())}<b>${esc(s.hall_name)}</b><span class="radio"></span>
           ${s.film ? `<small>${esc(s.film)}, ${esc(s.start)}</small>` : ''}</button>`;
       })
       .join('');

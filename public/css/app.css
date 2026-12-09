@@ -444,3 +444,33 @@ body.cam-on { overflow: hidden; }
 .cam-hint.bad { color: #ffb3b3; }
 .cam-close { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); min-width: 140px; background: rgba(27, 24, 28, .85); border: 1.5px solid rgba(255, 255, 255, .25); }
 @media (prefers-reduced-motion: reduce) { .cam-line { animation: none; } }
+
+/* Panggung mini dalam kotak dewan */
+.opt.hall { grid-template-columns: auto 1fr auto; column-gap: 12px; }
+.opt.hall .mini-cine { grid-row: 1 / 3; grid-column: 1; width: 52px; height: 39px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+.opt.hall > b { grid-column: 2; }
+.opt.hall > small { grid-column: 2; }
+.opt.hall .radio { grid-column: 3; }
+.mini-cine .mc-pan { animation: mcPan 6s linear infinite; animation-play-state: paused; }
+@keyframes mcPan { to { transform: translateX(-40px); } }
+.mini-cine .mc-sky { animation: mcSky 6s ease-in-out infinite alternate; animation-play-state: paused; }
+@keyframes mcSky { to { opacity: .55; } }
+.mini-cine .mc-sun { animation: mcSun 6s ease-in-out infinite alternate; animation-play-state: paused; }
+@keyframes mcSun { to { transform: translate(-12px, 7px); } }
+.mini-cine .mc-flick { animation: mcFlick 2.6s steps(1) infinite; animation-play-state: paused; }
+@keyframes mcFlick { 0%, 100% { opacity: 0; } 40% { opacity: .12; } 44% { opacity: 0; } 71% { opacity: .08; } 73% { opacity: 0; } }
+.mini-cine .mc-beam { animation: mcBeam 1.6s ease-in-out infinite alternate; animation-play-state: paused; }
+@keyframes mcBeam { to { opacity: .2; } }
+.mini-cine .mc-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: mcPop 1.8s ease-out infinite; animation-play-state: paused; }
+.mini-cine .mc-pop.b { animation-delay: .9s; }
+@keyframes mcPop { 0% { opacity: 0; transform: translateY(4px); } 20% { opacity: 1; } 60% { transform: translateY(-5px); opacity: 1; } 100% { transform: translateY(2px); opacity: 0; } }
+.opt.hall:not(.on) .mini-cine svg { filter: brightness(.6) saturate(.7); }
+.opt.hall.on .mini-cine * { animation-play-state: running; }
+.opt.hall.on .mini-cine { box-shadow: 0 0 0 1.5px var(--pop), 0 0 16px rgba(255, 204, 51, .25); }
+@media (hover: hover) { .opt.hall:hover .mini-cine * { animation-play-state: running; } }
+@media (prefers-reduced-motion: reduce) { .mini-cine * { animation: none !important; } }
+
+#halls.grid2 .opt.hall { grid-template-columns: 1fr auto; row-gap: 10px; padding: 10px 12px 12px; }
+#halls.grid2 .opt.hall .mini-cine { grid-column: 1 / -1; grid-row: 1; width: 100%; height: auto; }
+#halls.grid2 .opt.hall > b { grid-column: 1; grid-row: 2; }
+#halls.grid2 .opt.hall .radio { grid-column: 2; grid-row: 2; }
