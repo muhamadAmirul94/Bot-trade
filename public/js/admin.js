@@ -282,8 +282,9 @@
       <td class="menu-name"><b>${esc(m.name)}${m.size ? ` (${esc(m.size)})` : ''}</b><small>${esc(m.code)}${m.photo ? ' · gambar sebenar' : m.art ? ' · ilustrasi pilihan' : ''}</small></td>
       <td>${esc(m.category)}</td><td class="num">${rm(m.price_cents)}</td>
       <td>${sw(!!m.available, `data-menu="${esc(m.code)}" aria-label="Tersedia: ${esc(m.name)}"`)}</td>
+      <td>${sw(!!m.addon, `data-addon="${esc(m.code)}" aria-label="Add-on: ${esc(m.name)}"`)}</td>
       <td><button class="btn small ghost" data-edit="${esc(m.code)}">Sunting</button></td></tr>`).join('') ||
-      '<tr><td colspan="6" class="muted">Belum ada menu. Tekan "Tambah item" atau import template Excel.</td></tr>';
+      '<tr><td colspan="7" class="muted">Belum ada menu. Tekan "Tambah item" atau import template Excel.</td></tr>';
     $('hallTbl').innerHTML = data.halls.map((h) => `<tr><td>${esc(h.code)}</td><td>${esc(h.name)}</td><td>${esc(h.door)}</td><td class="num">${h.rows}</td>
       <td class="num">${h.seats}${h.rows ? '' : ' <span class="tag late">Tiada susun atur</span>'}</td><td>${sw(h.status === 'Aktif', `data-hall="${esc(h.code)}" aria-label="Aktif: ${esc(h.name)}"`)}</td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">Belum ada dewan. Import template Excel.</td></tr>';
@@ -456,6 +457,11 @@
     if (!s) return;
     const on = s.getAttribute('aria-checked') !== 'true';
     try {
+      if (s.dataset.addon) {
+        await api(`/api/admin/menu/${encodeURIComponent(s.dataset.addon)}/addon`, { method: 'POST', body: { addon: on } });
+        const m = data.menu.find((x) => x.code === s.dataset.addon);
+        if (m) m.addon = on ? 1 : 0;
+      }
       if (s.dataset.menu) await api(`/api/admin/menu/${encodeURIComponent(s.dataset.menu)}/available`, { method: 'POST', body: { available: on } });
       if (s.dataset.hall) await api(`/api/admin/halls/${encodeURIComponent(s.dataset.hall)}/status`, { method: 'POST', body: { status: on ? 'Aktif' : 'Tutup' } });
       if (s.dataset.staff) await api(`/api/admin/staff/${s.dataset.staff}/active`, { method: 'POST', body: { active: on } });

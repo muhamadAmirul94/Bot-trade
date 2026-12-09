@@ -144,7 +144,7 @@ function createApp(config) {
   });
 
   api.get('/public/menu', wrap((req, res) => {
-    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options, art FROM menu WHERE available = 1 ORDER BY sort, name').all()
+    const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options, art, addon FROM menu WHERE available = 1 ORDER BY sort, name').all()
       .map((m) => {
         const v = photoVersion(m.code);
         return { ...m, options: L.parseOptions(m.options).filter(Boolean), photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
@@ -395,6 +395,12 @@ function createApp(config) {
   }));
 
   admin.get('/template', (req, res) => res.download(TEMPLATE, 'Template_Setup_Wayang.xlsx'));
+
+  admin.post('/menu/:code/addon', express.json(), wrap((req, res) => {
+    const r = db.prepare('UPDATE menu SET addon = ? WHERE code = ?').run(req.body && req.body.addon ? 1 : 0, req.params.code);
+    if (!r.changes) return res.status(404).json({ error: 'Item tidak dijumpai.' });
+    res.json({ ok: true });
+  }));
 
   admin.post('/menu/:code/available', express.json(), wrap((req, res) => {
     const r = db.prepare('UPDATE menu SET available = ? WHERE code = ?').run(req.body && req.body.available ? 1 : 0, req.params.code);

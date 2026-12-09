@@ -215,10 +215,14 @@
   }
 
   // ---------- langkah 3: tambahan (add-on) ----------
-  // Cadangan: minuman/snek dan item murah (RM12 ke bawah) yang belum ada dalam troli, paling laris dahulu.
+  // Cadangan automatik (jika admin tidak tanda mana-mana item Add-on): minuman/snek dan item murah
+  // (RM12 ke bawah) yang belum ada dalam troli, paling laris dahulu.
   const ADDON_CAT = /minum|drink|snek|snack|add|tambah|sos|sauce|dessert|manis/i;
   function pickAddons() {
     const inCart = new Set(cartLines().map((l) => l.m.code));
+    // Admin pilih sendiri (suis Add-on di Admin › Menu): guna item yang ditanda, ikut susunan menu.
+    const chosen = state.menu.filter((m) => m.addon);
+    if (chosen.length) return chosen.filter((m) => !inCart.has(m.code)).slice(0, 8);
     return state.menu
       .filter((m) => m.available !== false && !inCart.has(m.code) && (ADDON_CAT.test(m.category) || m.price_cents <= 1200))
       .map((m) => ({ m, score: (ADDON_CAT.test(m.category) ? 2 : 0) + (SP.art.badges(m).includes('hot') ? 1 : 0) - m.price_cents / 100000 }))

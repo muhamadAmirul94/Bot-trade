@@ -768,3 +768,29 @@ test('rating penonton: selepas sampai sahaja, sekali, masuk laporan', async (t) 
   assert.equal(rep.rating.by_runner[0].name, 'Ali');
   assert.equal(rep.rating.comments[0].note, 'Runner b cepat /b');
 });
+
+test('admin tanda item add-on: dipapar dalam menu awam', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const admin = mk(); const guest = mk();
+  await admin('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' });
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const before = (await guest('GET', '/api/public/menu')).body.items;
+  assert.ok(before.every((m) => !m.addon));
+  const code = before[0].code;
+  assert.equal((await guest('POST', `/api/admin/menu/${code}/addon`, { addon: true })).status, 401);
+  assert.equal((await admin('POST', `/api/admin/menu/${code}/addon`, { addon: true })).status, 200);
+  assert.equal((await admin('POST', '/api/admin/menu/TIADA/addon', { addon: true })).status, 404);
+  const after = (await guest('GET', '/api/public/menu')).body.items;
+  assert.deepEqual(after.filter((m) => m.addon).map((m) => m.code), [code]);
+  // Import semula tidak memadam tanda add-on.
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  assert.ok((await guest('GET', '/api/public/menu')).body.items.find((m) => m.code === code).addon);
+});
