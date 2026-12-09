@@ -100,8 +100,8 @@ function createOrder(db, input, now = new Date()) {
     // Perlindungan pesanan palsu: had pesanan aktif setiap telefon, dan telefon yang pernah 'tiada orang' disekat sementara.
     const device = String(input.device || '');
     if (device) {
-      const ban = db.prepare('SELECT until FROM blocked_devices WHERE device = ?').get(device);
-      if (ban && ban.until > now.getTime()) {
+      const ban = db.prepare('SELECT blocked_at FROM blocked_devices WHERE device = ?').get(device);
+      if (ban && now.getTime() - ban.blocked_at < settings.seat_block_minutes * 60000) {
         throw new RuleError('Telefon ini disekat sebentar kerana tiada orang di kerusi semasa penghantaran. Cuba lagi dalam beberapa minit.', 'device_blocked');
       }
       const mine = db.prepare(`SELECT COUNT(*) AS n FROM orders WHERE device = ? AND status IN (${active})`).get(device, ...L.ACTIVE_STATUSES).n;
@@ -284,8 +284,9 @@ function cancelOrder(db, id, user, reason, blockSeat, now = new Date()) {
       const mins = getSettings(db).seat_block_minutes;
       if (o.device && mins > 0) {
         db.prepare(
-          `INSERT INTO blocked_devices (device, until) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET until = excluded.until`
-        ).run(o.device, now.getTime() + mins * 60000);
+          `INSERT INTO blocked_devices (device, until, blocked_at) VALUES (?, ?, ?)
+           ON CONFLICT(device) DO UPDATE SET until = excluded.until, blocked_at = excluded.blocked_at`
+        ).run(o.device, now.getTime() + mins * 60000, now.getTime());
       }
     }
   })();

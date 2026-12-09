@@ -171,6 +171,11 @@ function openDb(file) {
   if (!db.prepare('PRAGMA table_info(blocked_seats)').all().some((c) => c.name === 'created_at')) {
     db.exec('ALTER TABLE blocked_seats ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   }
+  // Sekatan telefon dikira dari masa disekat + tetapan semasa (seat_block_minutes), supaya tukar tetapan
+  // berkuat kuasa serta-merta dan sekatan 24 jam versi lama terus luput (blocked_at = 0).
+  if (!db.prepare('PRAGMA table_info(blocked_devices)').all().some((c) => c.name === 'blocked_at')) {
+    db.exec('ALTER TABLE blocked_devices ADD COLUMN blocked_at INTEGER NOT NULL DEFAULT 0');
+  }
   migrateHotDrinks(db);
   // Sekali sahaja (Dis 2026): sekatan 'tiada orang' dipendekkan ke 2 minit (dulu 150 minit / sepanjang tayangan).
   if (!db.prepare("SELECT 1 FROM settings WHERE key = 'mig_block_2min'").get()) {

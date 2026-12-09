@@ -482,3 +482,49 @@ test('pesanan perlu imbas QR, had setiap telefon dan sekatan tiada orang', async
   assert.equal((await staff('POST', `/api/staff/orders/${r.body.id}/cancel`, { blockSeat: true })).status, 200);
   assert.equal((await order(fan, `${row}3`)).body.code, 'device_blocked');
 });
+
+test('selepas 2 minit sekatan tiada orang, telefon dan kerusi sama boleh pesan semula', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  let clock = new Date(2026, 11, 14, 20, 0);
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { importWorkbook } = require('../server/importExcel');
+  await importWorkbook(db, fs.readFileSync(path.join(__dirname, '..', 'setup', 'Setup_Wayang.xlsx')));
+  saveSettings(db, { open_minutes: 0, close_minutes: 0, use_schedule: 0 });
+  let cookie = '';
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, { method, redirect: 'manual', headers: { cookie, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    const set = res.headers.getSetCookie();
+    if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  await call('GET', `/?k=${getScanKey(db)}`);
+  const sh = (await call('GET', '/api/public/showings')).body[0];
+  const item = (await call('GET', '/api/public/menu')).body.items.find((m) => !m.options.length);
+  const seat = `${sh.rows[2].row}3`;
+  const order = () => call('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: item.code, qty: 1 }], payment: 'cash' });
+  const o = await order();
+  assert.equal(o.status, 201, JSON.stringify(o.body));
+  const { cancelOrder } = require('../server/orders');
+  cancelOrder(db, o.body.id, { name: 'x', role: 'runner' }, '', true, clock);
+  assert.match((await order()).body.code, /blocked/);
+  clock = new Date(clock.getTime() + 2 * 60000 + 1000);
+  // Imbas semula QR, kemudian pesan.
+  await call('GET', `/?k=${getScanKey(db)}`);
+  const again = await order();
+  assert.equal(again.status, 201, JSON.stringify(again.body));
+});
+
+test('sekatan telefon 24 jam dari versi lama terus luput selepas kemas kini', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-')), 'app.db');
+  let db = openDb(file);
+  db.exec('DROP TABLE blocked_devices; CREATE TABLE blocked_devices (device TEXT PRIMARY KEY, until INTEGER NOT NULL)');
+  db.prepare('INSERT INTO blocked_devices (device, until) VALUES (?, ?)').run('lama', Date.now() + 24 * 3600000);
+  db.close();
+  db = openDb(file);
+  assert.equal(db.prepare('SELECT blocked_at FROM blocked_devices WHERE device = ?').get('lama').blocked_at, 0);
+  db.close();
+});
