@@ -240,12 +240,12 @@
           if (me) {
             const k = Number(String(o.seat).replace(/^[A-Z]+/i, ''));
             const half = pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0;
-            target = { x: bx + bw / 2 + half, y: by, lane: top + i * rh };
+            target = { x: bx + bw / 2 + half, y: by, lane: top + i * rh, cy: by + sh * 0.45, r: Math.min(bw / 2, 9) };
           }
           const fill = me ? '#ffcc33' : '#c995c0';
           const dark = me ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
-          seats += `<g>
+          seats += `<g${me ? ' class="my-seat"' : ''}>
             <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
             <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
             <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/>
@@ -261,8 +261,8 @@
         const x = side + (n - 1) * cw + cw * 0.08;
         const sy = top + i * rh + (rh - sh) / 2;
         const me = `${r.row}${n}` === o.seat;
-        if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh };
-        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"/>`;
+        if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
+        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : ''}/>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 600}" fill="${me ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
       }
     });
@@ -294,6 +294,11 @@
       ${seats}
       ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
+      ${target.cy ? `<g class="seat-ping" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${target.cy.toFixed(1)})">
+        <circle r="${(target.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(target.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/>
+      </g>
+      <g class="seat-pin" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${(target.cy - target.r - 2).toFixed(1)})"><g class="pin-in">
+        <path d="M0 0 C-2 -4 -6 -6.5 -6 -10.5 A6 6 0 0 1 6 -10.5 C6 -6.5 2 -4 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.2"/><circle cy="-10.5" r="2.3" fill="#fff"/></g></g>` : ''}
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
       <g id="crew" class="crew-map tap-crew" transform="translate(${kx} ${ky + 6})"><circle class="hit" cx="0" cy="-16" r="20" fill="transparent"/><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g>

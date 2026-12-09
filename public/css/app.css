@@ -631,3 +631,16 @@ body.crew-seen .crew-tip { display: none; }
   .staff-page .topbar { padding: 10px 12px; gap: 8px; }
   .staff-page .topbar #me { display: none; }
 }
+
+/* Kerusi penonton berkelip di peta */
+.my-seat, .my-seat rect { animation: seatBlink 1s ease-in-out infinite; }
+@keyframes seatBlink { 50% { fill: #fff6cc; filter: drop-shadow(0 0 4px #ffcc33) drop-shadow(0 0 8px #ffcc33); } }
+.my-seat rect[fill="#d9a400"] { animation-name: seatBlinkDark; }
+@keyframes seatBlinkDark { 50% { fill: #ffe27a; } }
+.seat-ping circle { transform-box: fill-box; transform-origin: center; animation: seatPing 1.6s ease-out infinite; }
+@keyframes seatPing { from { transform: scale(.6); opacity: .95; } to { transform: scale(2.6); opacity: 0; } }
+.seat-pin .pin-in { animation: pinBounce 1s ease-in-out infinite; }
+@keyframes pinBounce { 50% { transform: translateY(-3px); } }
+body[data-st=delivered] .seat-ping, body[data-st=cancelled] .seat-ping, body[data-st=cancelled] .seat-pin { display: none; }
+body[data-st=delivered] .my-seat, body[data-st=delivered] .my-seat rect, body[data-st=delivered] .seat-pin .pin-in { animation: none; }
+@media (prefers-reduced-motion: reduce) { .my-seat, .my-seat rect, .seat-ping circle, .seat-pin .pin-in { animation: none; } }
