@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Poster QR</title>
+<title>Poster JustScan</title>
 <style id="pageSize">@page { size: A4 portrait; margin: 0; }</style>
 <style>
   * { box-sizing: border-box; }
@@ -49,7 +49,10 @@
   const FONT = "Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif";
   const C = { velvet: '#7d0d22', deep: '#2a0610', pop: '#ffcc33', popInk: '#2a1300', ink: '#ffffff', pink: '#ffd3db', soft: '#f3b6c2' };
 
-  const qrRaw = await fetch('/api/admin/qr.svg').then((r) => r.text());
+  const qrRes = await fetch('/api/admin/qr.svg');
+  const qrRaw = await qrRes.text();
+  // Alamat ringkas di bawah QR (untuk yang tak boleh scan), cth. justscan.app
+  const HOST = (qrRes.headers.get('X-Order-Url') || location.origin).replace(/^https?:\/\//, '').replace(/\/$/, '');
   const menu = await fetch('/api/public/menu').then((r) => r.json()).then((d) => d.items).catch(() => []);
 
   // ---------- alat lukis ----------
@@ -59,6 +62,21 @@
   const art = (item, x, y, size) => SP.art.food(item).replace('<svg ', `<svg x="${x}" y="${y}" width="${size}" height="${size}" `);
   const partArt = (name, args, x, y, w) => SP.art.part(name, args).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.2}" `);
   const LOGO = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect width="24" height="24" rx="6" fill="${C.velvet}"/><path d="M5 9h14l-1.6 12H6.6z" fill="#fff"/><path d="M5 9h3l1 12H6.6zM10.5 9h3v12h-3zM16 9h3l-1.6 12H15z" fill="#e2405c"/><g fill="#ffe7a0"><circle cx="7.5" cy="7.5" r="2.4"/><circle cx="11" cy="6" r="2.6"/><circle cx="14.5" cy="6.4" r="2.6"/><circle cx="17" cy="8" r="2.2"/></g></g>`;
+  // Jenama JustScan: ikon bingkai scan + "Just" putih + "Scan" kuning. (x, y) = garis dasar teks.
+  function BRAND(x, y, size, anchor = 'start', dark = false) {
+    const icon = size * 1.05, gap = size * 0.28, textW = size * 4.3;
+    const total = icon + gap + textW;
+    const x0 = anchor === 'middle' ? x - total / 2 : x;
+    const k = icon / 24, top = y - size * 0.86;
+    const corner = 'M2 8V4a2 2 0 0 1 2-2h4M16 2h4a2 2 0 0 1 2 2v4M22 16v4a2 2 0 0 1-2 2h-4M8 22H4a2 2 0 0 1-2-2v-4';
+    return `<g transform="translate(${x0} ${top}) scale(${k})"><rect width="24" height="24" rx="6" fill="${C.pop}"/>
+        <path d="${corner}" transform="translate(3 3) scale(.75)" fill="none" stroke="${C.popInk}" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="7.5" y="11.2" width="9" height="1.8" rx=".9" fill="#d8233f"/></g>
+      <text x="${x0 + icon + gap}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="900" letter-spacing="${-size * 0.02}"><tspan fill="${dark ? C.popInk : C.ink}">Just</tspan><tspan fill="${C.pop}">Scan</tspan></text>`;
+  }
+  // Tajuk "Just scan." dengan "scan." kuning
+  const justScan = (x, y, size, anchor = 'middle') =>
+    `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="900" text-anchor="${anchor}" letter-spacing="${-size * 0.02}"><tspan fill="${C.ink}">Just </tspan><tspan fill="${C.pop}">scan.</tspan></text>`;
   const byCode = (code) => menu.find((m) => m.code === code);
   const hero = byCode('CB01') || menu.find((m) => /popcorn/i.test(`${m.name} ${m.description}`)) || { name: 'Popcorn Combo', description: 'popcorn + 1 drink' };
 
@@ -107,16 +125,15 @@
   D.a4 = { w: 2100, h: 2970, page: 'A4 portrait', hint: 'Poster utama untuk lobi, pintu masuk dewan dan kaunter. Cetak A4 (atau A3 untuk lebih besar).', draw() {
     const W = 2100, H = 2970;
     return `${backdrop(W, H, 'a')}${filmStrip(0, 0, W, 110)}${filmStrip(0, H - 110, W, 110)}
-      ${txt(W / 2, 300, 76, 'LAPAR SEMASA TAYANGAN?', { fill: C.pop, ls: 6 })}
-      ${txt(W / 2, 372, 46, 'Hungry during the movie?', { w: 600, fill: C.soft })}
-      ${txt(W / 2, 560, 170, 'Scan & pesan.')}
-      ${txt(W / 2, 740, 170, 'Kami hantar', { fill: C.pop })}
-      ${txt(W / 2, 920, 170, 'ke kerusi anda.')}
-      ${txt(W / 2, 1020, 58, 'Scan & order. We deliver to your seat.', { w: 600, fill: C.pink })}
+      ${BRAND(W / 2, 300, 96, 'middle')}
+      ${txt(W / 2, 470, 64, 'LAPAR SEMASA TAYANGAN?', { fill: C.pink, ls: 6 })}
+      ${justScan(W / 2, 760, 260)}
+      ${txt(W / 2, 900, 100, 'Kami hantar ke kerusi anda.')}
+      ${txt(W / 2, 1000, 54, 'Hungry? Just scan. We deliver to your seat.', { w: 600, fill: C.soft })}
       ${partArt('cup', [], 170, 1330, 380)}
       ${partArt('bucket', ['caramel'], 1490, 1250, 470)}
       ${qrCard(560, 1160, 860, 60)}
-      ${txt(W / 2, 2210, 44, 'Halakan kamera telefon ke QR', { w: 600, fill: C.pink })}
+      ${txt(W / 2, 2215, 50, `atau buka ${HOST}`, { w: 700, fill: C.pink })}
       ${stepDots(W / 2, 2370, 620, 56, true)}
       <rect x="140" y="2650" width="${W - 280}" height="170" rx="85" fill="${C.pop}"/>
       ${txt(W / 2, 2728, 54, 'Bayar bila makanan sampai: DuitNow QR atau tunai', { fill: C.popInk })}
@@ -129,15 +146,16 @@
       return `<g transform="translate(${ox} ${oy})">
         <clipPath id="sc${ox}${oy}"><rect width="${w}" height="${h}"/></clipPath>
         <g clip-path="url(#sc${ox}${oy})">${backdrop(w, h, `s${ox}${oy}`)}</g>
-        ${LOGO(70, 70, 3.4)}${txt(170, 140, 44, 'Menu Wayang', { anchor: 'start' })}
-        ${txt(w / 2, 300, 120, 'Lapar?', { fill: C.pop })}
-        ${txt(w / 2, 380, 50, 'Scan, pesan, kami hantar', { w: 700 })}
-        ${txt(w / 2, 440, 50, 'terus ke kerusi anda.', { w: 700 })}
-        ${txt(w / 2, 500, 34, 'Scan, order, delivered to your seat.', { w: 500, fill: C.soft })}
+        ${BRAND(70, 140, 54)}
+        ${txt(w / 2, 270, 64, 'Lapar?', { fill: C.pink })}
+        ${justScan(w / 2, 390, 130)}
+        ${txt(w / 2, 462, 44, 'Kami hantar terus ke kerusi anda.', { w: 700 })}
+        ${txt(w / 2, 515, 32, 'We deliver to your seat.', { w: 500, fill: C.soft })}
         ${partArt('bucket', ['classic'], 14, 1238, 140)}${partArt('cup', [], 906, 1262, 120)}
         ${qrCard(285, 570, 400, 40)}
-        ${txt(w / 2, 1140, 36, 'Bayar bila sampai: DuitNow QR / tunai', { w: 700, fill: C.pink })}
-        ${txt(w / 2, 1190, 30, 'Pay on delivery: DuitNow QR / cash', { w: 500, fill: C.soft })}
+        ${txt(w / 2, 1100, 34, HOST, { w: 800, fill: C.pop })}
+        ${txt(w / 2, 1165, 34, 'Bayar bila sampai: DuitNow QR / tunai', { w: 700, fill: C.pink })}
+        ${txt(w / 2, 1212, 28, 'Pay on delivery: DuitNow QR / cash', { w: 500, fill: C.soft })}
         <rect x="170" y="1300" width="${w - 340}" height="90" rx="45" fill="${C.pop}"/>
         ${txt(w / 2, 1358, 40, 'Pilih dewan  ›  kerusi  ›  menu', { fill: C.popInk })}
       </g>`;
@@ -164,7 +182,7 @@
     const rowsUsed = Math.ceil(list.length / cols);
     const by = Math.max(y0 + rowsUsed * (ch + 34) + 20, 2400);
     return `${backdrop(W, 2970, 'm')}
-      ${LOGO(140, 120, 5)}${txt(290, 215, 96, 'Menu Wayang', { anchor: 'start' })}
+      ${BRAND(140, 215, 96)}
       ${txt(W - 140, 175, 44, 'Pesan dari kerusi', { anchor: 'end', fill: C.pop })}
       ${txt(W - 140, 232, 34, 'Order from your seat', { anchor: 'end', w: 500, fill: C.soft })}
       <rect x="140" y="300" width="${W - 280}" height="8" rx="4" fill="${C.pop}"/>
@@ -172,8 +190,8 @@
       ${cards}
       <rect x="140" y="${by}" width="${W - 280}" height="460" rx="50" fill="#000" opacity=".28"/>
       ${qrCard(190, by + 40, 300, 40)}
-      ${txt(640, by + 150, 80, 'Scan untuk pesan', { anchor: 'start' })}
-      ${txt(640, by + 220, 44, 'Scan to order', { anchor: 'start', w: 600, fill: C.soft })}
+      ${justScan(640, by + 150, 96, 'start')}
+      ${txt(640, by + 220, 44, `Scan untuk pesan, atau buka ${HOST}`, { anchor: 'start', w: 600, fill: C.soft })}
       ${txt(640, by + 320, 40, 'Kami hantar ke kerusi. Bayar bila sampai:', { anchor: 'start', w: 600, fill: C.pink })}
       ${txt(640, by + 380, 40, 'DuitNow QR atau tunai.', { anchor: 'start', w: 800, fill: C.pop })}`;
   } };
@@ -181,31 +199,31 @@
   D.screen = { w: 1920, h: 1080, page: 'A4 landscape', hint: 'Untuk TV di lobi, skrin iklan sebelum filem atau slide iklan. Tekan "Muat turun PNG" untuk dapat gambar 1920×1080.', draw() {
     const W = 1920, H = 1080;
     return `${backdrop(W, H, 'w')}${filmStrip(0, 0, 90, H, true)}
-      ${txt(190, 200, 40, 'LAPAR SEMASA TAYANGAN?', { anchor: 'start', fill: C.pop, ls: 4 })}
-      ${txt(190, 330, 112, 'Scan & pesan.', { anchor: 'start' })}
-      ${txt(190, 450, 112, 'Kami hantar', { anchor: 'start', fill: C.pop })}
-      ${txt(190, 570, 112, 'ke kerusi anda.', { anchor: 'start' })}
-      ${txt(190, 640, 38, 'Scan & order. We deliver to your seat.', { anchor: 'start', w: 600, fill: C.pink })}
+      ${BRAND(190, 160, 58)}
+      ${txt(190, 270, 40, 'LAPAR SEMASA TAYANGAN?', { anchor: 'start', fill: C.pink, ls: 4 })}
+      ${justScan(190, 440, 170, 'start')}
+      ${txt(190, 545, 70, 'Kami hantar ke kerusi anda.', { anchor: 'start' })}
+      ${txt(190, 615, 36, 'Hungry? Just scan. We deliver to your seat.', { anchor: 'start', w: 600, fill: C.soft })}
       ${[['1', 'Scan QR', 222], ['2', 'Pilih dewan & kerusi', 470], ['3', 'Pilih menu', 860]].map(([n, s, x]) => `<circle cx="${x}" cy="${770}" r="32" fill="${C.pop}"/>${txt(x, 783, 34, n, { fill: C.popInk })}${txt(x + 46, 782, 30, s, { anchor: 'start', w: 700 })}`).join('')}
       <rect x="190" y="880" width="900" height="96" rx="48" fill="${C.pop}"/>
       ${txt(640, 940, 34, 'Bayar bila sampai: DuitNow QR atau tunai', { fill: C.popInk })}
       ${partArt('bucket', ['caramel'], 1110, 690, 250)}${partArt('cup', [], 1715, 770, 180)}
       ${qrCard(1290, 170, 460, 44)}
-      ${txt(1564, 780, 30, 'Halakan kamera ke QR', { w: 600, fill: C.pink })}`;
+      ${txt(1564, 780, 34, HOST, { w: 800, fill: C.pop })}`;
   } };
 
   D.story = { w: 1080, h: 1920, page: 'A4 portrait', hint: 'Saiz 1080×1920 untuk Instagram Story, TikTok atau status WhatsApp. Tekan "Muat turun PNG".', draw() {
     const W = 1080, H = 1920;
     const picks = menu.filter((m) => /combo|bundle|duo/i.test(m.category)).slice(0, 3);
     return `${backdrop(W, H, 'st')}
-      ${LOGO(80, 110, 3.6)}${txt(186, 182, 50, 'Menu Wayang', { anchor: 'start' })}
-      ${txt(W / 2, 400, 64, 'LAPAR?', { fill: C.pop, ls: 8 })}
-      ${txt(W / 2, 530, 120, 'Jangan')}
-      ${txt(W / 2, 660, 120, 'terlepas babak.', { fill: C.pop })}
-      ${txt(W / 2, 760, 46, 'Pesan dari kerusi, kami hantar.', { w: 600, fill: C.pink })}
+      ${BRAND(W / 2, 190, 70, 'middle')}
+      ${txt(W / 2, 360, 46, 'LAPAR? JANGAN TERLEPAS BABAK.', { fill: C.pink, ls: 2 })}
+      ${justScan(W / 2, 560, 190)}
+      ${txt(W / 2, 670, 58, 'Kami hantar ke kerusi.', { w: 800 })}
+      ${txt(W / 2, 750, 40, 'We deliver to your seat.', { w: 600, fill: C.soft })}
       ${picks.map((m, i) => `${art(m, 90 + i * 315, 850, 270)}${txt(225 + i * 315, 1170, 50, rm(m.price_cents).replace('.00', ''), { fill: C.pop })}`).join('')}
       ${qrCard(340, 1260, 320, 40)}
-      ${txt(W / 2, 1720, 44, 'Scan QR di kerusi atau lobi', { w: 700 })}
+      ${txt(W / 2, 1720, 48, HOST, { w: 800, fill: C.pop })}
       ${txt(W / 2, 1790, 36, 'Bayar bila sampai: DuitNow QR / tunai', { w: 500, fill: C.soft })}`;
   } };
 
