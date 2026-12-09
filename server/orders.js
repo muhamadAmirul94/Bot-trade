@@ -389,6 +389,40 @@ function orderHistory(db, f = {}) {
   return { orders: list, more };
 }
 
+/**
+ * Trend jualan harian untuk graf admin: `days` hari berakhir pada `endStr` (YYYY-MM-DD, waktu tempatan),
+ * dengan jumlah tempoh sebelumnya (sama panjang) untuk perbandingan.
+ */
+function salesTrend(db, endStr, days) {
+  const [y, m, d] = endStr.split('-').map(Number);
+  const dayStart = (i) => new Date(y, m - 1, d - i).getTime(); // i hari sebelum tarikh akhir
+  const from = dayStart(days - 1);
+  const to = new Date(y, m - 1, d + 1).getTime();
+  const prevFrom = dayStart(days * 2 - 1);
+  const rows = db.prepare('SELECT created_at, status, total_cents FROM orders WHERE created_at >= ? AND created_at < ?').all(prevFrom, to);
+  const out = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const s = dayStart(i);
+    const dt = new Date(s);
+    out.push({ date: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`, start: s, end: dayStart(i - 1), sales_cents: 0, orders: 0, cancelled: 0 });
+  }
+  let prev = 0;
+  for (const r of rows) {
+    if (r.created_at < from) { if (r.status === STATUS.DELIVERED) prev += r.total_cents; continue; }
+    const b = out.find((x) => r.created_at >= x.start && r.created_at < x.end);
+    if (!b) continue;
+    if (r.status === STATUS.DELIVERED) { b.sales_cents += r.total_cents; b.orders += 1; }
+    else if (r.status === STATUS.CANCELLED) b.cancelled += 1;
+  }
+  return {
+    end: endStr,
+    days: out.map(({ start, end, ...x }) => x),
+    total_cents: out.reduce((a, x) => a + x.sales_cents, 0),
+    orders: out.reduce((a, x) => a + x.orders, 0),
+    prev_total_cents: prev,
+  };
+}
+
 /** Laporan harian untuk admin. */
 function dailyReport(db, dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -440,6 +474,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  salesTrend,
   delayOrder,
   orderNumber,
   hallRows,

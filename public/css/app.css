@@ -744,3 +744,33 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
   .pr-sign div { font-size: 9pt; color: #444; }
   .pr-sign span { display: block; height: 40px; border-bottom: 1.5px solid #111; margin-bottom: 4px; }
 }
+
+/* ===== Trend jualan (admin) ===== */
+.trend { margin: 16px 0; padding: 16px; display: grid; gap: 12px; --tr-bar: #ffcc33; --tr-grid: #2e2830; --tr-ink2: #a39aa0; }
+.trend-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.trend-head h3 { margin: 0 0 2px; }
+.chips.seg { margin: 0; gap: 0; background: var(--panel2); border-radius: 999px; padding: 3px; border: 1px solid var(--line); }
+.chips.seg button { border: 0; background: transparent; padding: 6px 12px; font-size: 13px; color: var(--mute); }
+.chips.seg button.on { background: #3b3216; color: var(--pop); }
+.trend-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.trend-stats > div { background: var(--panel2); border-radius: 12px; padding: 10px 12px; display: grid; gap: 1px; }
+.trend-stats small { font-size: 12px; }
+.trend-stats b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.trend-stats b.up { color: #8fe3b4; } .trend-stats b.down { color: #ff9a9a; }
+.trend-plot { position: relative; }
+.trend-plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: pointer; outline: none; }
+.trend-plot svg:focus-visible { outline: 2px solid var(--pop); outline-offset: 4px; border-radius: 8px; }
+.tr-grid { stroke: var(--tr-grid); stroke-width: 1; }
+.tr-grid.base { stroke: #4a424c; }
+.tr-ax { fill: var(--tr-ink2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tr-ax.sel { fill: var(--ink); font-weight: 700; }
+.tr-bar { fill: var(--tr-bar); opacity: .72; transition: opacity .15s; }
+.tr-bar.sel { opacity: 1; }
+.tr-bar.hov { opacity: .9; }
+.tr-cross { stroke: #6b6270; stroke-width: 1; }
+.trend-tip { position: absolute; top: 0; pointer-events: none; background: #0d0b0c; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 13px; white-space: nowrap; z-index: 3; }
+.trend-tip b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.trend-tip small { color: var(--mute); }
+.trend-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; }
+.trend-table summary { cursor: pointer; }
+@media (max-width: 700px) { .trend-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

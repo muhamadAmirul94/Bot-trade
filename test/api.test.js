@@ -138,6 +138,15 @@ test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => 
   assert.equal(rep.body.qr_count, 0);
   assert.equal(rep.body.items.reduce((a, i) => a + i.cents, 0), 3940);
   assert.ok(Array.isArray(rep.body.cancelled_list));
+  // Trend jualan: 7 hari berakhir 14 Dis, jualan hari ini masuk bar terakhir.
+  const tr = await admin('GET', '/api/admin/trend?days=7&end=2026-12-14');
+  assert.equal(tr.body.days.length, 7);
+  assert.equal(tr.body.days[0].date, '2026-12-08');
+  assert.equal(tr.body.days[6].date, '2026-12-14');
+  assert.equal(tr.body.days[6].sales_cents, 3940);
+  assert.equal(tr.body.total_cents, 3940);
+  assert.equal(tr.body.prev_total_cents, 0);
+  assert.equal((await admin('GET', '/api/admin/trend?days=999')).body.days.length, 14);
 });
 
 test('tiada orang: batal dan sekat kerusi', async (t) => {

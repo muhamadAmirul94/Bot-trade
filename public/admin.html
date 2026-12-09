@@ -37,6 +37,25 @@
       </div>
     </div>
     <div class="kpis" id="kpis"></div>
+    <!-- Trend jualan: setiap bar = satu hari. Ketik bar untuk buka laporan hari itu. -->
+    <div class="card trend">
+      <div class="trend-head">
+        <div><h3>Trend jualan</h3><small class="muted" id="trSub"></small></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <div class="chips seg" id="trMetric" role="group" aria-label="Ukuran"><button type="button" data-m="sales" class="on">Jualan (RM)</button><button type="button" data-m="orders">Pesanan</button></div>
+          <div class="chips seg" id="trRange" role="group" aria-label="Tempoh"><button type="button" data-days="7">7 hari</button><button type="button" data-days="14" class="on">14 hari</button><button type="button" data-days="30">30 hari</button><button type="button" data-days="90">90 hari</button></div>
+        </div>
+      </div>
+      <div class="trend-stats" id="trStats"></div>
+      <div class="trend-plot" id="trPlot">
+        <svg id="trSvg" role="img" tabindex="0" aria-label="Graf trend jualan harian"></svg>
+        <div class="trend-tip" id="trTip" hidden></div>
+        <p class="trend-empty muted" id="trEmpty" hidden>Tiada jualan dalam tempoh ini.</p>
+      </div>
+      <details class="trend-table"><summary class="small muted">Lihat jadual</summary>
+        <div class="table-wrap"><table><thead><tr><th>Tarikh</th><th class="num">Pesanan selesai</th><th class="num">Batal</th><th class="num">Jualan</th></tr></thead><tbody id="trTbl"></tbody></table></div>
+      </details>
+    </div>
     <div class="form-grid">
       <div><h3 style="margin-bottom:8px">Tunai dikutip setiap staff</h3><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
       <div><h3 style="margin-bottom:8px">Item paling laris</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>

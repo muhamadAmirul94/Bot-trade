@@ -304,6 +304,12 @@ function createApp(config) {
     res.json(O.dailyReport(db, d));
   }));
 
+  admin.get('/trend', wrap((req, res) => {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(req.query.end || '') ? req.query.end : L.localDateString(now());
+    const days = [7, 14, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 14;
+    res.json(O.salesTrend(db, d, days));
+  }));
+
   admin.post('/import', express.raw({ type: '*/*', limit: '10mb' }), wrap(async (req, res) => {
     if (!req.body || !req.body.length) return res.status(400).json({ error: 'Tiada fail.' });
     const result = await importWorkbook(db, req.body);

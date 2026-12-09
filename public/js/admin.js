@@ -109,7 +109,135 @@
     window.addEventListener('afterprint', () => { document.title = old; }, { once: true });
     window.print();
   }
-  async function loadReport() {
+  // ---------- trend jualan (graf bar harian) ----------
+  const tr = { days: 14, metric: 'sales', data: null, hover: -1 };
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const rmShort = (c) => { const v = c / 100; return v >= 1000 ? `RM${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `RM${Math.round(v)}`; };
+  const dLabel = (s, opts) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ms-MY', opts); };
+  const valOf = (x) => (tr.metric === 'sales' ? x.sales_cents : x.orders);
+  const fmtVal = (v) => (tr.metric === 'sales' ? rm(v) : `${v} pesanan`);
+  const niceMax = (v) => {
+    if (v <= 0) return tr.metric === 'sales' ? 10000 : 4;
+    const raw = v / 4; const p = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= raw);
+    return step * 4;
+  };
+  const segPick = (el, attr, cb) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    cb(b.dataset[attr]);
+  });
+  segPick($('trRange'), 'days', (v) => { tr.days = Number(v); loadTrend(); });
+  segPick($('trMetric'), 'm', (v) => { tr.metric = v; drawTrend(); });
+
+  async function loadTrend() {
+    const end = $('repDate').value || today();
+    try { tr.data = await api(`/api/admin/trend?days=${tr.days}&end=${end}`); } catch (e) { toast(e.message); return; }
+    const t = tr.data;
+    const best = t.days.reduce((a, x) => (x.sales_cents > (a ? a.sales_cents : -1) ? x : a), null);
+    const pct = t.prev_total_cents ? Math.round(((t.total_cents - t.prev_total_cents) / t.prev_total_cents) * 100) : null;
+    $('trSub').textContent = `${dLabel(t.days[0].date, { day: 'numeric', month: 'short' })} – ${dLabel(t.end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    const stat = (l, v, extra = '') => `<div><small class="muted">${esc(l)}</small><b>${esc(v)}</b>${extra}</div>`;
+    $('trStats').innerHTML =
+      stat(`Jumlah ${tr.days} hari`, rm(t.total_cents), `<span class="small muted">${t.orders} pesanan</span>`) +
+      stat('Purata sehari', rm(Math.round(t.total_cents / tr.days))) +
+      stat('Hari terbaik', best && best.sales_cents ? rm(best.sales_cents) : '–', best && best.sales_cents ? `<span class="small muted">${esc(dLabel(best.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>` : '') +
+      stat(`Banding ${tr.days} hari sebelum`, pct == null ? '–' : `${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%`,
+        `<span class="small muted">${t.prev_total_cents ? `dahulu ${rm(t.prev_total_cents)}` : 'tiada data dahulu'}</span>`).replace('<b>', pct == null ? '<b>' : `<b class="${pct >= 0 ? 'up' : 'down'}">`);
+    $('trTbl').innerHTML = t.days.slice().reverse().map((x) => `<tr><td>${esc(dLabel(x.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</td><td class="num">${x.orders}</td><td class="num">${x.cancelled}</td><td class="num">${rm(x.sales_cents)}</td></tr>`).join('');
+    drawTrend();
+  }
+
+  function drawTrend() {
+    const t = tr.data; if (!t) return;
+    const svg = $('trSvg');
+    const W = Math.max(280, $('trPlot').clientWidth);
+    const H = W < 600 ? 200 : 240;
+    const L = 54, R = 8, T = 10, B = 26;
+    const pw = W - L - R, ph = H - T - B;
+    const n = t.days.length;
+    const vals = t.days.map(valOf);
+    const max = niceMax(Math.max(...vals));
+    const band = pw / n;
+    const bw = Math.min(24, Math.max(3, band * 0.62));
+    const y = (v) => T + ph - (v / max) * ph;
+    const sel = $('repDate').value || today();
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    let g = '';
+    for (let i = 0; i <= 4; i++) {
+      const v = (max / 4) * i; const yy = y(v).toFixed(1);
+      g += `<line class="tr-grid${i ? '' : ' base'}" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/>`;
+      g += `<text class="tr-ax" x="${L - 8}" y="${yy}" dy=".32em" text-anchor="end">${esc(tr.metric === 'sales' ? rmShort(v) : String(Math.round(v)))}</text>`;
+    }
+    const every = Math.max(1, Math.ceil(n / Math.floor(pw / 46)));
+    t.days.forEach((x, i) => {
+      const cx = L + band * i + band / 2;
+      const v = vals[i];
+      const top = y(v); const h = T + ph - top;
+      const cls = `tr-bar${x.date === sel ? ' sel' : ''}${i === tr.hover ? ' hov' : ''}`;
+      if (h > 0.5) {
+        const r = Math.min(4, bw / 2, h);
+        // Hujung data bulat 4px, rata di garis dasar.
+        g += `<path class="${cls}" d="M${(cx - bw / 2).toFixed(1)} ${(T + ph).toFixed(1)} V${(top + r).toFixed(1)} q0 ${-r} ${r} ${-r} H${(cx + bw / 2 - r).toFixed(1)} q${r} 0 ${r} ${r} V${(T + ph).toFixed(1)} Z"/>`;
+      }
+      // Label tarikh dikira dari hari terakhir supaya hari terkini sentiasa berlabel.
+      if ((n - 1 - i) % every === 0) {
+        g += `<text class="tr-ax${x.date === sel ? ' sel' : ''}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(dLabel(x.date, { day: 'numeric', month: n > 14 ? 'numeric' : 'short' }))}</text>`;
+      }
+    });
+    if (tr.hover >= 0) g = `<line class="tr-cross" x1="${(L + band * tr.hover + band / 2).toFixed(1)}" x2="${(L + band * tr.hover + band / 2).toFixed(1)}" y1="${T}" y2="${T + ph}"/>` + g;
+    svg.innerHTML = g;
+    svg.dataset.l = L; svg.dataset.band = band;
+    $('trEmpty').hidden = vals.some((v) => v > 0);
+  }
+
+  function trendTip(i, px) {
+    const t = tr.data; const tip = $('trTip');
+    if (!t || i < 0) { tip.hidden = true; return; }
+    const x = t.days[i];
+    tip.replaceChildren();
+    const b = document.createElement('b'); b.textContent = fmtVal(valOf(x));
+    const d = document.createElement('div'); d.textContent = dLabel(x.date, { weekday: 'long', day: 'numeric', month: 'long' });
+    const s = document.createElement('small');
+    s.textContent = tr.metric === 'sales' ? `${x.orders} pesanan selesai${x.cancelled ? ` · ${x.cancelled} batal` : ''}` : `${rm(x.sales_cents)}${x.cancelled ? ` · ${x.cancelled} batal` : ''}`;
+    tip.append(b, d, s);
+    tip.hidden = false;
+    const pw = $('trPlot').clientWidth;
+    const w = tip.offsetWidth;
+    // Di sebelah garis silang (kanan, atau kiri jika tiada ruang) supaya bar tidak ditutup.
+    tip.style.left = `${px + 12 + w <= pw ? px + 12 : Math.max(0, px - 12 - w)}px`;
+  }
+  const trIndex = (clientX) => {
+    const svg = $('trSvg'); const r = svg.getBoundingClientRect();
+    const i = Math.floor((clientX - r.left - Number(svg.dataset.l)) / Number(svg.dataset.band));
+    return tr.data && i >= 0 && i < tr.data.days.length ? i : -1;
+  };
+  const setHover = (i) => {
+    if (i === tr.hover) return;
+    tr.hover = i; drawTrend();
+    const svg = $('trSvg');
+    trendTip(i, i < 0 ? 0 : Number(svg.dataset.l) + Number(svg.dataset.band) * (i + 0.5));
+  };
+  $('trSvg').addEventListener('pointermove', (e) => setHover(trIndex(e.clientX)));
+  $('trSvg').addEventListener('pointerleave', () => setHover(-1));
+  $('trSvg').addEventListener('click', (e) => {
+    const i = trIndex(e.clientX); if (i < 0) return;
+    $('repDate').value = tr.data.days[i].date;
+    loadReport(false);
+    drawTrend();
+  });
+  $('trSvg').addEventListener('keydown', (e) => {
+    if (!tr.data) return;
+    const n = tr.data.days.length;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); setHover(Math.max(0, Math.min(n - 1, (tr.hover < 0 ? n - 1 : tr.hover) + (e.key === 'ArrowRight' ? 1 : -1)))); }
+    if (e.key === 'Enter' && tr.hover >= 0) { $('repDate').value = tr.data.days[tr.hover].date; loadReport(false); drawTrend(); }
+  });
+  $('trSvg').addEventListener('blur', () => setHover(-1));
+  let trRs; window.addEventListener('resize', () => { clearTimeout(trRs); trRs = setTimeout(drawTrend, 120); });
+
+  async function loadReport(withTrend = true) {
+    if (withTrend) loadTrend();
     try {
       const r = await api(`/api/admin/report?date=${$('repDate').value || today()}`);
       const k = [
