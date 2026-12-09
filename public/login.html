@@ -14,8 +14,7 @@
   <p class="muted" style="margin:0 0 18px" data-i18n>Pilih tugas anda hari ini.</p>
   <form id="f" class="stack">
     <div class="stack" id="roles" role="radiogroup" aria-label="Tugas">
-      <button type="button" class="opt" data-role="kitchen" aria-pressed="false"><b data-i18n>Dapur</b><span class="radio"></span><small data-i18n>Sediakan pesanan</small></button>
-      <button type="button" class="opt" data-role="runner" aria-pressed="false"><b>Runner</b><span class="radio"></span><small data-i18n>Hantar ke kerusi dan terima bayaran</small></button>
+      <button type="button" class="opt" data-role="kitchen" aria-pressed="false"><b>Staff</b><span class="radio"></span><small data-i18n>Sediakan, hantar dan terima bayaran</small></button>
       <button type="button" class="opt" data-role="admin" aria-pressed="false"><b>Admin</b><span class="radio"></span><small data-i18n>Pengurus: laporan dan tetapan</small></button>
     </div>
     <label class="field" id="nameBox" hidden><span class="small muted" data-i18n>Nama anda</span>
@@ -34,7 +33,7 @@
   const { api, store, t } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
-  const HOME = { kitchen: '/dapur', runner: '/runner', admin: '/admin' };
+  const HOME = { kitchen: '/dapur', runner: '/dapur', admin: '/admin' };
   const next = new URLSearchParams(location.search).get('next');
   const saved = store.get('sp_staff') || {};
   let role = null;
@@ -54,8 +53,8 @@
   $('roles').addEventListener('click', (e) => { const b = e.target.closest('[data-role]'); if (b) setRole(b.dataset.role); });
 
   $('name').value = saved.name || '';
-  const fromNext = { '/dapur': 'kitchen', '/runner': 'runner', '/admin': 'admin', '/poster': 'admin' }[next];
-  if (fromNext || saved.role) setRole(fromNext || saved.role);
+  const fromNext = { '/dapur': 'kitchen', '/runner': 'kitchen', '/admin': 'admin', '/poster': 'admin' }[next];
+  if (fromNext || saved.role) setRole(fromNext || (saved.role === 'runner' ? 'kitchen' : saved.role));
 
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();

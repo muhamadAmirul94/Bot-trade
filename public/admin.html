@@ -11,8 +11,7 @@
 <header class="topbar">
   <div class="row"><div class="brand-mark" id="logo"></div><h1>Admin</h1></div>
   <div class="row">
-    <a class="btn small ghost" href="/dapur">Dapur</a>
-    <a class="btn small ghost" href="/runner">Runner</a>
+    <a class="btn small ghost" href="/dapur">Staff</a>
     <button class="btn small ghost" id="logout">Log keluar</button>
   </div>
 </header>
@@ -35,7 +34,7 @@
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="form-grid">
-      <div><h3 style="margin-bottom:8px">Tunai dikutip setiap runner</h3><div class="table-wrap"><table><thead><tr><th>Runner</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
+      <div><h3 style="margin-bottom:8px">Tunai dikutip setiap staff</h3><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
       <div><h3 style="margin-bottom:8px">Item paling laris</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>
     </div>
   </section>
@@ -73,7 +72,7 @@
   <!-- Staff -->
   <section class="adm" data-pane="staff" hidden>
     <h2>Staff</h2>
-    <p class="muted" style="margin:0">Staff tidak perlu didaftar. Mereka pilih Dapur atau Runner, taip nama sendiri dan PIN staff semasa log masuk, dan nama itu akan muncul di sini. Matikan "Aktif" untuk menyekat sesuatu nama.</p>
+    <p class="muted" style="margin:0">Staff tidak perlu didaftar. Mereka pilih Staff, taip nama sendiri dan PIN staff semasa log masuk, dan nama itu akan muncul di sini. Matikan "Aktif" untuk menyekat sesuatu nama.</p>
     <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Peranan</th><th>Telefon</th><th>Syif</th><th>Aktif</th></tr></thead><tbody id="staffTbl"></tbody></table></div>
   </section>
 
@@ -114,7 +113,7 @@
       </div>
       <div class="card stack">
         <h2>DuitNow QR perniagaan</h2>
-        <p class="muted" style="margin:0">Gambar QR ini dipaparkan pada telefon runner bila penonton pilih DuitNow QR.</p>
+        <p class="muted" style="margin:0">Gambar QR ini dipaparkan pada telefon staff bila penonton pilih DuitNow QR.</p>
         <p id="dnStatus" class="small"></p>
         <label class="btn ghost" style="width:max-content">Muat naik gambar QR<input type="file" id="dnFile" accept="image/png,image/jpeg,image/webp" hidden></label>
       </div>

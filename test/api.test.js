@@ -109,13 +109,12 @@ test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => 
   assert.equal((await login(kitchen, siti.id, '1111')).status, 200);
   assert.equal((await login(runner, aiman.id, '1111')).status, 200);
 
-  // Runner tidak boleh buat kerja dapur.
-  assert.equal((await runner('POST', `/api/staff/orders/${id}/advance`)).status, 400);
+  // Dapur dan runner disatukan: mana-mana staff boleh buat semua langkah.
   assert.equal((await kitchen('POST', `/api/staff/orders/${id}/advance`)).body.status, 'preparing');
-  assert.equal((await kitchen('POST', `/api/staff/orders/${id}/advance`)).body.status, 'ready');
-  // Dapur tidak boleh ambil pesanan runner.
-  assert.equal((await kitchen('POST', `/api/staff/orders/${id}/advance`)).status, 400);
+  assert.equal((await runner('POST', `/api/staff/orders/${id}/advance`)).body.status, 'ready');
   assert.equal((await runner('POST', `/api/staff/orders/${id}/advance`)).body.status, 'on_the_way');
+  // Pesanan yang dibawa oleh staff lain tidak boleh ditandakan sampai oleh orang lain.
+  assert.equal((await kitchen('POST', `/api/staff/orders/${id}/deliver`, { method: 'cash' })).status, 400);
 
   track = await guest('GET', `/api/public/orders/${id}?t=${token}`);
   assert.equal(track.body.status, 'on_the_way');
@@ -210,6 +209,10 @@ test('staff log masuk dengan nama sendiri tanpa didaftar', async (t) => {
   r = await b('POST', '/api/auth/login', { role: 'kitchen', name: 'amir', pin: '1111' });
   assert.equal(r.body.name, 'Amir');
   assert.equal(env.db.prepare('SELECT COUNT(*) n FROM staff').get().n, 1);
+  // Skrin staff satu sahaja: /runner dialihkan ke /dapur.
+  const page = await fetch(`${env.base}/runner`, { redirect: 'manual' });
+  assert.equal(page.status, 302);
+  assert.equal(page.headers.get('location'), '/dapur');
 
   // Admin boleh sekat nama.
   env.db.prepare('UPDATE staff SET active = 0').run();

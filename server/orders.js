@@ -221,14 +221,14 @@ function requireOrder(db, id) {
   return o;
 }
 
-/** Dapur: new -> preparing -> ready. Runner: ready -> on_the_way (ambil pesanan). */
+/** Staff (dapur/runner disatukan): new -> preparing -> ready -> on_the_way. Semua langkah boleh dibuat oleh mana-mana staff. */
+const STAFF_ROLES = ['kitchen', 'runner', 'admin'];
+
 function advanceOrder(db, id, user, now = new Date()) {
   const o = requireOrder(db, id);
   const next = L.NEXT_STATUS[o.status];
   if (!next) throw new RuleError('Status pesanan ini tidak boleh diubah.', 'state');
-  const kitchenStep = next === STATUS.PREPARING || next === STATUS.READY;
-  if (kitchenStep && !['kitchen', 'admin'].includes(user.role)) throw new RuleError('Hanya dapur boleh ubah status ini.', 'role');
-  if (next === STATUS.ON_THE_WAY && !['runner', 'admin'].includes(user.role)) throw new RuleError('Hanya runner boleh ambil pesanan.', 'role');
+  if (!STAFF_ROLES.includes(user.role)) throw new RuleError('Hanya staff boleh ubah status ini.', 'role');
 
   const col = { preparing: 'preparing_at', ready: 'ready_at', on_the_way: 'picked_at' }[next];
   const runner = next === STATUS.ON_THE_WAY ? user.staffId || null : o.runner_id;
@@ -239,14 +239,14 @@ function advanceOrder(db, id, user, now = new Date()) {
   return getOrderRow(db, o.id);
 }
 
-/** Runner tandakan sampai dan bayaran diterima. */
+/** Staff tandakan sampai dan bayaran diterima. */
 function deliverOrder(db, id, user, method, now = new Date()) {
-  if (!['runner', 'admin'].includes(user.role)) throw new RuleError('Hanya runner boleh tandakan hantaran.', 'role');
+  if (!STAFF_ROLES.includes(user.role)) throw new RuleError('Hanya staff boleh tandakan hantaran.', 'role');
   if (!['qr', 'cash'].includes(method)) throw new RuleError('Pilih cara bayaran yang diterima.', 'payment');
   const o = requireOrder(db, id);
   if (o.status !== STATUS.ON_THE_WAY) throw new RuleError('Ambil pesanan dahulu sebelum tandakan sampai.', 'state');
-  if (user.role === 'runner' && o.runner_id && o.runner_id !== user.staffId) {
-    throw new RuleError('Pesanan ini dipegang oleh runner lain.', 'owner');
+  if (user.role !== 'admin' && o.runner_id && o.runner_id !== user.staffId) {
+    throw new RuleError('Pesanan ini dipegang oleh staff lain.', 'owner');
   }
   db.prepare(
     `UPDATE orders SET status = 'delivered', delivered_at = ?, paid = 1, paid_method = ?, collected_by = ? WHERE id = ? AND status = 'on_the_way'`

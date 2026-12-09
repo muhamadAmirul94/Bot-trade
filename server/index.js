@@ -42,8 +42,7 @@ const port = Number(process.env.PORT || 3000);
 server.listen(port, () => {
   console.log(`Scan & Pesan berjalan di http://localhost:${port}`);
   console.log(`  Penonton : http://localhost:${port}/`);
-  console.log(`  Dapur    : http://localhost:${port}/dapur`);
-  console.log(`  Runner   : http://localhost:${port}/runner`);
+  console.log(`  Staff    : http://localhost:${port}/dapur`);
   console.log(`  Admin    : http://localhost:${port}/admin`);
   if (process.env.PUBLIC_URL) console.log(`  Alamat awam (QR): ${process.env.PUBLIC_URL}`);
   else console.warn('AMARAN: PUBLIC_URL belum ditetapkan. QR akan guna alamat pelayar admin.');

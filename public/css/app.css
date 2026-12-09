@@ -126,6 +126,8 @@ button { cursor: pointer; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; flex-wrap: wrap; }
 .topbar h1 { font-size: 20px; }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+.mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; padding: 16px 16px 0; }
+.mine[hidden] { display: none; }
 .col h2 { font-size: 14px; color: var(--mute); font-weight: 700; margin: 0 0 10px; }
 .ticket { background: var(--panel); border-radius: var(--radius); padding: 14px; border-left: 5px solid #6b6b75; display: grid; gap: 8px; margin-bottom: 12px; }
 .ticket.new { border-left-color: var(--pop); animation: flash 1s ease-out 2; }
@@ -223,9 +225,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @keyframes burst { from { transform: scale(0); } }
 .change { animation: pop .45s ease-out; }
 #dot { filter: drop-shadow(0 0 6px rgba(47,191,113,.8)); }
+/* Garisan kuning laluan: putus-putus bergerak dari candy bar ke kerusi, dengan cahaya berdenyut. */
+#route { animation: march .8s linear infinite; }
+.route-glow { opacity: .12; animation: routeGlow 1.8s ease-in-out infinite; }
+@keyframes march { to { stroke-dashoffset: -20; } }
+@keyframes routeGlow { 50% { opacity: .32; } }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
 @media (prefers-reduced-motion: reduce) {
+  #route, .route-glow { animation: none !important; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
 

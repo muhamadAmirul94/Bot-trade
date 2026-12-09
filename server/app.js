@@ -209,7 +209,7 @@ function createApp(config) {
 
   api.get('/auth/me', (req, res) => res.json(user(req)));
 
-  // ---------- staff: dapur & runner ----------
+  // ---------- staff (dapur + runner, satu peranan) ----------
   api.get('/staff/orders', requireRole('kitchen', 'runner'), wrap((req, res) => res.json(O.staffOrders(db, now()))));
 
   api.post('/staff/orders/:id/advance', requireRole('kitchen', 'runner'), wrap((req, res) => {
@@ -218,7 +218,7 @@ function createApp(config) {
     res.json({ ok: true, status: row.status });
   }));
 
-  api.post('/staff/orders/:id/deliver', requireRole('runner'), wrap((req, res) => {
+  api.post('/staff/orders/:id/deliver', requireRole('kitchen', 'runner'), wrap((req, res) => {
     const row = O.deliverOrder(db, req.params.id, user(req), (req.body || {}).method, now());
     notify(row.id);
     res.json({ ok: true });
@@ -232,7 +232,7 @@ function createApp(config) {
   }));
 
   const duitnowFile = path.join(dataDir, 'duitnow');
-  api.get('/staff/duitnow', requireRole('runner'), (req, res) => {
+  api.get('/staff/duitnow', requireRole('kitchen', 'runner'), (req, res) => {
     if (!fs.existsSync(duitnowFile)) return res.status(404).json({ error: 'QR DuitNow belum dimuat naik.' });
     const meta = JSON.parse(fs.readFileSync(`${duitnowFile}.json`, 'utf8'));
     res.setHeader('Content-Type', meta.type);
@@ -427,8 +427,9 @@ function createApp(config) {
     }
     res.sendFile(path.join(PUBLIC_DIR, file));
   };
-  app.get('/dapur', page('dapur.html', ['kitchen']));
-  app.get('/runner', page('runner.html', ['runner']));
+  // Dapur dan runner disatukan: satu skrin staff. /runner kekal untuk pautan lama.
+  app.get('/dapur', page('dapur.html', ['kitchen', 'runner']));
+  app.get('/runner', (req, res) => res.redirect('/dapur'));
   app.get('/admin', page('admin.html', ['admin']));
   app.get('/poster', page('poster.html', ['admin']));
   app.get('/pesanan', page('order.html'));

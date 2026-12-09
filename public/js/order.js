@@ -10,13 +10,13 @@
 
   const STEPS = [
     { key: 'created', label: t('Pesanan diterima') },
-    { key: 'preparing', label: t('Dapur sedang sedia') },
+    { key: 'preparing', label: t('Candy bar sedang sedia') },
     { key: 'on_the_way', label: t('Runner dalam perjalanan') },
     { key: 'delivered', label: t('Sampai di kerusi') },
   ];
   const STEP_OF = { new: 0, preparing: 1, ready: 1, on_the_way: 2, delivered: 3, cancelled: -1 };
   const TEXT = {
-    new: t('Dapur dah terima pesanan anda.'),
+    new: t('Candy bar dah terima pesanan anda.'),
     preparing: t('Makanan anda sedang disediakan.'),
     ready: t('Pesanan siap. Runner akan ambil sebentar lagi.'),
     on_the_way: t('Runner sedang menuju ke kerusi anda.'),
@@ -111,8 +111,8 @@
     const kx = aisleX;
     const ky = H - 18;
     const d = `M${kx} ${ky} V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
-    // Kotak label dapur: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
-    const kText = t('DAPUR');
+    // Kotak label candy bar: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
+    const kText = 'CANDY BAR';
     const kW = 30 + kText.length * 8;
     const kBox = `<rect x="${left ? 4 : W - 4 - kW}" y="${H - 30}" width="${kW}" height="24" rx="6" fill="#f4f1f2"/>`;
     const kLabelX = left ? 4 + 22 + (kW - 22) / 2 : W - 4 - 22 - (kW - 22) / 2;
@@ -123,6 +123,7 @@
       <rect x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/>
       ${seats}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
+      <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
       <circle id="dot" r="7" fill="#2fbf71" stroke="#fff" stroke-width="2.5" cx="${kx}" cy="${ky}"/>`;
     route = $('route');

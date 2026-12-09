@@ -2,14 +2,14 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0b0c">
-<title>Dapur</title>
+<title>Staff</title>
 <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="row"><div class="brand-mark" id="logo"></div><h1 data-i18n>Dapur</h1><span class="muted small" id="summary"></span></div>
+  <div class="row"><div class="brand-mark" id="logo"></div><h1>Staff</h1><span class="muted small" id="summary"></span></div>
   <div class="row">
     <button class="btn small ghost lang" id="lang" type="button">EN</button>
     <button class="btn small primary" id="sound">Hidupkan bunyi</button>
@@ -18,10 +18,27 @@
   </div>
 </header>
 <p class="error" id="err" hidden style="margin:16px"></p>
+<!-- Pesanan yang sedang saya hantar: kerusi, pintu dan butang bayaran. -->
+<section id="mine" class="mine"></section>
 <div class="cols">
   <section class="col"><h2 id="h-new" data-i18n>Baru</h2><div id="c-new"></div></section>
   <section class="col"><h2 id="h-prep" data-i18n>Sedang sedia</h2><div id="c-prep"></div></section>
-  <section class="col"><h2 id="h-out" data-i18n>Sedia dihantar</h2><div id="c-out"></div></section>
+  <section class="col"><h2 id="h-out" data-i18n>Hantar</h2><div id="c-out"></div></section>
+</div>
+<details style="margin:0 16px 40px">
+  <summary class="muted" data-i18n>Selesai 30 minit terakhir</summary>
+  <div id="done" class="stack" style="margin-top:10px"></div>
+</details>
+
+<!-- Paparan QR untuk penonton -->
+<div id="qrPanel" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;display:grid;place-items:center;padding:16px">
+  <div class="qrimg" style="width:100%;max-width:360px">
+    <div class="small" style="color:#555" data-i18n>Imbas untuk bayar</div>
+    <div style="font-size:34px;font-weight:800" id="qrAmount"></div>
+    <img id="qrImg" alt="DuitNow QR">
+    <div class="small" style="color:#555" id="qrRef"></div>
+    <button class="btn block" id="qrClose" style="margin-top:12px;background:#eee;color:#111" data-i18n>Tutup</button>
+  </div>
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/i18n.js"></script>
@@ -29,21 +46,28 @@
 <script src="/js/staff.js"></script>
 <script>
 (function () {
-  const { esc, rm, api, toast, PAY_LABEL, t } = window.SP;
+  const { esc, rm, api, toast, clock, PAY_LABEL, t } = window.SP;
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
+  let me = null;
   // Berbunyi bila pesanan baru masuk, dan setiap 20 saat selagi ada pesanan belum dimula.
   const alert = SP.alerter($('sound'), { every: 20000 });
 
   const mins = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  const itemsText = (o) => o.items.map((i) => `${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? ` (${esc(i.options)})` : ''}`).join(', ');
+  const door = (o) => {
+    const two = /kiri/i.test(o.door || '') && /kanan/i.test(o.door || '');
+    return t(`Masuk pintu ${String(o.entry || o.door || 'Kiri').toLowerCase()}`) + (two ? ` (${t('paling dekat')})` : '');
+  };
+  const isMine = (o) => o.status === 'on_the_way' && me && (o.runner_id === me.staffId || (me.role === 'admin' && !o.runner_id));
 
   function ticket(o, isNew) {
     const items = o.items.map((i) => `<li>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''} <b>x${i.qty}</b>${i.options ? `<div class="opts">${esc(i.options)}</div>` : ''}</li>`).join('');
     let acts = '';
     if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">${t('Mula sedia')}</button><button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
-    if (o.status === 'preparing') acts = `<button class="btn go small" data-adv="${o.id}">${t('Siap, panggil runner')}</button><button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
-    if (o.status === 'ready') acts = `<span class="muted small">${t('Menunggu runner')}</span>`;
-    if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'runner') })}</span>`;
+    if (o.status === 'preparing') acts = `<button class="btn go small" data-go="${o.id}">${t('Siap, hantar sekarang')}</button><button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
+    if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>`;
+    if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
     return `<article class="ticket ${cls}">
       <div class="row between"><b>#${esc(o.number)}</b><span class="small ${o.late ? '' : 'muted'}">${o.late ? `<span class="tag late">${t('Lewat')}</span> ` : ''}${mins(o.created_at)} min</span></div>
@@ -54,6 +78,25 @@
       <div class="acts">${acts}</div></article>`;
   }
 
+  function mineCard(o) {
+    const qr = o.payment_method === 'qr';
+    return `<div class="card" style="border-color:var(--pop)">
+      <div class="small muted">${t('Hantar sekarang')}, #${esc(o.number)}</div>
+      <div class="big-seat">${esc(o.hall_name)}<br>${t('Kerusi')} ${esc(o.seat)}</div>
+      <div style="margin-top:6px">${door(o)}</div>
+      <div class="muted" style="margin-top:6px">${itemsText(o)}</div>
+      ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
+      <div style="margin:10px 0"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
+      <div class="stack">
+        ${qr ? `<button class="btn primary block" data-qr="${o.id}">${t('Tunjuk DuitNow QR')}</button>` : ''}
+        <div class="row">
+          <button class="btn go grow" data-pay="qr" data-id="${o.id}">${t('Bayaran QR diterima')}</button>
+          <button class="btn grow" style="background:#3a2f12;color:#ffd77a" data-pay="cash" data-id="${o.id}">${t('Terima tunai')}</button>
+        </div>
+        <button class="btn danger small" data-noone="${o.id}">${t('Tiada orang di kerusi')}</button>
+      </div></div>`;
+  }
+
   let seen = null;
   function render(orders) {
     const ids = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
@@ -61,34 +104,67 @@
     alert.update(ids.size, fresh.length > 0);
     seen = ids;
     const by = (st) => orders.filter((o) => st.includes(o.status));
-    const groups = { new: by(['new']), prep: by(['preparing']), out: by(['ready', 'on_the_way']) };
+    const mine = orders.filter(isMine);
+    const groups = { new: by(['new']), prep: by(['preparing']), out: by(['ready', 'on_the_way']).filter((o) => !isMine(o)) };
+    $('mine').innerHTML = mine.map(mineCard).join('');
+    $('mine').hidden = !mine.length;
     $('c-new').innerHTML = groups.new.map((o) => ticket(o, fresh.includes(o.id))).join('') || `<div class="empty">${t('Tiada pesanan baru')}</div>`;
     $('c-prep').innerHTML = groups.prep.map((o) => ticket(o)).join('') || `<div class="empty">${t('Kosong')}</div>`;
     $('c-out').innerHTML = groups.out.map((o) => ticket(o)).join('') || `<div class="empty">${t('Kosong')}</div>`;
     $('h-new').textContent = `${t('Baru')} (${groups.new.length})`;
     $('h-prep').textContent = `${t('Sedang sedia')} (${groups.prep.length})`;
-    $('h-out').textContent = `${t('Sedia dihantar')} (${groups.out.length})`;
-    $('summary').textContent = t('{n} di dapur', { n: groups.new.length + groups.prep.length });
+    $('h-out').textContent = `${t('Hantar')} (${groups.out.length + mine.length})`;
+    $('summary').textContent = t('{n} sedang disedia', { n: groups.new.length + groups.prep.length });
+    const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();
+    $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(o.seat)}:
+        ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}</div>`).join('') ||
+      `<div class="muted small">${t('Tiada.')}</div>`;
   }
 
   const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; } });
+  board.me().then((u) => { me = u; $('me').textContent = u ? u.name : ''; board.refresh(); });
+  const advance = (id) => api(`/api/staff/orders/${id}/advance`, { method: 'POST', body: {} });
 
   document.body.addEventListener('click', async (e) => {
     const adv = e.target.closest('[data-adv]');
+    const go = e.target.closest('[data-go]');
     const can = e.target.closest('[data-cancel]');
+    const pay = e.target.closest('[data-pay]');
+    const noone = e.target.closest('[data-noone]');
+    const qr = e.target.closest('[data-qr]');
     try {
-      if (adv) { adv.disabled = true; await api(`/api/staff/orders/${adv.dataset.adv}/advance`, { method: 'POST', body: {} }); }
+      if (adv) { adv.disabled = true; await advance(adv.dataset.adv); }
+      // Siap dan terus bawa: preparing -> ready -> on_the_way (dipegang oleh saya).
+      if (go) { go.disabled = true; await advance(go.dataset.go); await advance(go.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }
       if (can) {
         const reason = prompt(t('Sebab batal (cth. item habis):'));
         if (reason === null) return;
         await api(`/api/staff/orders/${can.dataset.cancel}/cancel`, { method: 'POST', body: { reason } });
         toast(t('Pesanan dibatalkan.'));
       }
-      if (adv || can) board.refresh();
+      if (pay) {
+        if (!confirm(t(pay.dataset.pay === 'qr' ? 'Sahkan bayaran DuitNow QR diterima dan pesanan sampai?' : 'Sahkan tunai diterima dan pesanan sampai?'))) return;
+        await api(`/api/staff/orders/${pay.dataset.id}/deliver`, { method: 'POST', body: { method: pay.dataset.pay } });
+        toast(t('Pesanan selesai.'));
+      }
+      if (noone) {
+        if (!confirm(t('Tiada orang di kerusi? Pesanan akan dibatalkan dan kerusi disekat untuk tayangan ini.'))) return;
+        await api(`/api/staff/orders/${noone.dataset.noone}/cancel`, { method: 'POST', body: { blockSeat: true } });
+        toast(t('Pesanan dibatalkan, kerusi disekat.'));
+      }
+      if (qr) {
+        const o = board.orders.find((x) => String(x.id) === qr.dataset.qr);
+        $('qrAmount').textContent = rm(o.total_cents);
+        $('qrRef').textContent = `${t('Pesanan')} #${o.number}`;
+        $('qrImg').src = `/api/staff/duitnow?ts=${Date.now()}`;
+        $('qrImg').onerror = () => { $('qrPanel').hidden = true; toast(t('QR DuitNow belum dimuat naik oleh admin.')); };
+        $('qrPanel').hidden = false;
+      }
+      if (adv || go || can || pay || noone) board.refresh();
     } catch (err) { toast(err.message); board.refresh(); }
   });
+  $('qrClose').addEventListener('click', () => { $('qrPanel').hidden = true; });
   $('logout').addEventListener('click', SP.logout);
-  board.me().then((u) => { $('me').textContent = u ? u.name : ''; });
 })();
 </script>
 </body>

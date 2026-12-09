@@ -1,6 +1,6 @@
 # Scan & Pesan Wayang (Fasa 1)
 
-Sistem pesan makanan dari kerusi wayang. Penonton imbas **satu QR**, pilih dewan, masukkan nombor kerusi dan pesan dari menu. Mereka boleh jejak pesanan secara langsung macam Grab. Dapur sediakan pesanan, kemudian runner hantar ke kerusi. Bayaran **DuitNow QR atau tunai** semasa makanan sampai.
+Sistem pesan makanan dari kerusi wayang. Penonton imbas **satu QR**, pilih dewan, masukkan nombor kerusi dan pesan dari menu. Mereka boleh jejak pesanan secara langsung macam Grab. Staff candy bar sediakan pesanan dan terus hantar ke kerusi (satu skrin, satu orang boleh buat semua). Bayaran **DuitNow QR atau tunai** semasa makanan sampai.
 
 ## Cara jalankan
 
@@ -19,8 +19,7 @@ Buka `http://localhost:3000`.
 |---|---|---|
 | `/` | Penonton pesan (link dalam QR) | Tidak perlu |
 | `/pesanan?id=..&t=..` | Jejak pesanan | Token dalam link |
-| `/dapur` | Staff dapur (tablet) | Pilih Dapur, taip nama sendiri + PIN staff |
-| `/runner` | Runner (telefon) | Pilih Runner, taip nama sendiri + PIN staff |
+| `/dapur` | Staff (tablet atau telefon): sedia, hantar, terima bayaran | Pilih Staff, taip nama sendiri + PIN staff. `/runner` lama dialihkan ke sini |
 | `/admin` | Pengurus: laporan, import, menu, tetapan | "Admin sistem" + PIN admin |
 | `/poster` | Poster QR: A4, kad kerusi, poster menu, skrin iklan 16:9, story IG | Admin |
 
