@@ -987,3 +987,8 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 #map.arrived .seat-pin, #map.arrived .seat-ping { opacity: 0; transition: opacity .4s; }
 #map.arrived .route-glow, #map.arrived #route { opacity: .35; transition: opacity .6s; }
 #map.arrived .crew-tip { display: none; }
+
+/* Zon bahaya admin */
+.danger-zone { border: 1.5px solid rgba(226,64,92,.55); background: linear-gradient(180deg, rgba(226,64,92,.08), transparent); }
+.danger-zone h2 { color: #ff8a9a; }
+.ok-msg { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(46,204,113,.14); color: #6ff0a4; font-weight: 700; }

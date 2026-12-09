@@ -26,16 +26,17 @@ if (!process.env.ADMIN_PIN || !process.env.STAFF_PIN) {
 }
 
 const db = openDb(path.join(dataDir, 'app.db'));
+const backupDir = path.resolve(process.env.BACKUP_DIR || path.join(dataDir, 'backup'));
 const { server } = createApp({
   db,
   dataDir,
+  backupDir,
   adminPin,
   staffPin,
   sessionSecret: sessionSecret(),
   publicUrl: process.env.PUBLIC_URL || '',
 });
 
-const backupDir = path.resolve(process.env.BACKUP_DIR || path.join(dataDir, 'backup'));
 scheduleBackups(db, backupDir, Number(process.env.BACKUP_KEEP_DAYS || 14));
 
 const port = Number(process.env.PORT || 3000);

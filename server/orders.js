@@ -218,6 +218,20 @@ function moveOrder(db, id, input, now = new Date()) {
   })();
 }
 
+/**
+ * Padam semua data pesanan (untuk bersihkan data ujian sebelum mula operasi sebenar).
+ * Menu, dewan, susun atur, tayangan, staff dan tetapan TIDAK disentuh.
+ * Nombor pesanan bermula semula dari A001.
+ */
+function clearTestData(db) {
+  return db.transaction(() => {
+    const orders = db.prepare('DELETE FROM orders').run().changes;
+    const seats = db.prepare('DELETE FROM blocked_seats').run().changes;
+    const devices = db.prepare('DELETE FROM blocked_devices').run().changes;
+    return { orders, seats, devices };
+  })();
+}
+
 /** Penonton beri rating (1-5 bintang + komen pendek) selepas pesanan sampai. Sekali sahaja. */
 function rateOrder(db, id, stars, note, now = new Date()) {
   const o = requireOrder(db, id);
@@ -694,6 +708,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  clearTestData,
   moveOrder,
   nudgeOrder,
   addToOrder,

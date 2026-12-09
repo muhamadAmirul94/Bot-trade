@@ -45,6 +45,8 @@ const STATIC = {
   'Pesanan ini sudah selesai.': 'This order is already finished.',
   'Masukkan nama anda (2 hingga 30 huruf).': 'Enter your name (2 to 30 characters).',
   'PIN salah.': 'Wrong PIN.',
+  'PIN admin salah.': 'Wrong admin PIN.',
+  'Taip PADAM untuk sahkan.': 'Type PADAM to confirm.',
   'Staff tidak dijumpai.': 'Staff not found.',
   'Nama ini telah dinyahaktifkan oleh admin.': 'This name has been deactivated by the admin.',
   'Sila log masuk.': 'Please log in.',

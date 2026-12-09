@@ -322,12 +322,13 @@
   $('cxOk').addEventListener('click', () => {
     const o = cxQueue.shift();
     // Ingat yang sudah dilihat supaya muat semula tidak papar lagi.
-    if (o) { try { const a = JSON.parse(localStorage.getItem(CX_KEY) || '[]'); a.push(o.id); localStorage.setItem(CX_KEY, JSON.stringify(a.slice(-50))); } catch { /* storan disekat */ } }
+    if (o) { try { const a = JSON.parse(localStorage.getItem(CX_KEY) || '[]'); a.push(`${o.id}:${o.cancelled_at}`); localStorage.setItem(CX_KEY, JSON.stringify(a.slice(-50))); } catch { /* storan disekat */ } }
     showCx();
   });
   function checkCustomerCancel(orders) {
-    const fresh = orders.filter((o) => o.status === 'cancelled' && o.cancelled_by_customer && !cxSeen.has(o.id));
-    fresh.forEach((o) => cxSeen.add(o.id));
+    const cxK = (o) => `${o.id}:${o.cancelled_at}`;
+    const fresh = orders.filter((o) => o.status === 'cancelled' && o.cancelled_by_customer && !cxSeen.has(cxK(o)));
+    fresh.forEach((o) => cxSeen.add(cxK(o)));
     // Muatan pertama: hanya tunjuk pembatalan dalam 2 minit terakhir (skrin baru dibuka / dimuat semula).
     const show = cxFirst ? fresh.filter((o) => Date.now() - (o.cancelled_at || 0) < 120000) : fresh;
     cxFirst = false;

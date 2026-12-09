@@ -552,6 +552,23 @@ function createApp(config) {
     res.download(tmp, `scan-pesan-${stamp}.db`, () => fs.rm(tmp, { force: true }, () => {}));
   }));
 
+  // Padam semua data ujian (pesanan, rating, sekatan). Perlu PIN admin + taip PADAM. Backup dibuat dahulu.
+  admin.post('/clear-test-data', wrap(async (req, res) => {
+    const b = req.body || {};
+    if (!safeEqual(String(b.pin || ''), config.adminPin)) return res.status(403).json({ error: 'PIN admin salah.', code: 'pin' });
+    if (String(b.confirm || '').trim().toUpperCase() !== 'PADAM') return res.status(400).json({ error: 'Taip PADAM untuk sahkan.', code: 'confirm' });
+    const dir = config.backupDir || path.join(dataDir, 'backup');
+    fs.mkdirSync(dir, { recursive: true });
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+    const file = path.join(dir, `sebelum-padam-${stamp}.db`);
+    await db.backup(file);
+    const r = O.clearTestData(db);
+    staffChanged();
+    res.json({ ok: true, ...r, backup: path.basename(file) });
+  }));
+
   admin.post('/scan-key/rotate', (req, res) => { rotateScanKey(db); res.json({ ok: true }); });
   admin.get('/qr.svg', wrap(async (req, res) => {
     const base = config.publicUrl || `${req.protocol}://${req.get('host')}/`;

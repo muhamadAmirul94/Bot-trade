@@ -158,7 +158,7 @@
   // Konfeti bila pesanan sampai (sekali sahaja untuk setiap pesanan).
   function confetti() {
     if (still) return;
-    const key = `sp_party_${id}`;
+    const key = `sp_party_${tok}`;
     try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* abaikan */ }
     const c = document.createElement('canvas');
     c.id = 'confetti';
@@ -434,7 +434,7 @@
       if (o.status === 'delivered' && (!first || Date.now() - o.times.delivered < 10 * 60000)) {
         // Skrin terima kasih sekali sahaja untuk setiap pesanan (bukan setiap kali muat semula).
         let seen = false;
-        try { seen = !!sessionStorage.getItem(`sp_thx_${id}`); sessionStorage.setItem(`sp_thx_${id}`, '1'); } catch { /* abaikan */ }
+        try { seen = !!sessionStorage.getItem(`sp_thx_${tok}`); sessionStorage.setItem(`sp_thx_${tok}`, '1'); } catch { /* abaikan */ }
         if (!seen) SP.thanks({ sub: t('Pesanan anda sudah sampai. Selamat menonton!'), amount: o.paid ? rm(o.total_cents) : '', method: o.paid ? PAY_LABEL[o.paid_method] || '' : '' });
         confetti();
       }

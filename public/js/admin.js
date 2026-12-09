@@ -608,3 +608,30 @@
   const start = location.hash.slice(1);
   show(document.querySelector(`[data-tab="${start}"]`) ? start : 'report');
 })();
+
+// ---------- padam data test ----------
+(() => {
+  const f = document.getElementById('clearForm');
+  if (!f) return;
+  const btn = document.getElementById('clearBtn');
+  const ready = () => { btn.disabled = !(f.pin.value && f.confirm.value.trim().toUpperCase() === 'PADAM'); };
+  f.addEventListener('input', ready);
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('clearErr');
+    const ok = document.getElementById('clearOk');
+    err.hidden = true; ok.hidden = true;
+    if (!confirm('Padam SEMUA pesanan dan laporan? Tindakan ini tidak boleh dibatalkan (backup akan disimpan).')) return;
+    btn.disabled = true;
+    try {
+      const r = await SP.api('/api/admin/clear-test-data', { method: 'POST', body: { pin: f.pin.value, confirm: f.confirm.value } });
+      ok.textContent = `Siap. ${r.orders} pesanan dipadam${r.seats ? `, ${r.seats} sekatan kerusi` : ''}${r.devices ? `, ${r.devices} sekatan telefon` : ''}. Backup: ${r.backup}`;
+      ok.hidden = false;
+      f.reset();
+      SP.toast('Data test dipadam. Pesanan seterusnya: A001');
+    } catch (ex) {
+      err.textContent = ex.message; err.hidden = false;
+    }
+    ready();
+  });
+})();

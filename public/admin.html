@@ -159,6 +159,18 @@
       <p class="muted" style="margin:0">Server simpan backup automatik setiap jam (14 hari terakhir). Muat turun salinan dan simpan di tempat lain sekali seminggu.</p>
       <a class="btn ghost" style="width:max-content" href="/api/admin/backup.db">Muat turun backup sekarang</a>
     </div>
+    <div class="card stack danger-zone" style="margin-top:20px;max-width:560px">
+      <h2>🗑️ Padam data test</h2>
+      <p class="muted" style="margin:0">Padam <b>semua pesanan</b> (termasuk rating, laporan jualan dan sekatan kerusi/telefon) supaya mula bersih untuk operasi sebenar. Nombor pesanan bermula semula dari <b>A001</b>.</p>
+      <p class="muted" style="margin:0">Tidak dipadam: menu, gambar, dewan, susun atur kerusi, staff, tetapan dan QR. Backup penuh disimpan dahulu secara automatik.</p>
+      <form id="clearForm" class="stack" autocomplete="off">
+        <label class="field"><span class="small muted">PIN admin</span><input class="input" type="password" inputmode="numeric" name="pin" required></label>
+        <label class="field"><span class="small muted">Taip <b>PADAM</b> untuk sahkan</span><input class="input" name="confirm" required placeholder="PADAM" autocapitalize="characters"></label>
+        <button class="btn danger" type="submit" id="clearBtn" disabled>Padam semua data test</button>
+        <p class="error" id="clearErr" hidden></p>
+        <p class="ok-msg" id="clearOk" hidden></p>
+      </form>
+    </div>
   </section>
 
   <!-- QR -->

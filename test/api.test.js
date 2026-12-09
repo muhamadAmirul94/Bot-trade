@@ -877,3 +877,39 @@ test('penonton tukar dewan/kerusi: sebelum sampai, had 2 kali, kumpulan ikut, st
   assert.equal((await move(sh.id, 'A5')).body.code, 'move_limit');
   void other1;
 });
+
+test('admin padam data test: perlu PIN + PADAM, backup dibuat, nombor mula semula A001', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const mk = () => { let cookie = ''; return async (m, u, b) => { const h = { 'content-type': 'application/json' }; if (cookie) h.cookie = cookie; const r = await fetch(base + u, { method: m, headers: h, body: b === undefined ? undefined : JSON.stringify(b) }); const set = r.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; '); return { status: r.status, body: await r.json().catch(() => null) }; }; };
+  const guest = mk(); const admin = mk(); const runner = mk();
+  await admin('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' });
+  const r0 = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) });
+  const ck = r0.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  await fetch(base + '/api/admin/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', cookie: ck }, body: fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')) });
+  const sh = (await guest('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const order = (seat) => guest('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: 'M01', qty: 1 }], payment: 'qr' });
+  const a = (await order('A1')).body;
+  await order('A2');
+  await runner('POST', '/api/auth/login', { role: 'runner', name: 'Ali', pin: '1111' });
+  const menuBefore = (await guest('GET', '/api/public/menu')).body.items.length;
+  // Staff biasa tidak boleh.
+  assert.equal((await runner('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'PADAM' })).status, 403);
+  assert.equal((await admin('POST', '/api/admin/clear-test-data', { pin: '0000', confirm: 'PADAM' })).body.code, 'pin');
+  assert.equal((await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'ya' })).body.code, 'confirm');
+  const r = await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'padam' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.orders, 2);
+  assert.ok(fs.existsSync(path.join(dataDir, 'backup', r.body.backup)));
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n, 0);
+  assert.equal((await guest('GET', `/api/public/orders/${a.id}?t=${a.token}`)).status, 404);
+  assert.equal((await guest('GET', '/api/public/menu')).body.items.length, menuBefore);
+  assert.ok(db.prepare("SELECT 1 FROM staff WHERE name = 'Ali'").get());
+  const fresh = (await order('A3')).body;
+  assert.equal(fresh.number || `A${String(fresh.id).padStart(3, '0')}`, 'A001');
+});
