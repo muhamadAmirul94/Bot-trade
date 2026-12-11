@@ -207,3 +207,11 @@ test/     ujian logik dan API
 ## Cache telefon selepas kemas kini
 Halaman HTML dihantar dengan `Cache-Control: no-cache`, dan setiap pautan `/css/*` dan `/js/*` diberi `?v=<cap jari kandungan>`.
 Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru (tak perlu clear cache Safari).
+
+## Animasi comel
+- **Maskot popcorn** (`SP.popMascot(mode, size)` dalam common.js): tong popcorn bermuka, mata berkelip. `walk` = kaki dan tangan melangkah; `cheer` = tangan diangkat, melompat. Animasi SMIL dalam SVG supaya berjalan di Safari iPhone.
+- **Bar progress:** maskot berjalan di hujung bar hijau dengan jejak bijirin popcorn; bila sampai dia melompat dan popcorn meletup keluar.
+- **Crew dalam pelan dewan:** semasa berjalan kaki melangkah, badan beralun, dulang bergoyang, bijirin popcorn melompat dari dulang, garis laju di belakang. Bila sampai: melompat, melambai dan hati kecil terapung.
+- **Skrin Terima kasih:** maskot melompat dengan lencana ✓, popcorn senyum jatuh macam salji, hati terapung naik, huruf melantun masuk dan beralun.
+- **Sejarah pesanan:** baris muncul satu-satu, garis masa "mengisi" ke bawah, ikon 🔄 berpusing sekali, item terbaru berdenyut. Hanya baris baru dianimasikan.
+- Semua animasi dikurangkan bila telefon set "Kurangkan gerakan" (Reduce Motion).

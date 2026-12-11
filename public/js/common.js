@@ -421,20 +421,26 @@
     const old = document.getElementById('thanksFx');
     if (old) old.remove();
     const word = title || t('Terima kasih!');
-    const letters = [...word].map((ch, i) => `<span style="animation-delay:${0.35 + i * 0.045}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+    // Huruf melantun masuk satu-satu, kemudian beralun perlahan macam ombak.
+    const letters = [...word].map((ch, i) => `<span style="animation-delay:${(0.35 + i * 0.045).toFixed(3)}s,${(1.2 + i * 0.08).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
     const bits = Array.from({ length: 26 }, (_, i) => {
       const ang = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
       const dist = 140 + Math.random() * 160;
       const kind = ['🍿', '✨', '🎉', '⭐'][i % 4];
       return `<i style="--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist - 40).toFixed(0)}px;--r:${(Math.random() * 540 - 270).toFixed(0)}deg;animation-delay:${(0.15 + Math.random() * 0.15).toFixed(2)}s">${kind}</i>`;
     }).join('');
+    // Popcorn senyum jatuh macam salji + hati terapung naik.
+    const kernel = '<svg viewBox="-10 -10 20 20"><circle cx="-3" cy="-1" r="5" fill="#ffd86b"/><circle cx="3" cy="-2" r="5" fill="#fff1c2"/><circle cx="0" cy="3" r="5.4" fill="#ffe9a8"/><circle cx="-2" cy="1.6" r=".9" fill="#2a1f24"/><circle cx="2.2" cy="1.6" r=".9" fill="#2a1f24"/><path d="M-1.4 3.6 Q0 5 1.4 3.6" stroke="#2a1f24" stroke-width=".8" fill="none" stroke-linecap="round"/></svg>';
+    const snow = Array.from({ length: 18 }, () => `<i class="tx-snow" style="left:${(Math.random() * 100).toFixed(1)}%;--d:${(2.2 + Math.random() * 1.6).toFixed(2)}s;--w:${(Math.random() * 60 - 30).toFixed(0)}px;--s:${(0.7 + Math.random() * 0.8).toFixed(2)};animation-delay:${(Math.random() * 1.2).toFixed(2)}s">${kernel}</i>`).join('');
+    const hearts = Array.from({ length: 9 }, (_, i) => `<i class="tx-heart" style="left:${(8 + i * 10.5 + Math.random() * 4).toFixed(1)}%;animation-delay:${(0.5 + Math.random() * 1.4).toFixed(2)}s;--w:${(Math.random() * 40 - 20).toFixed(0)}px">${['💛', '❤️', '🧡', '💖'][i % 4]}</i>`).join('');
     const el = document.createElement('div');
     el.id = 'thanksFx';
     el.className = 'thanks-fx';
     el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="tx-card">
+    el.innerHTML = `<div class="tx-sky" aria-hidden="true">${snow}${hearts}</div><div class="tx-card">
       <div class="tx-burst" aria-hidden="true">${bits}</div>
-      <svg class="tx-check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg>
+      <div class="tx-hero" aria-hidden="true">${popMascot('cheer', 130)}
+        <svg class="tx-check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg></div>
       <h2 class="tx-title" aria-label="${esc(word)}">${letters}</h2>
       ${amount ? `<p class="tx-amount">${esc(amount)}${method ? ` <small>${esc(method)}</small>` : ''}</p>` : ''}
       ${sub ? `<p class="tx-sub">${esc(sub)}</p>` : ''}
@@ -442,7 +448,7 @@
     document.body.appendChild(el);
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
     el.addEventListener('click', close);
-    setTimeout(close, 3200);
+    setTimeout(close, 3800);
     chime('done');
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([60, 40, 60]); } catch { /* iPhone */ }
   }
@@ -486,7 +492,53 @@
       <text x="${W / 2}" y="17" text-anchor="middle" font-size="7" font-weight="700" fill="#8c7d83" letter-spacing="2">${esc(t('SKRIN'))}</text>${g}`;
   }
 
-  window.SP = { seatPlan, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  /**
+   * Maskot popcorn comel (SVG, kaki di y=0). mode: 'walk' (kaki melangkah), 'cheer' (tangan diangkat, melompat), 'idle'.
+   * Animasi guna SMIL dalam SVG supaya berjalan di Safari iPhone juga.
+   */
+  function popMascot(mode = 'idle', size = 30) {
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const A = (x) => (calm ? '' : x);
+    const rot = (cx, cy, a, b, dur, begin = '0s') => A(`<animateTransform attributeName="transform" type="rotate" values="${a} ${cx} ${cy};${b} ${cx} ${cy};${a} ${cx} ${cy}" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>`);
+    const walk = mode === 'walk';
+    const cheer = mode === 'cheer';
+    const step = '.46s';
+    const bob = walk ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.6;0 0" dur=".23s" repeatCount="indefinite"/>`)
+      : cheer ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0" dur=".7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".3 0 .5 1;.5 0 .7 1"/>`)
+      : A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -.8;0 0" dur="2.4s" repeatCount="indefinite"/>`);
+    const blink = A(`<animate attributeName="ry" values="2.1;2.1;.25;2.1" keyTimes="0;.92;.96;1" dur="3.6s" repeatCount="indefinite"/>`);
+    const eyes = cheer
+      ? '<path d="M-7.4 -21.6 q2.2 -2.6 4.4 0 M3 -21.6 q2.2 -2.6 4.4 0" stroke="#2a1f24" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+      : `<ellipse cx="-5.2" cy="-21.4" rx="1.9" ry="2.1" fill="#2a1f24">${blink}</ellipse><ellipse cx="5.2" cy="-21.4" rx="1.9" ry="2.1" fill="#2a1f24">${blink}</ellipse>
+         <circle cx="-4.6" cy="-22.2" r=".6" fill="#fff"/><circle cx="5.8" cy="-22.2" r=".6" fill="#fff"/>`;
+    const mouth = cheer
+      ? '<path d="M-3.4 -17.6 Q0 -12.6 3.4 -17.6 Z" fill="#7d0d22"/><path d="M-1.6 -15.2 Q0 -13.9 1.6 -15.2" stroke="#ff8a9a" stroke-width="1.2" fill="none"/>'
+      : '<path d="M-2.6 -17.4 Q0 -15 2.6 -17.4" stroke="#2a1f24" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
+    const arms = cheer
+      ? `<g>${rot(-12, -19, -12, 12, '.35s')}<path d="M-12 -19 Q-17 -24 -17 -31" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-17" cy="-31.6" r="2" fill="#f6c9a0"/></g>
+         <g>${rot(12, -19, 12, -12, '.35s')}<path d="M12 -19 Q17 -24 17 -31" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="17" cy="-31.6" r="2" fill="#f6c9a0"/></g>`
+      : `<g>${walk ? rot(-12, -18, 18, -18, step) : ''}<path d="M-12 -18 Q-16 -14 -15.5 -10" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-15.4" cy="-9.6" r="1.9" fill="#f6c9a0"/></g>
+         <g>${walk ? rot(12, -18, -18, 18, step) : ''}<path d="M12 -18 Q16 -14 15.5 -10" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="15.4" cy="-9.6" r="1.9" fill="#f6c9a0"/></g>`;
+    const leg = (x, a, b) => `<g>${walk ? rot(x, -6, a, b, step) : ''}<path d="M${x} -6 L${x} -1.2" stroke="#2a1f24" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="${x + 1}" cy="-.9" rx="2.6" ry="1.4" fill="#c21a3a"/></g>`;
+    const puff = (x, y, r, c, d) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}">${walk || cheer ? A(`<animate attributeName="cy" values="${y};${y - 1.2};${y}" dur="${d}" repeatCount="indefinite"/>`) : ''}</circle>`;
+    return `<svg class="pop-mascot" viewBox="-22 -56 44 58" width="${size}" height="${Math.round(size * 58 / 44)}" overflow="visible" aria-hidden="true">
+      <ellipse cx="0" cy="0" rx="10" ry="2" fill="#000" opacity=".35">${cheer ? A('<animate attributeName="rx" values="10;6;10" dur=".7s" repeatCount="indefinite"/>') : ''}</ellipse>
+      ${leg(-5, 22, -22)}${leg(5, -22, 22)}
+      <g>${bob}
+        ${arms}
+        ${puff(-8, -32, 5.2, '#ffd86b', '.5s')}${puff(8, -32, 5.2, '#ffd86b', '.6s')}${puff(-3, -36, 5.6, '#fff1c2', '.55s')}${puff(4, -37, 5.4, '#ffe9a8', '.45s')}${puff(0, -40.5, 4.2, '#ffd86b', '.65s')}
+        <path d="M-13 -31 L13 -31 L10.4 -5 L-10.4 -5 Z" fill="#fff"/>
+        <path d="M-7.6 -31 L-6.2 -5 L-3 -5 L-3.6 -31 Z M3.6 -31 L3 -5 L6.2 -5 L7.6 -31 Z" fill="#e2405c"/>
+        <path d="M-13.6 -33 H13.6 V-30 H-13.6 Z" fill="#c21a3a" rx="1"/>
+        <rect x="-8.6" y="-25.4" width="17.2" height="11.6" rx="5.8" fill="#fff" opacity=".92"/>
+        ${eyes}
+        <circle cx="-7.6" cy="-17.6" r="1.6" fill="#ff8a9a" opacity=".7"/><circle cx="7.6" cy="-17.6" r="1.6" fill="#ff8a9a" opacity=".7"/>
+        ${mouth}
+      </g>
+    </svg>`;
+  }
+
+  window.SP = { popMascot, seatPlan, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

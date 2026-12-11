@@ -135,7 +135,7 @@
     // Status boleh lompat dua kali serentak (siap -> dalam perjalanan): jangan bunyi bertindih.
     if (Date.now() - lastChime < 2500 && kind !== 'done') return;
     lastChime = Date.now();
-    try { if (navigator.vibrate) navigator.vibrate(buzz); } catch { /* iPhone tidak bergetar */ }
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(buzz); } catch { /* iPhone tidak bergetar */ }
     if (!soundOn) return;
     SP.wakeAudio().then((ok) => { soundOk = ok; paintBell(); if (ok) SP.chime(kind); });
   };
@@ -341,7 +341,8 @@
     return Math.max(4 - x, Math.min(-w / 2, 340 - 4 - x - w));
   }
 
-  const walking = (on) => $('crew') && $('crew').classList.toggle('walking', on);
+  // Berjalan: tukar gambar crew kepada versi beranimasi SMIL (berjalan di iPhone juga).
+  const walking = (on) => { if (crewMode !== 'cheer') setCrewMode(on ? 'walk' : 'tray'); };
 
   // Dalam perjalanan: crew berjalan perlahan dari candy bar ke arah kerusi (anggaran, bukan GPS).
   function walkProgress(o) {
@@ -355,7 +356,7 @@
   function setCrewMode(mode) {
     if (mode === crewMode || !$('crewFlip')) return;
     crewMode = mode;
-    $('crewFlip').innerHTML = crew(mode === 'cheer' ? 'cheer' : true);
+    $('crewFlip').innerHTML = crew(mode === 'cheer' ? 'cheer' : mode === 'walk' ? 'walk' : true);
     $('crew').classList.toggle('cheer', mode === 'cheer');
     $('map').classList.toggle('arrived', mode === 'cheer');
   }
@@ -363,7 +364,7 @@
     cancelAnimationFrame(anim);
     const enRoute = o && o.status === 'on_the_way';
     const happy = o && o.status === 'delivered';
-    if (!happy) setCrewMode('tray');
+    if (!happy && crewMode === 'cheer') setCrewMode('tray');
     if (still) { pos = enRoute ? walkProgress(o) : f; placeDot(pos); walking(false); if (happy) setCrewMode('cheer'); return; }
     const from = pos;
     const goal = enRoute ? walkProgress(o) : f;
@@ -432,6 +433,8 @@
       walk.dataset.key = `${mode}${seg}`;
       walk.dataset.mode = mode;
       walk.style.setProperty('--s', seg);
+      // Maskot popcorn: melangkah semasa dalam proses, angkat tangan dan melompat bila sampai.
+      walk.querySelector('.pw-hop').innerHTML = SP.popMascot(done ? 'cheer' : 'walk', done ? 30 : 28);
       // Mulakan semula animasi supaya seiring dengan isian bar.
       const now = $('prog').children[seg];
       [walk.querySelector('.pw-pop'), now].forEach((el) => { if (!el) return; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
@@ -576,10 +579,21 @@
       sub: o.cancel_reason ? t(o.cancel_reason) : '',
     });
     ev.sort((x, y) => (x.at || Infinity) - (y.at || Infinity));
-    $('logList').innerHTML = ev.map((e) => `<li class="${e.cls || ''}"><span class="lg-ic" aria-hidden="true">${e.icon}</span>
-      <div class="lg-body"><div class="lg-top"><b>${esc(e.title)}</b><time>${e.at ? esc(dayTime(e.at)) : ''}</time></div>${e.sub ? `<div class="lg-sub">${esc(e.sub)}</div>` : ''}</div></li>`).join('');
+    // Lukis semula hanya bila ada perubahan; baris baru sahaja yang dianimasikan (muncul satu-satu).
+    const key = ev.map((e) => `${e.title}|${e.sub || ''}|${e.at}`).join('~');
+    if (key === logKey) return;
+    const before = logKey ? logKey.split('~').length : 0;
+    logKey = key;
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('logList').innerHTML = ev.map((e, i) => {
+      const fresh = !calm && i >= before;
+      const delay = fresh ? (before ? 0.1 : i * 0.12) + (i - before) * 0.12 * (before ? 1 : 0) : 0;
+      return `<li class="${e.cls || ''}${fresh ? ' in' : ''}${i === ev.length - 1 ? ' last-ev' : ''}" style="--d:${delay.toFixed(2)}s"><span class="lg-ic" aria-hidden="true">${e.icon}</span>
+      <div class="lg-body"><div class="lg-top"><b>${esc(e.title)}</b><time>${e.at ? esc(dayTime(e.at)) : ''}</time></div>${e.sub ? `<div class="lg-sub">${esc(e.sub)}</div>` : ''}</div></li>`;
+    }).join('');
     $('logBox').hidden = false;
   }
+  let logKey = '';
   const MY_KEY = 'sp_my';
   function rememberMine(o) {
     try {
