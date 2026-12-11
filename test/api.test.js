@@ -1033,6 +1033,14 @@ test('kumpulan kerusi: satu pesanan untuk beberapa kerusi, label N2–N4, kerusi
   const L = require('../server/logic');
   assert.equal(L.seatLabel('A2', 'A2,A5,B3'), 'A2, A5, B3');
   assert.equal(L.seatLabel('A2', ''), 'A2');
+  // Status kerusi live (pelan penonton): semua kerusi kumpulan diambil; selepas batal, kosong semula.
+  const O = require('../server/orders');
+  const ss = O.seatStatus(db, sh.id, NOW);
+  assert.deepEqual([...ss.taken].sort(), ['A2', 'A3', 'A4']);
+  assert.deepEqual(ss.blocked, []);
+  assert.equal(ss.one, true);
+  db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(g.body.id);
+  assert.deepEqual(O.seatStatus(db, sh.id, NOW).taken, []);
 });
 
 test('halaman HTML: CSS/JS diberi ?v= (elak cache lama di telefon), HTML no-cache', async (t) => {

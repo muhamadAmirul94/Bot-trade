@@ -237,3 +237,10 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - Skrin staf: kad pesanan meluncur keluar dengan tanda ✓ dan tag "+RMxx" terapung (hijau untuk QR, emas untuk tunai). Nombor kiraan (Baru / Disediakan / Selesai) bergolek naik.
 - Kerusi dilukis sebagai **ikon kerusi wayang merah** (sandaran, kusyen, tempat letak tangan) dengan nombor di sandaran (`SP.seatIcon` dalam common.js). Kerusi dipilih bertukar kuning, kemudian ikut warna di atas.
 - **Lorong antara blok** macam pelan tiket TGV (kiri | tengah | kanan). Dikesan auto dari baris paling depan dalam tab `Susun_Atur_Kerusi`: kalau baris depan lebih pendek (cth A3-16 dalam dewan 1-18), kerusi 1-2 = blok kiri, 3-16 = tengah, 17-18 = kanan. Dewan yang baris depannya penuh (cth Cinema 5, 1-14) dilukis tanpa lorong. Kerusi yang tiada (cth N x17) kekal kosong di tempatnya. Guna di pelan penonton, pelan semakan dan peta hantaran staff (`SP.seatGrid`).
+
+## Pilih kerusi secara live
+- **Pelan sentiasa nampak** sebaik penonton pilih dewan. Setiap nombor yang ditaip terus menyala di pelan, dan kerusi yang baru menyala "pop" masuk. Popup tukar kerusi pun sama.
+- **Kerusi yang sudah ada pesanan aktif** (atau disekat sementara kerana tiada orang) jadi **kelabu**, dikemas kini live melalui socket bila orang lain order, batal atau tukar kerusi. Kerusi yang baru diambil orang berkelip sekejap.
+- Kalau penonton taip kerusi yang sudah ada pesanan, kerusi itu berkelip merah dengan amaran, dan butang "Teruskan ke menu" dikunci (pelayan memang akan tolak). Kerusi pesanan sendiri tidak dikira dalam popup tukar kerusi.
+- **Skrin staff: "Penonton sedang memilih"** (di bawah kiraan): dewan, kerusi yang sedang ditaip, dan langkah (🪑 pilih kerusi / 🍿 pilih menu / ✅ sahkan pesanan). Hilang bila penonton tutup halaman atau senyap 2 minit. Tiada nama atau data peribadi dihantar.
+- Socket: `seats:watch` (penonton sertai bilik `seats:<tayangan>`, terima `seats` = `{ taken, blocked, one }`), `picking` (penonton → pelayan → bilik `staff`). `O.seatStatus` dalam `server/orders.js`.

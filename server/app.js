@@ -91,9 +91,24 @@ function createApp(config) {
       io.to('staff').emit('orders:changed');
     }, wait);
   };
+  // Pelan kerusi live: penonton yang sedang memilih kerusi menyertai bilik `seats:<tayangan>` dan
+  // dapat senarai kerusi yang sudah ada pesanan setiap kali pesanan berubah (digabung 200 ms).
+  const seatTimers = new Map();
+  const pushSeats = (sid) => {
+    sid = Number(sid);
+    if (!sid || seatTimers.has(sid)) return;
+    seatTimers.set(sid, setTimeout(() => {
+      seatTimers.delete(sid);
+      io.to(`seats:${sid}`).emit('seats', { showing: sid, ...O.seatStatus(db, sid, now()) });
+    }, 200));
+  };
   const notify = (orderId) => {
     staffChanged();
-    if (orderId) pushToCustomer(orderId);
+    if (orderId) {
+      pushToCustomer(orderId);
+      const r = db.prepare('SELECT showing_id FROM orders WHERE id = ?').get(orderId);
+      if (r) pushSeats(r.showing_id);
+    }
   };
 
   // ---------- awam (penonton) ----------
@@ -240,6 +255,7 @@ function createApp(config) {
     if (!row || !safeEqual(row.token, String(b.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
     const r = O.moveOrder(db, row.id, { showingId: b.showingId, seat: b.seat, seats: Array.isArray(b.seats) ? b.seats.slice(0, 20) : [] }, now());
     r.ids.forEach((i) => notify(i));
+    pushSeats(row.showing_id); // kerusi lama kosong semula di pelan penonton lain
     res.json(O.publicView(db, r.order, now()));
   }));
 
@@ -641,9 +657,42 @@ function createApp(config) {
   // Versi pelayan: berubah setiap kali pelayan dimulakan semula (selepas kemas kini). Skrin staff
   // yang masih memakai kod lama akan muat semula sendiri supaya ciri baharu terus berfungsi.
   const BUILD = String(Date.now());
+  // Penonton yang sedang memilih (live untuk skrin staff): socket.id -> { hall, seats, step, ... }.
+  const picking = new Map();
+  let pickSeq = 0;
+  let pickTimer = null;
+  const pickList = () => {
+    const cut = Date.now() - 120000; // tiada isyarat 2 minit = sudah pergi
+    for (const [k, v] of picking) if (v.at < cut) picking.delete(k);
+    return [...picking.values()];
+  };
+  const pushPicking = () => {
+    if (pickTimer) return;
+    pickTimer = setTimeout(() => { pickTimer = null; io.to('staff').emit('picking', pickList()); }, 300);
+  };
+  const pickShowing = db.prepare('SELECT s.id, s.film, s.start, h.name AS hall_name FROM showings s JOIN halls h ON h.code = s.hall_code WHERE s.id = ?');
   io.on('connection', (socket) => {
     const u = socket.request.session && socket.request.session.user;
-    if (u) { socket.join('staff'); socket.emit('build', BUILD); }
+    if (u) { socket.join('staff'); socket.emit('build', BUILD); socket.emit('picking', pickList()); }
+    socket.on('seats:watch', (sid) => {
+      sid = Number(sid) || 0;
+      for (const r of socket.rooms) if (String(r).startsWith('seats:')) socket.leave(r);
+      if (!sid || !pickShowing.get(sid)) return;
+      socket.join(`seats:${sid}`);
+      socket.emit('seats', { showing: sid, ...O.seatStatus(db, sid, now()) });
+    });
+    socket.on('picking', (m) => {
+      const s = m && Number(m.showing) ? pickShowing.get(Number(m.showing)) : null;
+      if (!s) { if (picking.delete(socket.id)) pushPicking(); return; }
+      if (!picking.has(socket.id) && picking.size >= 300) return;
+      const max = Math.max(1, getSettings(db).group_max_seats || 1);
+      const seats = (Array.isArray(m.seats) ? m.seats : []).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z]{1,2}\d{1,3}$/.test(x)).slice(0, max);
+      const step = ['seat', 'menu', 'addon', 'confirm'].includes(m.step) ? m.step : 'seat';
+      const prev = picking.get(socket.id);
+      picking.set(socket.id, { id: prev ? prev.id : ++pickSeq, hall: s.hall_name, film: s.film || '', seats, step, since: prev ? prev.since : Date.now(), at: Date.now() });
+      pushPicking();
+    });
+    socket.on('disconnect', () => { if (picking.delete(socket.id)) pushPicking(); });
     socket.on('watch', (msg) => {
       const row = msg && O.getOrderRow(db, msg.id);
       if (row && safeEqual(row.token, msg.t || '')) {
@@ -658,9 +707,12 @@ function createApp(config) {
     const active = db.prepare(`SELECT id FROM orders WHERE status IN ('new','preparing','ready','on_the_way')`).all();
     for (const { id } of active) pushToCustomer(id);
     if (active.length) io.to('staff').emit('orders:tick');
+    // Sekatan kerusi tamat tempoh dan tayangan lain: segarkan semua pelan kerusi yang sedang dibuka.
+    for (const room of io.sockets.adapter.rooms.keys()) if (room.startsWith('seats:')) pushSeats(room.slice(6));
+    if (picking.size) pushPicking();
   }, 60000);
   ticker.unref();
-  server.on('close', () => { clearInterval(ticker); clearTimeout(staffTimer); });
+  server.on('close', () => { clearInterval(ticker); clearTimeout(staffTimer); clearTimeout(pickTimer); for (const t of seatTimers.values()) clearTimeout(t); });
 
   return { app, server, io };
 }

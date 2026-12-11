@@ -26,6 +26,8 @@
       const socket = window.io();
       socket.on('orders:changed', refresh);
       socket.on('config:changed', () => window.dispatchEvent(new Event('sp:config')));
+      // Penonton yang sedang memilih kerusi / menu (live, sebelum pesanan dihantar).
+      socket.on('picking', (list) => window.dispatchEvent(new CustomEvent('sp:picking', { detail: Array.isArray(list) ? list : [] })));
       socket.on('connect', refresh);
       // Pelayan dikemas kini (versi berubah): muat semula halaman untuk dapatkan kod terbaru.
       let build = null;

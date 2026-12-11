@@ -832,16 +832,30 @@
     return list.every((x) => x.startsWith(row) && /^\d+$/.test(x.slice(row.length))) && nums.every((n, i) => !i || n === nums[i - 1] + 1)
       ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : list.join(', ');
   }
+  // Live: kerusi yang sudah ada pesanan orang lain di tayangan yang dipilih (kelabu di pelan).
+  let mvSock = null;
+  let mvBusy = new Set();
+  let mvBusyFor = 0;
+  let mvClash = [];
+  function mvWatch() {
+    const sid = mvPick ? mvPick.id : 0;
+    if (!mvSock || sid === mvBusyFor) return;
+    mvBusyFor = sid; mvBusy = new Set();
+    mvSock.emit('seats:watch', sid);
+  }
   function mvDrawPlan(list) {
     const box = $('mvPlanBox');
-    if (!mvPick || !mvPick.rows || !mvPick.rows.length || !list.length) { box.hidden = true; return; }
+    if (!mvPick || !mvPick.rows || !mvPick.rows.length) { box.hidden = true; mvClash = []; return; }
+    mvWatch();
     box.hidden = false;
-    SP.seatPlan($('mvPlan'), mvPick.rows, new Set(list), mvSeat(), $('mvRow').value);
+    SP.seatPlan($('mvPlan'), mvPick.rows, new Set(list), mvSeat(), $('mvRow').value, { busy: mvBusy });
+    mvClash = list.filter((x) => mvBusy.has(x));
     $('mvPick').hidden = !list.length;
     if (list.length) {
       const over = list.length > mvMax;
-      $('mvPick').innerHTML = `<b>${esc(mvLabelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: mvSeat() }))}</span>${over ? `<em>${esc(t('Maksimum {n} kerusi', { n: mvMax }))}</em>` : ''}`;
-      $('mvPick').classList.toggle('over', over);
+      const warn = mvClash.length ? t('Kerusi {seat} sudah ada pesanan yang sedang diproses.', { seat: mvClash.join(', ') }) : over ? t('Maksimum {n} kerusi', { n: mvMax }) : '';
+      $('mvPick').innerHTML = `<b>${esc(mvLabelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: mvSeat() }))}</span>${warn ? `<em>${esc(warn)}</em>` : ''}`;
+      $('mvPick').classList.toggle('over', over || mvClash.length > 0);
     }
   }
   function mvCheck() {
@@ -859,6 +873,7 @@
     $('mvTo').hidden = bad || same;
     if (!bad && !same) $('mvTo').innerHTML = `<span>${esc(order.hall_name)} · ${esc(order.seat_label || order.seat)}</span><b aria-hidden="true">→</b><strong>${esc(mvPick.hall_name)} · ${esc(mvLabelOf(list))}</strong>`;
     mvDrawPlan(list);
+    if (mvClash.length) { $('mvGo').disabled = true; $('mvTo').hidden = true; }
   }
   async function openMv() {
     closeSc();
@@ -1116,8 +1131,16 @@
   if (window.io) {
     const socket = window.io();
     const watch = () => socket.emit('watch', { id: Number(id), t: tok });
-    socket.on('connect', watch);
+    socket.on('connect', () => { watch(); if (mvBusyFor) socket.emit('seats:watch', mvBusyFor); });
     socket.on('order', render);
+    mvSock = socket;
+    socket.on('seats', (m) => {
+      if (!m || !mvPick || m.showing !== mvPick.id) return;
+      // Kerusi pesanan sendiri bukan "orang lain": boleh kekal / tukar dalam kumpulan sendiri.
+      const own = new Set(order && order.showing_id === m.showing ? (order.seats && order.seats.length ? order.seats : [order.seat]) : []);
+      mvBusy = new Set([...(m.one ? m.taken || [] : []), ...(m.blocked || [])].filter((x) => !own.has(x)));
+      if (!$('mvSheet') || !$('mvSheet').hidden) mvCheck();
+    });
   }
   setInterval(() => {
     if (!order || !['delivered', 'cancelled'].includes(order.status)) load().catch(() => {});

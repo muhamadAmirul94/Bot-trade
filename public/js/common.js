@@ -540,7 +540,14 @@
     return { max, cw, x, aisles };
   }
 
-  function seatPlan(svg, rows, picked, main, row) {
+  /**
+   * opts.busy = Set kerusi yang sudah ada pesanan / disekat (kelabu, live). Kerusi yang baru menyala
+   * dapat animasi "pop"; kerusi yang baru diambil orang lain berkelip sekejap (bandingan dengan lukisan lepas).
+   */
+  function seatPlan(svg, rows, picked, main, row, opts = {}) {
+    const busySet = opts.busy || new Set();
+    const prevOn = svg._spOn, prevBusy = svg._spBusy;
+    svg._spOn = new Set(picked); svg._spBusy = new Set(busySet);
     const missOf = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
     const W = 340, side = 20, top = 22;
     const grid = seatGrid(rows, W, side);
@@ -558,8 +565,10 @@
         if (miss.has(n)) continue;
         const id = `${r.row}${n}`;
         const on = picked.has(id);
+        const busy = busySet.has(id);
         const x = grid.x(n);
-        g += `<g class="sp-seat${on ? ' on' : ''}${id === main ? ' main' : ''}" data-s="${esc(id)}">
+        const cls = `${on ? ' on' : ''}${id === main ? ' main' : ''}${busy ? ' busy' : ''}${on && prevOn && !prevOn.has(id) ? ' pop' : ''}${busy && prevBusy && !prevBusy.has(id) ? ' now-busy' : ''}`;
+        g += `<g class="sp-seat${cls}" data-s="${esc(id)}">
           ${seatIcon(x + 1.1, y + 1.5, cw - 2.2, rh - 3, '', '', ['sb', 'sd'])}
           ${cw >= 11 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + 1.5 + (rh - 3) * 0.36).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(7.5, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
       }

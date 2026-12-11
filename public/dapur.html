@@ -36,6 +36,10 @@
   <div class="stat s-avg"><span class="ico" aria-hidden="true">⏱️</span><div><b id="sAvg">–</b><small data-i18n>Purata masa sampai</small></div></div>
 </div>
 <!-- Amaran: pesanan masih di kolum Baru melebihi had minit -->
+<section class="picking" id="picking" hidden aria-live="polite">
+  <h3><i class="pk-dot" aria-hidden="true"></i><span data-i18n>Penonton sedang memilih</span><b class="pk-cnt" id="pkCnt">0</b></h3>
+  <div class="pk-list" id="pkList"></div>
+</section>
 <div class="od-bar" id="overdue" role="alert" hidden></div>
 <div class="cols">
   <section class="col col-new"><h2><span class="col-ico" aria-hidden="true">🔔</span><span data-i18n>Baru</span><b class="cnt" id="h-new">0</b></h2><div id="c-new"></div></section>
@@ -388,6 +392,29 @@
 
   // Kad pesanan yang sudah dibayar: salinan kad (kekal walaupun senarai dilukis semula) menyala hijau,
   // "+RM22.00" terapung naik, kemudian meluncur keluar ke kanan.
+  // ---------- penonton sedang memilih (live) ----------
+  let pkSeen = new Set();
+  const pkLabel = (seats) => {
+    if (!seats.length) return t('belum taip kerusi');
+    const row = seats[0].replace(/\d+$/, '');
+    const nums = seats.map((x) => Number(x.replace(/^[A-Z]+/, ''))).sort((a, b) => a - b);
+    const run = seats.length > 1 && seats.every((x) => x.replace(/\d+$/, '') === row) && nums.every((n, i) => !i || n === nums[i - 1] + 1);
+    return run ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : seats.join(', ');
+  };
+  function paintPicking(list) {
+    const box = $('picking');
+    box.hidden = !list.length;
+    $('pkCnt').textContent = list.length;
+    const STEP = { seat: ['🪑', t('pilih kerusi')], menu: ['🍿', t('pilih menu')], addon: ['🍿', t('pilih menu')], confirm: ['✅', t('sahkan pesanan')] };
+    const shown = [...list].sort((a, b) => a.since - b.since).slice(0, 12);
+    $('pkList').innerHTML = shown.map((p) => {
+      const [ico, word] = STEP[p.step] || STEP.seat;
+      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${ico}</span><span class="pk-txt"><b>${esc(p.hall)}</b><span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></span><small>${esc(word)}</small></div>`;
+    }).join('') + (list.length > shown.length ? `<div class="pk pk-more">${esc(t('+{n} lagi', { n: list.length - shown.length }))}</div>` : '');
+    pkSeen = new Set(list.map((p) => p.id));
+  }
+  window.addEventListener('sp:picking', (e) => paintPicking(e.detail || []));
+
   function snapCard(card) {
     if (!card) return null;
     return { r: card.getBoundingClientRect(), ghost: card.cloneNode(true) };

@@ -53,8 +53,9 @@
       </div>
       <p class="small muted" id="seatHint" style="margin:8px 2px 0"></p>
       <div class="seat-plan" id="seatPlanBox" hidden>
-        <div class="sp-head"><span class="small muted" data-i18n>Semak pelan: kerusi yang anda taip menyala. Kerusi merah jambu = tempat makanan dihantar.</span></div>
+        <div class="sp-head"><span class="small muted" data-i18n>Taip nombor kerusi di atas: kerusi anda terus menyala di pelan. Kerusi merah jambu = tempat makanan dihantar.</span></div>
         <svg id="seatPlan" class="sp-svg" aria-hidden="true"></svg>
+        <div class="sp-legend" aria-hidden="true"><span><i class="lg-on"></i><span data-i18n>Pilihan anda</span></span><span><i class="lg-main"></i><span data-i18n>Hantar ke sini</span></span><span><i class="lg-busy"></i><span data-i18n>Sudah ada pesanan</span></span><span class="lg-live"><i></i>Live</span></div>
         <div class="sp-pick" id="seatPick" hidden></div>
       </div>
     </div>
@@ -139,6 +140,7 @@
 
 <div class="bar" id="bar"><div class="inner"><button class="btn primary" id="cta" disabled><span id="ctaL" data-i18n>Teruskan ke menu</span><span id="ctaR"></span></button></div></div>
 
+<script src="/socket.io/socket.io.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/art.js"></script>

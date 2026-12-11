@@ -81,6 +81,21 @@ function groupSeats(hallLayout, seat, seats, settings) {
   return all;
 }
 
+/**
+ * Status kerusi live untuk satu tayangan: kerusi yang ada pesanan aktif (taken) dan kerusi yang
+ * disekat sementara kerana tiada orang semasa hantar (blocked). Dipapar di pelan penonton.
+ */
+function seatStatus(db, showingId, now = new Date()) {
+  const settings = getSettings(db);
+  const taken = new Set();
+  db.prepare(`SELECT seat, seats FROM orders WHERE showing_id = ? AND status IN (${L.ACTIVE_STATUSES.map(() => '?').join(',')})`)
+    .all(Number(showingId), ...L.ACTIVE_STATUSES)
+    .forEach((r) => L.seatList(r.seat, r.seats).forEach((x) => taken.add(x)));
+  const since = now.getTime() - settings.seat_block_minutes * 60000;
+  const blocked = db.prepare('SELECT seat FROM blocked_seats WHERE showing_id = ? AND created_at > ?').all(Number(showingId), since).map((r) => r.seat);
+  return { taken: [...taken], blocked, one: !!settings.one_order_per_seat };
+}
+
 function createOrder(db, input, now = new Date()) {
   const settings = getSettings(db);
   const tx = db.transaction(() => {
@@ -812,6 +827,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  seatStatus,
   clearTestData,
   moveOrder,
   nudgeOrder,

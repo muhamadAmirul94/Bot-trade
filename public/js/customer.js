@@ -22,7 +22,14 @@
     category: null,
     pay: 'qr',
     sending: false,
+    taken: new Set(), // kerusi ada pesanan aktif (live)
+    blocked: new Set(), // kerusi disekat sementara (live)
+    one: true, // satu pesanan aktif setiap kerusi
+    clash: [],
   };
+  const sock = window.io ? window.io() : null; // live: status kerusi + beritahu staff
+  let pickTimer = null;
+  let pickLast = '';
 
   // ---------- mod tambah item (/?add=ID&t=TOKEN) dan pesan lagi (/?again=ID&t=TOKEN) ----------
   // Kedua-dua mod terus ke menu untuk kerusi pesanan asal; token pesanan membuktikan penonton yang sama.
@@ -122,7 +129,9 @@
   }
 
   function pickShowing(id) {
+    const before = state.showing && state.showing.id;
     state.showing = state.showings.find((s) => s.id === id) || null;
+    if ((state.showing && state.showing.id) !== before) watchSeats();
     paintClosing();
     renderHalls();
     const rows = state.showing ? state.showing.rows : [];
@@ -186,22 +195,59 @@
       ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : list.join(', ');
   }
 
-  // Pelan kerusi: tekan untuk pilih; kerusi dipilih menyala.
+  // Pelan kerusi (paparan sahaja): muncul sebaik dewan dipilih, kerusi yang ditaip menyala serta-merta,
+  // kerusi yang sudah ada pesanan (live dari pelayan) kelabu.
   function drawPlan() {
     const box = $('seatPlanBox');
     const picked = new Set(rangeSeats());
-    // Pelan hanya muncul bila kerusi sudah dipilih (tunjuk kerusi itu menyala untuk disemak).
-    if (!state.showing || !state.showing.rows || !state.showing.rows.length || !picked.size) { box.hidden = true; return; }
+    if (!state.showing || !state.showing.rows || !state.showing.rows.length) { box.hidden = true; state.clash = []; return; }
     box.hidden = false;
     const main = seatValue();
-    SP.seatPlan($('seatPlan'), state.showing.rows, picked, main, $('seatRow').value);
+    const busy = new Set([...state.taken, ...state.blocked]);
+    SP.seatPlan($('seatPlan'), state.showing.rows, picked, main, $('seatRow').value, { busy });
     const list = [...picked];
+    // Kerusi yang dipilih tapi sudah ada pesanan aktif / disekat: pelayan akan tolak, jadi beritahu awal.
+    state.clash = list.filter((x) => state.blocked.has(x) || (state.one && state.taken.has(x)));
     $('seatPick').hidden = !list.length;
     if (list.length) {
       const over = list.length > state.groupMax;
-      $('seatPick').innerHTML = `<b>${esc(labelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: main }))}</span>${over ? `<em>${esc(t('Maksimum {n} kerusi', { n: state.groupMax }))}</em>` : ''}`;
-      $('seatPick').classList.toggle('over', over);
+      const warn = state.clash.length
+        ? t(state.blocked.has(state.clash[0]) ? 'Kerusi {seat} disekat sebentar. Cuba lagi dalam beberapa minit.' : 'Kerusi {seat} sudah ada pesanan yang sedang diproses.', { seat: state.clash.join(', ') })
+        : over ? t('Maksimum {n} kerusi', { n: state.groupMax }) : '';
+      $('seatPick').innerHTML = `<b>${esc(labelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: main }))}</span>${warn ? `<em>${esc(warn)}</em>` : ''}`;
+      $('seatPick').classList.toggle('over', over || state.clash.length > 0);
     }
+    updateSeatCta();
+    sendPicking();
+  }
+
+  // ---------- live: kerusi yang sudah ada pesanan, dan beritahu staff penonton sedang memilih ----------
+  function watchSeats() {
+    state.taken = new Set(); state.blocked = new Set();
+    if (sock) sock.emit('seats:watch', state.showing ? state.showing.id : 0);
+  }
+  function sendPicking(force) {
+    if (!sock || IS_ADD) return;
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(() => {
+      const seats = state.step === 'seat' ? rangeSeats() : (state.seats.length ? state.seats : [state.seat]).filter(Boolean);
+      const msg = state.showing ? { showing: state.showing.id, seats, step: state.step } : null;
+      const key = JSON.stringify(msg);
+      if (!force && key === pickLast) return;
+      pickLast = key;
+      sock.emit('picking', msg);
+    }, 300);
+  }
+  if (sock) {
+    sock.on('connect', () => { if (state.showing) sock.emit('seats:watch', state.showing.id); sendPicking(true); });
+    sock.on('seats', (m) => {
+      if (!state.showing || !m || m.showing !== state.showing.id) return;
+      state.taken = new Set(m.taken || []); state.blocked = new Set(m.blocked || []); state.one = !!m.one;
+      if (state.step === 'seat') drawPlan();
+    });
+    // Denyut: staff buang penonton yang senyap 2 minit (tutup tab / tinggal telefon).
+    setInterval(() => { if (document.visibilityState === 'visible') sendPicking(true); }, 45000);
+    document.addEventListener('visibilitychange', () => sendPicking(true));
   }
   // Pelan kerusi paparan sahaja (tidak boleh ditekan): elak tersalah kerusi. Pilih guna Baris / Nombor / Hingga.
 
@@ -209,7 +255,7 @@
     if (state.step !== 'seat') return;
     $('ctaL').textContent = t('Teruskan ke menu');
     $('ctaR').textContent = '';
-    $('cta').disabled = !(state.showing && seatValue());
+    $('cta').disabled = !(state.showing && seatValue()) || !!(state.clash && state.clash.length);
   }
 
   $('halls').addEventListener('click', (e) => {
@@ -569,6 +615,7 @@
     }
     if (step === 'addon') renderAddons();
     if (step === 'confirm') renderConfirm();
+    sendPicking();
   }
   // Dari menu: ke halaman tambahan jika ada cadangan, selain itu terus ke sahkan.
   function afterMenu() {
