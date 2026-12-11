@@ -219,3 +219,19 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - **Maskot sedih** (`popMascot('sad')`) dengan air mata menitis bila pesanan dibatalkan.
 - **Ikon status melantun masuk** setiap kali status bertukar, dan **minit ETA bergolek** bila nombor berubah.
 - Semua animasi dikurangkan bila telefon set "Kurangkan gerakan" (Reduce Motion).
+
+## Warna kerusi dalam pelan dewan (telefon penonton)
+- **Berkelip kuning:** crew sedang menuju (status "Sedang dihantar"). Semua kerusi kumpulan berkelip.
+- **Hijau:** pesanan sudah dihantar ke kerusi ini (pesanan pertama).
+- **Ungu:** pesanan ke-2 penonton yang sama ke kerusi yang sama (pelanggan ulang).
+- **Merah jambu:** pesanan ke-3 dan seterusnya.
+- "Penonton yang sama" = telefon yang sama atau pesanan dalam kumpulan yang sama (`visit` dalam `server/orders.js`). Pesanan yang dibatalkan tidak dikira.
+- Ada keterangan warna di bawah pelan.
+
+## Pilih kerusi: taip sahaja
+- Penonton pilih kerusi melalui Baris / Nombor / Hingga, macam biasa. Pelan dewan **tidak boleh ditekan**, supaya peluang tersalah kerusi rendah.
+- Pelan hanya muncul selepas kerusi ditaip, untuk semakan: kerusi yang dipilih menyala dan kerusi utama berkelip merah jambu. Sama untuk popup tukar kerusi.
+
+## Animasi bayaran
+- Runner tekan **Bayaran QR diterima**: animasi telefon imbas DuitNow QR (garis imbas, ✓). Kalau **Tunai diterima**: duit kertas dan syiling jatuh ke tangan. Lepas ~2 saat baru keluar skrin "Terima kasih!". Ini berlaku di skrin runner dan telefon penonton.
+- Skrin staf: kad pesanan meluncur keluar dengan tanda ✓ dan tag "+RMxx" terapung (hijau untuk QR, emas untuk tunai). Nombor kiraan (Baru / Disediakan / Selesai) bergolek naik.

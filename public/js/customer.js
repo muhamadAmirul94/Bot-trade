@@ -189,9 +189,10 @@
   // Pelan kerusi: tekan untuk pilih; kerusi dipilih menyala.
   function drawPlan() {
     const box = $('seatPlanBox');
-    if (!state.showing || !state.showing.rows || !state.showing.rows.length) { box.hidden = true; return; }
-    box.hidden = false;
     const picked = new Set(rangeSeats());
+    // Pelan hanya muncul bila kerusi sudah dipilih (tunjuk kerusi itu menyala untuk disemak).
+    if (!state.showing || !state.showing.rows || !state.showing.rows.length || !picked.size) { box.hidden = true; return; }
+    box.hidden = false;
     const main = seatValue();
     SP.seatPlan($('seatPlan'), state.showing.rows, picked, main, $('seatRow').value);
     const list = [...picked];
@@ -202,19 +203,7 @@
       $('seatPick').classList.toggle('over', over);
     }
   }
-  $('seatPlan').addEventListener('click', (e) => {
-    const s = e.target.closest('[data-s]');
-    if (!s) return;
-    const [, row, num] = /^([A-Z]+)(\d+)$/.exec(s.dataset.s);
-    const cur = rangeSeats();
-    const sameRow = row === $('seatRow').value && $('seatNum').value;
-    if (sameRow && cur.length === 1 && cur[0] === s.dataset.s) { $('seatNum').value = ''; $('seatTo').value = ''; }
-    else if (sameRow && !$('seatTo').value && state.groupMax > 1) { $('seatTo').value = num; sortRange(); }
-    else { $('seatRow').value = row; $('seatNum').value = num; $('seatTo').value = ''; }
-    $('seatErr').hidden = true;
-    seatHint(); updateSeatCta(); drawPlan();
-    try { navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate(15); } catch { /* iPhone */ }
-  });
+  // Pelan kerusi paparan sahaja (tidak boleh ditekan): elak tersalah kerusi. Pilih guna Baris / Nombor / Hingga.
 
   function updateSeatCta() {
     if (state.step !== 'seat') return;

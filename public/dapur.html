@@ -386,6 +386,42 @@
   };
   const isMine = (o) => o.status === 'on_the_way' && me && (o.runner_id === me.staffId || (me.role === 'admin' && !o.runner_id));
 
+  // Kad pesanan yang sudah dibayar: salinan kad (kekal walaupun senarai dilukis semula) menyala hijau,
+  // "+RM22.00" terapung naik, kemudian meluncur keluar ke kanan.
+  function snapCard(card) {
+    if (!card) return null;
+    return { r: card.getBoundingClientRect(), ghost: card.cloneNode(true) };
+  }
+  function paidOut(snap, amount, kind) {
+    if (!snap || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return Promise.resolve();
+    const { r, ghost } = snap;
+    ghost.classList.add('paid-ghost');
+    Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: 80 });
+    ghost.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    document.body.appendChild(ghost);
+    const tag = document.createElement('div');
+    tag.className = `paid-amt ${kind === 'qr' ? 'qr' : 'cash'}`;
+    tag.textContent = `${kind === 'qr' ? '📱' : '💵'} ${amount}`;
+    Object.assign(tag.style, { left: `${r.left + r.width / 2}px`, top: `${r.top + Math.min(r.height / 2, 160)}px` });
+    document.body.appendChild(tag);
+    setTimeout(() => tag.remove(), 1600);
+    return new Promise((done) => setTimeout(() => { ghost.remove(); done(); }, 900));
+  }
+  // Nombor statistik naik/turun beranimasi dan "melantun" bila berubah.
+  function countTo(el, n) {
+    const from = Number(el.textContent) || 0;
+    if (from === n) return;
+    el.classList.remove('stat-pop'); void el.offsetWidth; el.classList.add('stat-pop');
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = n; return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 500);
+      el.textContent = Math.round(from + (n - from) * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   function ticket(o, isNew) {
     const m = mins(o.created_at);
     const target = o.target_minutes || 15;
@@ -504,10 +540,10 @@
     $('h-prep').textContent = groups.prep.length;
     $('h-out').textContent = groups.out.length + mine.length;
     document.querySelector('.col-new').classList.toggle('has', groups.new.length > 0);
-    $('sNew').textContent = groups.new.length;
-    $('sPrep').textContent = groups.new.length + groups.prep.length;
+    countTo($('sNew'), groups.new.length);
+    countTo($('sPrep'), groups.new.length + groups.prep.length);
     const got = orders.filter((o) => o.status === 'delivered' && o.delivered_at);
-    $('sDone').textContent = got.length;
+    countTo($('sDone'), got.length);
     $('sAvg').textContent = got.length ? `${Math.round(got.reduce((a, o) => a + (o.delivered_at - o.created_at), 0) / got.length / 60000)} min` : '–';
     checkOverdue();
     checkSos();
@@ -544,8 +580,13 @@
       if (pay) {
         if (!confirm(t(pay.dataset.pay === 'qr' ? 'Sahkan bayaran DuitNow QR diterima dan pesanan sampai?' : 'Sahkan tunai diterima dan pesanan sampai?'))) return;
         const po = board && board.orders.find((x) => String(x.id) === pay.dataset.id);
+        // Ambil gambaran kad sebelum senarai dilukis semula oleh kemas kini masa nyata.
+        const snap = snapCard(pay.closest('.mine-card, .ticket'));
         await api(`/api/staff/orders/${pay.dataset.id}/deliver`, { method: 'POST', body: { method: pay.dataset.pay } });
+        // Kad meluncur keluar dengan "+RM", kemudian babak bayaran dan Terima kasih.
+        await paidOut(snap, po ? `+${rm(po.total_cents)}` : '', pay.dataset.pay);
         SP.thanks({
+          pay: pay.dataset.pay,
           amount: po ? rm(po.total_cents) : '',
           method: PAY_LABEL[pay.dataset.pay] || '',
           sub: po ? `#${po.number} · ${SL(po)}${po.customer_name ? ` · ${po.customer_name}` : ''} · ${t('Selamat menonton!')}` : t('Selamat menonton!'),

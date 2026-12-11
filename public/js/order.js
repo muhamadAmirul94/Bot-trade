@@ -197,6 +197,31 @@
   let pos = 0;
   let anim = 0;
 
+  // Warna kerusi ikut status: berkelip semasa crew dalam perjalanan; hijau bila sudah dihantar;
+  // ungu (pesanan ke-2) / merah jambu (ke-3 dan seterusnya) bila penonton sama pesan lagi ke kerusi sama.
+  let seatState = '';
+  function paintSeatState(o) {
+    const st = o.status === 'on_the_way' ? 'go'
+      : o.status === 'delivered' ? (o.visit >= 3 ? 'again3' : o.visit === 2 ? 'again' : 'done') : '';
+    const map = $('map');
+    if (st !== seatState) {
+      // Animasi "settle" hanya bila baru bertukar (bukan setiap kali muat semula).
+      map.classList.toggle('settle', !!seatState && /done|again/.test(st));
+      seatState = st;
+    }
+    map.dataset.seat = st;
+    const lg = $('seatLegend');
+    const n = (o.seats || [o.seat]).length;
+    const txt = {
+      go: t(n > 1 ? 'Kerusi anda berkelip: crew sedang menuju ke {n} kerusi ini' : 'Kerusi anda berkelip: crew sedang menuju ke sini', { n }),
+      done: t('Hijau: pesanan sudah dihantar ke kerusi ini'),
+      again: t('Ungu: pesanan ke-2 anda ke kerusi ini. Terima kasih kerana pesan lagi!'),
+      again3: t('Merah jambu: pesanan ke-{n} anda ke kerusi ini. Peminat popcorn sejati!', { n: o.visit }),
+    }[st];
+    lg.hidden = !txt;
+    if (txt) { lg.dataset.st = st; lg.innerHTML = `<i aria-hidden="true"></i>${esc(txt)}`; }
+  }
+
   // ---------- pelan dewan ----------
   function drawMap(o) {
     const key = JSON.stringify([o.hall_name, o.rows, o.seat, o.seats, o.entry]);
@@ -469,7 +494,7 @@
         // Skrin terima kasih sekali sahaja untuk setiap pesanan (bukan setiap kali muat semula).
         let seen = false;
         try { seen = !!sessionStorage.getItem(`sp_thx_${tok}`); sessionStorage.setItem(`sp_thx_${tok}`, '1'); } catch { /* abaikan */ }
-        if (!seen) SP.thanks({ sub: t('Pesanan anda sudah sampai. Selamat menonton!'), amount: o.paid ? rm(o.total_cents) : '', method: o.paid ? PAY_LABEL[o.paid_method] || '' : '' });
+        if (!seen) SP.thanks({ sub: t('Pesanan anda sudah sampai. Selamat menonton!'), amount: o.paid ? rm(o.total_cents) : '', method: o.paid ? PAY_LABEL[o.paid_method] || '' : '', pay: o.paid ? o.paid_method : '' });
         confetti();
       }
     }
@@ -477,6 +502,7 @@
     $('statusText').textContent = TEXT[o.status] || '';
 
     drawMap(o);
+    paintSeatState(o);
     const f = { new: 0, preparing: 0, ready: 0.05, on_the_way: 0.8, delivered: 1, cancelled: 0 }[o.status];
     moveDot(f, o);
 
@@ -806,7 +832,7 @@
   }
   function mvDrawPlan(list) {
     const box = $('mvPlanBox');
-    if (!mvPick || !mvPick.rows || !mvPick.rows.length) { box.hidden = true; return; }
+    if (!mvPick || !mvPick.rows || !mvPick.rows.length || !list.length) { box.hidden = true; return; }
     box.hidden = false;
     SP.seatPlan($('mvPlan'), mvPick.rows, new Set(list), mvSeat(), $('mvRow').value);
     $('mvPick').hidden = !list.length;
@@ -875,19 +901,7 @@
   $('mvNum').addEventListener('input', () => { $('mvErr').hidden = true; mvCheck(); });
   $('mvSeatTo').addEventListener('input', () => { $('mvErr').hidden = true; mvCheck(); });
   ['mvNum', 'mvSeatTo'].forEach((k) => $(k).addEventListener('blur', () => { if (mvSort()) mvCheck(); }));
-  $('mvPlan').addEventListener('click', (e) => {
-    const s = e.target.closest('[data-s]');
-    if (!s) return;
-    const [, row, num] = /^([A-Z]+)(\d+)$/.exec(s.dataset.s);
-    const cur = mvSeats();
-    const sameRow = row === $('mvRow').value && $('mvNum').value;
-    if (sameRow && cur.length === 1 && cur[0] === s.dataset.s) { $('mvNum').value = ''; $('mvSeatTo').value = ''; }
-    else if (sameRow && !$('mvSeatTo').value && mvMax > 1) { $('mvSeatTo').value = num; mvSort(); }
-    else { $('mvRow').value = row; $('mvNum').value = num; $('mvSeatTo').value = ''; }
-    $('mvErr').hidden = true;
-    mvCheck();
-    try { navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate(15); } catch { /* iPhone */ }
-  });
+  // Pelan kerusi paparan sahaja (tidak boleh ditekan): elak tersalah kerusi. Pilih guna Baris / Nombor / Hingga.
   $('mvKeep').addEventListener('click', closeMv);
   $('mvSheet').addEventListener('click', (e) => { if (e.target === $('mvSheet')) closeMv(); });
   $('mvGo').addEventListener('click', async () => {

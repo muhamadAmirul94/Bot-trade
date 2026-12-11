@@ -196,6 +196,16 @@ function customerCancel(db, id, reason, now = new Date()) {
  * Pesanan lain dalam kumpulan yang sama (ke kerusi yang sama, belum sampai) ikut sekali.
  * Candy bar dapat alarm kuat (moved_at) dengan kerusi lama (moved_from).
  */
+/**
+ * Pesanan ke berapa penonton ini ke kerusi yang sama dalam tayangan yang sama (tidak kira yang dibatalkan).
+ * Penonton sama = kumpulan pesanan sama ("Pesan lagi") atau telefon sama. 1 = pesanan pertama.
+ */
+function visitNo(db, o) {
+  const root = o.group_id || o.id;
+  return db.prepare(`SELECT COUNT(*) AS n FROM orders WHERE showing_id = ? AND seat = ? AND status <> 'cancelled' AND id <= ?
+    AND (id = ? OR group_id = ? OR (device <> '' AND device = ?))`).get(o.showing_id, o.seat, o.id, root, root, o.device || '').n || 1;
+}
+
 /** Semua tukar dewan/kerusi: [{at, from, to}] (lama dahulu). Pesanan lama tanpa log: guna moved_from sahaja. */
 function movesOf(o) {
   try { const a = JSON.parse(o.move_log || '[]'); if (Array.isArray(a) && a.length) return a; } catch { /* abaikan */ }
@@ -384,6 +394,7 @@ function publicView(db, order, now = new Date()) {
     can_move: MOVE_STATUSES.includes(order.status) && settings.customer_move_limit > 0 && (order.move_count || 0) < settings.customer_move_limit,
     moved: order.moved_at ? { at: order.moved_at, from: order.moved_from } : null,
     moves: movesOf(order),
+    visit: visitNo(db, order),
     cancelled_at: order.cancelled_at || null,
     rating: order.rating ? { stars: order.rating, note: order.rating_note || '' } : null,
     group: groupOf(db, order).map((g) => ({ id: g.id, number: orderNumber(g.id), token: g.token, status: g.status, status_label: L.STATUS_LABEL[g.status], total_cents: g.total_cents, created_at: g.created_at })),
@@ -469,6 +480,7 @@ function staffOrders(db, now = new Date()) {
   const hallCache = new Map();
   return rows.map((o) => {
     const v = staffView(o, now, settings);
+    v.visit = visitNo(db, o);
     if (o.group_id) {
       const g = db.prepare('SELECT id FROM orders WHERE id = ? OR group_id = ? ORDER BY id').all(o.group_id, o.group_id).map((x) => x.id);
       v.group_no = g.indexOf(o.id) + 1;

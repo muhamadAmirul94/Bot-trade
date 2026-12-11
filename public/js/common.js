@@ -417,8 +417,45 @@
    * Skrin "Terima kasih!" penuh: tanda ✓ dilukis, huruf melompat, popcorn meletup.
    * Tutup sendiri selepas ~3 saat atau bila diketik.
    */
-  function thanks({ title, sub, amount, method, mood } = {}) {
+  /** Babak bayaran sebelum "Terima kasih": telefon imbas DuitNow QR, atau duit tunai masuk ke tangan. */
+  function payScene(kind, amount) {
+    if (kind === 'qr') {
+      // Kod QR hiasan (bukan kod sebenar): petak rawak + tiga penanda sudut.
+      let cells = '';
+      let seed = 7;
+      const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+        const corner = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+        if (!corner && rnd() > 0.52) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+      }
+      const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="none" stroke="#111" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+      return `<div class="tx-pay pq" aria-hidden="true">
+        <div class="pq-phone"><div class="pq-notch"></div><div class="pq-screen">
+          <div class="pq-brand">DuitNow</div>
+          <svg class="pq-code" viewBox="-1 -1 23 23"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#111">${cells}${finder(0.5, 0.5)}${finder(13.5, 0.5)}${finder(0.5, 13.5)}</g></svg>
+          <span class="pq-scan"></span>
+          <span class="pq-ok"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg></span>
+        </div></div>
+        <p class="pay-step"><span class="ps-a">${esc(t('Mengimbas DuitNow QR…'))}</span><span class="ps-b">${esc(t('Bayaran QR diterima!'))}</span></p>
+        ${amount ? `<p class="pay-amt">${esc(amount)}</p>` : ''}
+      </div>`;
+    }
+    const note = (i) => `<i class="pc-note" style="--i:${i}"><b>RM</b><span></span></i>`;
+    const coin = (i) => `<i class="pc-coin" style="--i:${i}"></i>`;
+    return `<div class="tx-pay pc" aria-hidden="true">
+      <div class="pc-stage">${[0, 1, 2, 3].map(note).join('')}${[0, 1, 2].map(coin).join('')}
+        <div class="pc-hand">🤲</div>
+        <span class="pq-ok pc-ok"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg></span>
+      </div>
+      <p class="pay-step"><span class="ps-a">${esc(t('Mengira duit tunai…'))}</span><span class="ps-b">${esc(t('Tunai diterima!'))}</span></p>
+      ${amount ? `<p class="pay-amt">${esc(amount)}</p>` : ''}
+    </div>`;
+  }
+
+  function thanks({ title, sub, amount, method, mood, pay } = {}) {
     const sent = mood === 'sent';
+    const calmFx = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const payKind = !sent && !calmFx && (pay === 'qr' || pay === 'cash') ? pay : '';
     const old = document.getElementById('thanksFx');
     if (old) old.remove();
     const word = title || t('Terima kasih!');
@@ -436,9 +473,9 @@
     const hearts = Array.from({ length: 9 }, (_, i) => `<i class="tx-heart" style="left:${(8 + i * 10.5 + Math.random() * 4).toFixed(1)}%;animation-delay:${(0.5 + Math.random() * 1.4).toFixed(2)}s;--w:${(Math.random() * 40 - 20).toFixed(0)}px">${(sent ? ['⭐', '✨', '🎟️', '🌟'] : ['💛', '❤️', '🧡', '💖'])[i % 4]}</i>`).join('');
     const el = document.createElement('div');
     el.id = 'thanksFx';
-    el.className = `thanks-fx${sent ? ' tx-sent' : ''}`;
+    el.className = `thanks-fx${sent ? ' tx-sent' : ''}${payKind ? ` has-pay pay-${payKind}` : ''}`;
     el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="tx-sky" aria-hidden="true">${snow}${hearts}</div><div class="tx-card">
+    el.innerHTML = `${payKind ? payScene(payKind, amount) : ''}<div class="tx-sky" aria-hidden="true">${snow}${hearts}</div><div class="tx-card">
       <div class="tx-burst" aria-hidden="true">${bits}</div>
       <div class="tx-hero" aria-hidden="true">${popMascot('cheer', 130)}
         ${sent ? '<span class="tx-ticket">🎟️</span>' : '<svg class="tx-check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg>'}</div>
@@ -449,8 +486,13 @@
     document.body.appendChild(el);
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
     el.addEventListener('click', close);
-    setTimeout(close, sent ? 2800 : 3800);
-    chime(sent ? 'go' : 'done');
+    // Babak bayaran dahulu (~2.2 saat), kemudian baru "Terima kasih".
+    const PAY_MS = payKind ? 2200 : 0;
+    if (payKind) {
+      chime('go');
+      setTimeout(() => { el.classList.add('paid'); chime('done'); }, PAY_MS);
+    } else chime(sent ? 'go' : 'done');
+    setTimeout(close, PAY_MS + (sent ? 2800 : 3800));
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([60, 40, 60]); } catch { /* iPhone */ }
   }
 
@@ -483,7 +525,7 @@
         const id = `${r.row}${n}`;
         const on = picked.has(id);
         const x = side + (n - 1) * cw;
-        g += `<g class="sp-seat${on ? ' on' : ''}${id === main ? ' main' : ''}" data-s="${esc(id)}" role="button" aria-pressed="${on}" aria-label="${esc(id)}">
+        g += `<g class="sp-seat${on ? ' on' : ''}${id === main ? ' main' : ''}" data-s="${esc(id)}">
           <rect x="${(x + 0.8).toFixed(1)}" y="${(y + 1.5).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(rh - 3).toFixed(1)}" rx="3"/>
           ${cw >= 13 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + rh / 2).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(8, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
       }

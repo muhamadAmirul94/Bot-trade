@@ -66,7 +66,7 @@
     <!-- Babak candy bar semasa pesanan disediakan (hiasan sahaja). -->
     <div class="scene" id="scene" aria-hidden="true" hidden></div>
 
-    <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner" data-i18n-label></svg></div>
+    <div class="map"><svg id="map" role="img" aria-label="Pelan dewan dan kedudukan runner" data-i18n-label></svg><p class="seat-legend" id="seatLegend" hidden></p></div>
     <button class="crew-btn" id="crewBtn" type="button" data-i18n>👀 Ketik crew untuk lihat apa yang dibawa</button>
 
     <div class="hero" style="margin-top:14px">
@@ -129,8 +129,8 @@
     </div>
     <p class="small muted" id="mvHint" style="margin:8px 2px 0"></p>
     <div class="seat-plan" id="mvPlanBox" hidden>
-      <div class="sp-head"><span class="small muted" data-i18n>Atau tekan kerusi pada pelan. Datang ramai? Tekan kerusi pertama, kemudian kerusi terakhir.</span></div>
-      <svg id="mvPlan" class="sp-svg" role="group" aria-label="Pelan kerusi"></svg>
+      <div class="sp-head"><span class="small muted" data-i18n>Semak pelan: kerusi yang anda taip menyala. Kerusi merah jambu = tempat makanan dihantar.</span></div>
+      <svg id="mvPlan" class="sp-svg" aria-hidden="true"></svg>
       <div class="sp-pick" id="mvPick" hidden></div>
     </div>
     <p class="mv-to" id="mvTo" hidden></p>
