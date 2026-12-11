@@ -1291,3 +1291,15 @@ a.mine-row.cur { border-color: rgba(255,204,51,.55); background: rgba(255,204,51
 .pk[data-step="confirm"] small { color: #6fe0a2; font-weight: 700; }
 .pk-more { color: var(--muted, #a99aa0); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .pk.in, .pk-dot { animation: none; } }
+/* Staff: penonton tambah item / pesan lagi (live) */
+.pk-kind { font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+.pk-add { border-color: rgba(255,170,60,.6); background: rgba(255,170,60,.12); }
+.pk-add .pk-kind { color: #ffb347; }
+.pk-again { border-color: rgba(166,107,255,.55); background: rgba(166,107,255,.12); }
+.pk-again .pk-kind { color: #c39bff; }
+.pk-cart { font-style: normal; font-weight: 800; color: #f4f1f2; }
+.adding-live { display: flex; align-items: center; gap: 6px; background: rgba(255,170,60,.18); color: #ffcf8a; border: 1px solid rgba(255,170,60,.5); }
+.adding-live .pk-dot { background: #ffb347; animation: addDot 1.2s ease-out infinite; }
+@keyframes addDot { 0% { box-shadow: 0 0 0 0 rgba(255,179,71,.8); } 100% { box-shadow: 0 0 0 8px rgba(255,179,71,0); } }
+.is-adding { box-shadow: 0 0 0 2px rgba(255,170,60,.7), 0 0 18px rgba(255,170,60,.25); }
+@media (prefers-reduced-motion: reduce) { .adding-live .pk-dot { animation: none; } }

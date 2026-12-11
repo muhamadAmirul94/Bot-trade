@@ -227,11 +227,16 @@
     if (sock) sock.emit('seats:watch', state.showing ? state.showing.id : 0);
   }
   function sendPicking(force) {
-    if (!sock || IS_ADD) return;
+    if (!sock) return;
     clearTimeout(pickTimer);
     pickTimer = setTimeout(() => {
       const seats = state.step === 'seat' ? rangeSeats() : (state.seats.length ? state.seats : [state.seat]).filter(Boolean);
-      const msg = state.showing ? { showing: state.showing.id, seats, step: state.step } : null;
+      const lines = cartLines();
+      const items = lines.reduce((a, l) => a + l.qty, 0);
+      const total_cents = cartTotal();
+      // Tambah item / pesan lagi: pelayan ambil dewan dan kerusi dari pesanan asal (token).
+      const msg = ADD ? (ADD.order ? { order: { id: Number(ADD.id), t: ADD.t }, kind: ADD.kind, step: state.step, items, total_cents } : null)
+        : state.showing ? { showing: state.showing.id, seats, step: state.step, items, total_cents } : null;
       const key = JSON.stringify(msg);
       if (!force && key === pickLast) return;
       pickLast = key;
@@ -390,6 +395,7 @@
     const cur = state.cart.get(key);
     if (qtyOf(code) >= 20) return;
     state.cart.set(key, { code, options, qty: (cur ? cur.qty : 0) + 1 });
+    sendPicking();
   }
 
   // Kurangkan item: untuk item berpilihan, kurangkan yang terakhir ditambah.
@@ -398,6 +404,7 @@
     if (!key) return;
     const l = state.cart.get(key);
     if (l.qty > 1) l.qty--; else state.cart.delete(key);
+    sendPicking();
   }
 
   function cartLines() {

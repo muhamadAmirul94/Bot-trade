@@ -682,14 +682,28 @@ function createApp(config) {
       socket.emit('seats', { showing: sid, ...O.seatStatus(db, sid, now()) });
     });
     socket.on('picking', (m) => {
-      const s = m && Number(m.showing) ? pickShowing.get(Number(m.showing)) : null;
+      // Tambah item / pesan lagi: tayangan, kerusi dan nombor diambil dari pesanan asal (token dibuktikan).
+      let ref = null;
+      if (m && m.order && Number(m.order.id)) {
+        const row = O.getOrderRow(db, Number(m.order.id));
+        if (row && safeEqual(row.token, String(m.order.t || ''))) ref = row;
+      }
+      const sid = ref ? ref.showing_id : m && Number(m.showing);
+      const s = sid ? pickShowing.get(sid) : null;
       if (!s) { if (picking.delete(socket.id)) pushPicking(); return; }
       if (!picking.has(socket.id) && picking.size >= 300) return;
       const max = Math.max(1, getSettings(db).group_max_seats || 1);
-      const seats = (Array.isArray(m.seats) ? m.seats : []).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z]{1,2}\d{1,3}$/.test(x)).slice(0, max);
+      const seats = ref ? L.seatList(ref.seat, ref.seats)
+        : (Array.isArray(m.seats) ? m.seats : []).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z]{1,2}\d{1,3}$/.test(x)).slice(0, max);
       const step = ['seat', 'menu', 'addon', 'confirm'].includes(m.step) ? m.step : 'seat';
+      const kind = ref ? (m.kind === 'add' ? 'add' : 'again') : 'new';
       const prev = picking.get(socket.id);
-      picking.set(socket.id, { id: prev ? prev.id : ++pickSeq, hall: s.hall_name, film: s.film || '', seats, step, since: prev ? prev.since : Date.now(), at: Date.now() });
+      picking.set(socket.id, {
+        id: prev ? prev.id : ++pickSeq, hall: s.hall_name, film: s.film || '', seats, step, kind,
+        order_id: ref ? ref.id : null, number: ref ? O.orderNumber(ref.id) : '', name: ref ? String(ref.customer_name || '').slice(0, 40) : '',
+        items: Math.max(0, Math.min(99, Number(m.items) || 0)), total_cents: Math.max(0, Math.min(1e6, Number(m.total_cents) || 0)),
+        since: prev ? prev.since : Date.now(), at: Date.now(),
+      });
       pushPicking();
     });
     socket.on('disconnect', () => { if (picking.delete(socket.id)) pushPicking(); });

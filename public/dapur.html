@@ -401,17 +401,37 @@
     const run = seats.length > 1 && seats.every((x) => x.replace(/\d+$/, '') === row) && nums.every((n, i) => !i || n === nums[i - 1] + 1);
     return run ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : seats.join(', ');
   };
+  let pkLast = [];
   function paintPicking(list) {
+    pkLast = list;
     const box = $('picking');
     box.hidden = !list.length;
     $('pkCnt').textContent = list.length;
     const STEP = { seat: ['🪑', t('pilih kerusi')], menu: ['🍿', t('pilih menu')], addon: ['🍿', t('pilih menu')], confirm: ['✅', t('sahkan pesanan')] };
-    const shown = [...list].sort((a, b) => a.since - b.since).slice(0, 12);
+    const KIND = { add: ['➕', t('Tambah item ke {n}')], again: ['🔁', t('Pesan lagi ({n})')] };
+    // Tambah item dahulu (dapur mungkin perlu tunggu sebelum bungkus), kemudian ikut masa mula.
+    const rank = (p) => (p.kind === 'add' ? 0 : p.kind === 'again' ? 1 : 2);
+    const shown = [...list].sort((a, b) => rank(a) - rank(b) || a.since - b.since).slice(0, 12);
     $('pkList').innerHTML = shown.map((p) => {
       const [ico, word] = STEP[p.step] || STEP.seat;
-      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${ico}</span><span class="pk-txt"><b>${esc(p.hall)}</b><span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></span><small>${esc(word)}</small></div>`;
+      const k = KIND[p.kind];
+      const cart = p.items ? `<em class="pk-cart">🛒 ${esc(t('{n} item', { n: p.items }))} · ${rm(p.total_cents)}</em>` : '';
+      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}${k ? ` pk-${p.kind}` : ''}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${k ? k[0] : ico}</span><span class="pk-txt">${k ? `<span class="pk-kind">${esc(k[1].replace('{n}', `#${p.number}`))}${p.name ? ` · ${esc(p.name)}` : ''}</span>` : ''}<b>${esc(p.hall)}</b><span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></span><small>${k ? `${ico} ` : ''}${esc(word)}${cart ? `<br>${cart}` : ''}</small></div>`;
     }).join('') + (list.length > shown.length ? `<div class="pk pk-more">${esc(t('+{n} lagi', { n: list.length - shown.length }))}</div>` : '');
     pkSeen = new Set(list.map((p) => p.id));
+    markAdding();
+  }
+  // Kad pesanan yang penontonnya sedang tambah item: tanda live supaya dapur tunggu sebelum siapkan.
+  function markAdding() {
+    const adding = new Map(pkLast.filter((p) => p.kind === 'add' && p.order_id).map((p) => [String(p.order_id), p]));
+    document.querySelectorAll('.ticket[data-id], .mine-card[data-id]').forEach((card) => {
+      const p = adding.get(card.dataset.id);
+      let tag = card.querySelector(':scope > .adding-live');
+      card.classList.toggle('is-adding', !!p);
+      if (!p) { if (tag) tag.remove(); return; }
+      if (!tag) { tag = document.createElement('div'); tag.className = 'od-tag adding-live'; card.prepend(tag); }
+      tag.innerHTML = `<i class="pk-dot" aria-hidden="true"></i> ${esc(t('Penonton sedang tambah item…'))}${p.items ? ` <b>🛒 ${esc(t('{n} item', { n: p.items }))}</b>` : ''}`;
+    });
   }
   window.addEventListener('sp:picking', (e) => paintPicking(e.detail || []));
 
@@ -485,7 +505,7 @@
     const seqNo = plan && plan.n;
     const qr = o.payment_method === 'qr';
     const n = o.items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
-    return `<div class="card mine-card">
+    return `<div class="card mine-card" data-id="${o.id}">
       <div class="mc-top"><span class="mc-label">🏃 ${t('Hantar sekarang')}</span><span class="small muted">#${esc(o.number)}</span></div>
       ${mvTagOf(o)}
       ${o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : ''}
@@ -578,6 +598,7 @@
     $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(SL(o))}:
         ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${o.cancelled_by_customer ? `${t('dibatalkan penonton')} (${esc(cxReason(o.cancel_reason))})` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}`}</div>`).join('') ||
       `<div class="muted small">${t('Tiada.')}</div>`;
+    markAdding();
   }
 
   const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; $('live').classList.toggle('off', !!m); } });
