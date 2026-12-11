@@ -214,4 +214,8 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - **Crew dalam pelan dewan:** semasa berjalan kaki melangkah, badan beralun, dulang bergoyang, bijirin popcorn melompat dari dulang, garis laju di belakang. Bila sampai: melompat, melambai dan hati kecil terapung.
 - **Skrin Terima kasih:** maskot melompat dengan lencana ✓, popcorn senyum jatuh macam salji, hati terapung naik, huruf melantun masuk dan beralun.
 - **Sejarah pesanan:** baris muncul satu-satu, garis masa "mengisi" ke bawah, ikon 🔄 berpusing sekali, item terbaru berdenyut. Hanya baris baru dianimasikan.
+- **Memuatkan:** maskot popcorn melompat dengan titik bergerak (`SP.loadingMascot(el)`), di halaman pesanan dan senarai dewan.
+- **Pesanan dihantar!:** kali pertama buka pesanan baru (kurang 2 minit, sekali setiap pesanan): maskot gembira, tiket 🎟️ terbang, bintang. Ketik untuk tutup.
+- **Maskot sedih** (`popMascot('sad')`) dengan air mata menitis bila pesanan dibatalkan.
+- **Ikon status melantun masuk** setiap kali status bertukar, dan **minit ETA bergolek** bila nombor berubah.
 - Semua animasi dikurangkan bila telefon set "Kurangkan gerakan" (Reduce Motion).

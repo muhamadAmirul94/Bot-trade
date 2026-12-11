@@ -417,7 +417,8 @@
    * Skrin "Terima kasih!" penuh: tanda ✓ dilukis, huruf melompat, popcorn meletup.
    * Tutup sendiri selepas ~3 saat atau bila diketik.
    */
-  function thanks({ title, sub, amount, method } = {}) {
+  function thanks({ title, sub, amount, method, mood } = {}) {
+    const sent = mood === 'sent';
     const old = document.getElementById('thanksFx');
     if (old) old.remove();
     const word = title || t('Terima kasih!');
@@ -432,15 +433,15 @@
     // Popcorn senyum jatuh macam salji + hati terapung naik.
     const kernel = '<svg viewBox="-10 -10 20 20"><circle cx="-3" cy="-1" r="5" fill="#ffd86b"/><circle cx="3" cy="-2" r="5" fill="#fff1c2"/><circle cx="0" cy="3" r="5.4" fill="#ffe9a8"/><circle cx="-2" cy="1.6" r=".9" fill="#2a1f24"/><circle cx="2.2" cy="1.6" r=".9" fill="#2a1f24"/><path d="M-1.4 3.6 Q0 5 1.4 3.6" stroke="#2a1f24" stroke-width=".8" fill="none" stroke-linecap="round"/></svg>';
     const snow = Array.from({ length: 18 }, () => `<i class="tx-snow" style="left:${(Math.random() * 100).toFixed(1)}%;--d:${(2.2 + Math.random() * 1.6).toFixed(2)}s;--w:${(Math.random() * 60 - 30).toFixed(0)}px;--s:${(0.7 + Math.random() * 0.8).toFixed(2)};animation-delay:${(Math.random() * 1.2).toFixed(2)}s">${kernel}</i>`).join('');
-    const hearts = Array.from({ length: 9 }, (_, i) => `<i class="tx-heart" style="left:${(8 + i * 10.5 + Math.random() * 4).toFixed(1)}%;animation-delay:${(0.5 + Math.random() * 1.4).toFixed(2)}s;--w:${(Math.random() * 40 - 20).toFixed(0)}px">${['💛', '❤️', '🧡', '💖'][i % 4]}</i>`).join('');
+    const hearts = Array.from({ length: 9 }, (_, i) => `<i class="tx-heart" style="left:${(8 + i * 10.5 + Math.random() * 4).toFixed(1)}%;animation-delay:${(0.5 + Math.random() * 1.4).toFixed(2)}s;--w:${(Math.random() * 40 - 20).toFixed(0)}px">${(sent ? ['⭐', '✨', '🎟️', '🌟'] : ['💛', '❤️', '🧡', '💖'])[i % 4]}</i>`).join('');
     const el = document.createElement('div');
     el.id = 'thanksFx';
-    el.className = 'thanks-fx';
+    el.className = `thanks-fx${sent ? ' tx-sent' : ''}`;
     el.setAttribute('role', 'status');
     el.innerHTML = `<div class="tx-sky" aria-hidden="true">${snow}${hearts}</div><div class="tx-card">
       <div class="tx-burst" aria-hidden="true">${bits}</div>
       <div class="tx-hero" aria-hidden="true">${popMascot('cheer', 130)}
-        <svg class="tx-check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg></div>
+        ${sent ? '<span class="tx-ticket">🎟️</span>' : '<svg class="tx-check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M29 52 L44 66 L72 37"/></svg>'}</div>
       <h2 class="tx-title" aria-label="${esc(word)}">${letters}</h2>
       ${amount ? `<p class="tx-amount">${esc(amount)}${method ? ` <small>${esc(method)}</small>` : ''}</p>` : ''}
       ${sub ? `<p class="tx-sub">${esc(sub)}</p>` : ''}
@@ -448,8 +449,8 @@
     document.body.appendChild(el);
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
     el.addEventListener('click', close);
-    setTimeout(close, 3800);
-    chime('done');
+    setTimeout(close, sent ? 2800 : 3800);
+    chime(sent ? 'go' : 'done');
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([60, 40, 60]); } catch { /* iPhone */ }
   }
 
@@ -502,16 +503,24 @@
     const rot = (cx, cy, a, b, dur, begin = '0s') => A(`<animateTransform attributeName="transform" type="rotate" values="${a} ${cx} ${cy};${b} ${cx} ${cy};${a} ${cx} ${cy}" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>`);
     const walk = mode === 'walk';
     const cheer = mode === 'cheer';
+    const sad = mode === 'sad';
     const step = '.46s';
     const bob = walk ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.6;0 0" dur=".23s" repeatCount="indefinite"/>`)
       : cheer ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0" dur=".7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".3 0 .5 1;.5 0 .7 1"/>`)
+      : sad ? A(`<animateTransform attributeName="transform" type="rotate" values="-3 0 0;3 0 0;-3 0 0" dur="3s" repeatCount="indefinite"/>`)
       : A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -.8;0 0" dur="2.4s" repeatCount="indefinite"/>`);
     const blink = A(`<animate attributeName="ry" values="2.1;2.1;.25;2.1" keyTimes="0;.92;.96;1" dur="3.6s" repeatCount="indefinite"/>`);
-    const eyes = cheer
+    const tear = A(`<path d="M-5.6 -18.6 q-1.6 2.6 0 3.6 q1.6 -1 0 -3.6 z" fill="#7ec8ff"><animateTransform attributeName="transform" type="translate" values="0 0;0 9" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.75;1" dur="1.6s" repeatCount="indefinite"/></path>`);
+    const eyes = sad
+      ? `<path d="M-8 -22.8 L-3.4 -24.6 M8 -22.8 L3.4 -24.6" stroke="#2a1f24" stroke-width="1.2" stroke-linecap="round"/>
+         <ellipse cx="-5.2" cy="-20.6" rx="1.7" ry="1.9" fill="#2a1f24">${blink}</ellipse><ellipse cx="5.2" cy="-20.6" rx="1.7" ry="1.9" fill="#2a1f24">${blink}</ellipse>${tear}`
+      : cheer
       ? '<path d="M-7.4 -21.6 q2.2 -2.6 4.4 0 M3 -21.6 q2.2 -2.6 4.4 0" stroke="#2a1f24" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
       : `<ellipse cx="-5.2" cy="-21.4" rx="1.9" ry="2.1" fill="#2a1f24">${blink}</ellipse><ellipse cx="5.2" cy="-21.4" rx="1.9" ry="2.1" fill="#2a1f24">${blink}</ellipse>
          <circle cx="-4.6" cy="-22.2" r=".6" fill="#fff"/><circle cx="5.8" cy="-22.2" r=".6" fill="#fff"/>`;
-    const mouth = cheer
+    const mouth = sad
+      ? '<path d="M-2.8 -14.6 Q0 -17.2 2.8 -14.6" stroke="#2a1f24" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
+      : cheer
       ? '<path d="M-3.4 -17.6 Q0 -12.6 3.4 -17.6 Z" fill="#7d0d22"/><path d="M-1.6 -15.2 Q0 -13.9 1.6 -15.2" stroke="#ff8a9a" stroke-width="1.2" fill="none"/>'
       : '<path d="M-2.6 -17.4 Q0 -15 2.6 -17.4" stroke="#2a1f24" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
     const arms = cheer
@@ -538,7 +547,16 @@
     </svg>`;
   }
 
-  window.SP = { popMascot, seatPlan, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  /** Isi elemen "Memuatkan…" dengan maskot popcorn melompat (teks asal kekal di bawah). */
+  function loadingMascot(el) {
+    if (!el || el.dataset.mascot) return;
+    el.dataset.mascot = '1';
+    const txt = el.textContent.trim().replace(/(…|\.{3})$/, '');
+    el.classList.add('loading-pop');
+    el.innerHTML = `${popMascot('cheer', 64)}<span class="lp-shadow" aria-hidden="true"></span><span class="lp-txt">${esc(txt)}<b class="lp-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></b></span>`;
+  }
+
+  window.SP = { loadingMascot, popMascot, seatPlan, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

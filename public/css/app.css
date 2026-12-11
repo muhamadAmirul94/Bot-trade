@@ -1132,3 +1132,34 @@ a.mine-row.cur { border-color: rgba(255,204,51,.55); background: rgba(255,204,51
 @media (prefers-reduced-motion: reduce) { .log-list li.last-ev .lg-ic::after { animation: none; opacity: 0; } }
 /* Staff: sejarah tukar kerusi penuh */
 .mv-chain { font-size: 12px; opacity: .9; margin-top: 2px; }
+
+/* Memuatkan: maskot popcorn melompat */
+.loading-pop { display: grid; justify-items: center; gap: 2px; padding: 28px 0 18px; }
+.loading-pop .pop-mascot { width: 64px; height: auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.4)); }
+.loading-pop .lp-shadow { width: 34px; height: 6px; margin-top: -6px; border-radius: 50%; background: rgba(0,0,0,.35); animation: lpShadow .7s ease-in-out infinite; }
+.loading-pop .lp-txt { margin-top: 8px; font-weight: 700; color: var(--mute); }
+.lp-dots i { font-style: normal; display: inline-block; animation: lpDot 1.2s ease-in-out infinite; }
+.lp-dots i:nth-child(2) { animation-delay: .2s; }
+.lp-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes lpShadow { 50% { transform: scaleX(.6); opacity: .5; } }
+@keyframes lpDot { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* "Pesanan dihantar!": latar emas-merah, tiket terbang */
+.thanks-fx.tx-sent { background: radial-gradient(circle at 50% 42%, #5a1a24, #0c0508 62%); }
+.tx-sent .tx-title { color: #ffe08a; }
+.tx-ticket { position: absolute; right: -14px; bottom: 30px; font-size: 44px; animation: txTicket 1.4s .3s cubic-bezier(.3,1.4,.5,1) both; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
+@keyframes txTicket { 0% { opacity: 0; transform: translate(-40px, 30px) rotate(-40deg) scale(.4); } 60% { opacity: 1; transform: translate(4px, -10px) rotate(12deg) scale(1.1); } 100% { opacity: 1; transform: rotate(8deg); } }
+
+/* Ikon status melantun masuk */
+.hero-art.swap { animation: heroSwap .6s cubic-bezier(.2,1.6,.4,1); }
+@keyframes heroSwap { 0% { transform: scale(.3) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.15) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+.hero-art .pop-mascot { width: 54px; height: 70px; margin-top: 2px; }
+
+/* Minit ETA bergolek */
+#eta { display: inline-block; }
+#eta.roll { animation: etaRoll .5s cubic-bezier(.3,1.5,.5,1); }
+@keyframes etaRoll { 0% { transform: translateY(-60%); opacity: 0; filter: blur(2px); } 100% { transform: none; opacity: 1; filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-pop .lp-shadow, .lp-dots i, .tx-ticket, .hero-art.swap, #eta.roll { animation: none !important; }
+}

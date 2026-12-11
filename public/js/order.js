@@ -6,6 +6,7 @@
   const q = new URLSearchParams(location.search);
   const id = q.get('id');
   const tok = q.get('t');
+  SP.loadingMascot(document.getElementById('loading'));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   SP.popcornSky($('pops'));
@@ -113,7 +114,7 @@
       <g class="walk"><circle cx="34" cy="14" r="7" fill="#f4c8a0"/><path d="M27 12c1-6 13-7 14 0z" fill="#3a2a2f"/><path d="M26 24h16l2 22H24z" fill="#c21a3a"/><path d="M27 12c0-2 3-6 7-6s7 4 7 6z" fill="#7d0d22"/><path d="M37 11h8v2h-8z" fill="#ffcc33"/><path d="M28 46l-4 20M40 46l4 20" stroke="#3a2a2f" stroke-width="5" stroke-linecap="round"/>
       <path d="M42 28l10 2" stroke="#f4c8a0" stroke-width="4" stroke-linecap="round"/><rect x="44" y="24" width="16" height="4" rx="2" fill="#f4f1f2"/><g transform="translate(46 4) scale(.3)">${SP.art.PARTS.bucket('classic')}</g></g></svg>`,
     delivered: () => `<svg viewBox="0 0 60 72"><circle class="burst" cx="30" cy="36" r="26" fill="#2fbf71"/><path class="tick" d="M17 37l9 9 18-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    cancelled: () => `<svg viewBox="0 0 60 72"><circle cx="30" cy="36" r="26" fill="#4a444c"/><path d="M20 26l20 20M40 26L20 46" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
+    cancelled: () => SP.popMascot('sad', 60),
   };
   // Bunyi notifikasi untuk pelanggan (masa tambahan, siap, dalam perjalanan, sampai).
   // Pelayar perlukan satu ketik dahulu; selepas itu bunyi dibenarkan sepanjang laman dibuka.
@@ -417,7 +418,12 @@
       $('etaClock').textContent = '';
     } else {
       $('etaLabel').textContent = t('Anggaran sampai');
-      $('eta').textContent = `${o.eta_minutes} min`;
+      const etaTxt = `${o.eta_minutes} min`;
+      // Nombor minit bergolek bila berubah (cth. 10 -> 9).
+      if ($('eta').textContent && $('eta').textContent !== etaTxt && /min$/.test($('eta').textContent)) {
+        $('eta').classList.remove('roll'); void $('eta').offsetWidth; $('eta').classList.add('roll');
+      }
+      $('eta').textContent = etaTxt;
       $('etaClock').textContent = clock(Date.now() + o.eta_minutes * 60000);
     }
 
@@ -450,6 +456,14 @@
         else if (o.status === 'cancelled') notify('info', [400]);
       }
       $('heroArt').innerHTML = (HERO[o.status] || HERO.new)();
+      // Ikon status melantun masuk setiap kali status bertukar.
+      if (!first) { $('heroArt').classList.remove('swap'); void $('heroArt').offsetWidth; $('heroArt').classList.add('swap'); }
+      // Kali pertama buka pesanan yang baru dihantar: sambutan "Pesanan dihantar!" (sekali sahaja).
+      if (first && o.status === 'new' && Date.now() - o.times.created < 2 * 60000) {
+        let seenSent = false;
+        try { seenSent = !!sessionStorage.getItem(`sp_sent_${tok}`); sessionStorage.setItem(`sp_sent_${tok}`, '1'); } catch { /* abaikan */ }
+        if (!seenSent) SP.thanks({ title: t('Pesanan dihantar!'), sub: t('Candy bar dah terima pesanan anda. Kami sediakan sekarang!'), mood: 'sent' });
+      }
       if (!first) { $('statusTitle').classList.remove('change'); void $('statusTitle').offsetWidth; $('statusTitle').classList.add('change'); }
       if (o.status === 'delivered' && (!first || Date.now() - o.times.delivered < 10 * 60000)) {
         // Skrin terima kasih sekali sahaja untuk setiap pesanan (bukan setiap kali muat semula).

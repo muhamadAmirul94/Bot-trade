@@ -5,6 +5,7 @@
   const pic = (m) => (m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m));
   const BADGE = { hot: () => `<span class="badge hot">${t('Paling laris')}</span>`, new: () => `<span class="badge new">${t('Baru')}</span>` };
   const $ = (id) => document.getElementById(id);
+  SP.loadingMascot(document.querySelector('#halls .empty'));
   $('logo').innerHTML = SP.LOGO;
 
   const state = {

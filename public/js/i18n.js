@@ -263,6 +263,8 @@ window.SP_EN = {
   'Faham, kerusi baru': 'Got it, new seat',
   '{name} sedang menghantar. Beritahu dia kerusi baru!': '{name} is delivering. Tell them the new seat!',
   'Kerusi ditukar': 'Seat changed',
+  'Pesanan dihantar!': 'Order sent!',
+  'Candy bar dah terima pesanan anda. Kami sediakan sekarang!': 'The candy bar has your order. We\'re preparing it now!',
   'Sejarah pesanan ini': 'This order\'s history',
   '🔒 Rekod ini disimpan oleh sistem dan sama dengan rekod candy bar. Ia tidak boleh diubah atau dipadam.': '🔒 This record is kept by the system and matches the candy bar\'s record. It cannot be changed or deleted.',
   'Pesanan saya dari telefon ini': 'My orders from this phone',
