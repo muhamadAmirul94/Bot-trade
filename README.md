@@ -59,6 +59,35 @@ npm run stress -- --help                         # semua pilihan
 
 Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampai, barisan dapur, masa respon setiap endpoint, serta CPU dan RAM server. Untuk uji server sebenar sebelum buka: `STAFF_PIN=xxxx npm run stress -- --url https://justscan.my --sungguh`. Pesanan ujian masuk ke sistem sebenar, jadi buat backup dahulu dan pulihkan selepas itu (`pasang/linux/pulih.sh`).
 
+Setiap penonton dalam ujian juga buka socket live seperti telefon sebenar: tengok pelan kerusi (`seats:watch`) dan hantar status memilih (kerusi → menu → sahkan) selama `--pilih 20-60` saat. Jadi panel "Penonton sedang memilih" dan pelan kerusi kelabu turut diuji.
+
+Keputusan sebelum lancar (300 penonton memilih serentak, 300 pesanan dalam 20 saat, 26 skrin staff): 300/300 berjaya, tiada ralat, 95% permintaan siap dalam 104 ms, CPU purata 19%, RAM 159 MB. Mod kilat 1000 pesanan dalam satu saat: semua berjaya, cuma lambat (sehingga ~5 saat). Senarai skrin staff dikira sekali dan dikongsi semua skrin (cache 1 saat, dibuang setiap kali pesanan berubah), dan jadual pesanan ada index pada (tayangan, kerusi).
+
+## Di mana data disimpan
+
+| Apa | Lokasi di server |
+| --- | --- |
+| Semua pesanan, menu, dewan, tetapan, staff, laporan | `/opt/scanpesan/data/app.db` (SQLite, + `app.db-wal`) |
+| Backup harian (dalam server yang sama, 14 hari) | `/opt/scanpesan/data/backup/app-YYYY-MM-DD.db` |
+| Gambar menu | `/opt/scanpesan/data/menu-photo/` |
+| QR DuitNow | `/opt/scanpesan/data/duitnow*` |
+| PIN admin/staff, alamat awam | `/opt/scanpesan/config.env` (rahsia, chmod 600) |
+| Kunci sesi log masuk | `/opt/scanpesan/data/session-secret` |
+| Kod sistem (boleh dipasang semula dari GitHub) | `~/justscan` → disalin ke `/opt/scanpesan` |
+
+## Backup ke luar server (setiap malam)
+
+Backup harian di atas masih dalam droplet yang sama. Jika droplet rosak/terpadam, ia hilang sekali. `pasang/linux/backup-luar.sh` hantar satu fail `.tar.gz` (app.db + gambar menu + QR DuitNow, tanpa PIN) ke luar setiap malam jam 3:30 pagi waktu Malaysia:
+
+```bash
+sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh telegram   # ke bot Telegram sendiri (paling mudah)
+sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh rclone     # atau ke Google Drive melalui rclone
+sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh sekarang   # hantar sekarang
+sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh status     # jadual + hantaran terakhir
+```
+
+Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo bash /opt/scanpesan/pasang/linux/pulih.sh justscan-backup-....tar.gz`. Pangkalan data, gambar menu dan QR DuitNow dipulihkan sekali.
+
 ## Tetapan (environment variables)
 
 | Nama | Default | Keterangan |

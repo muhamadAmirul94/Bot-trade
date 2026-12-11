@@ -42,6 +42,7 @@ const RUNNERS = Number(opt('runner', KILAT ? 10 : 4));
 const SCREENS = Number(opt('skrin', 4)); // skrin dapur/runner lain yang hanya memaparkan
 const COOK = range(opt('masak', KILAT ? '0' : '20-40')); // saat untuk sediakan satu pesanan
 const WALK = range(opt('hantar', KILAT ? '0' : '15-30')); // saat untuk hantar ke kerusi
+const PICK = range(opt('pilih', KILAT ? '0' : '20-60')); // saat penonton pilih kerusi & menu (socket live)
 const RETRY = Number(opt('cuba-semula', KILAT ? 0 : 3)); // kali penonton cuba lagi bila dapur penuh
 const RETRY_WAIT = Number(opt('tunggu', 20)); // saat sebelum cuba lagi
 const LIMIT = opt('had-dapur', KILAT ? '0' : '') ; // had pesanan serentak di dapur ('' = ikut tetapan, 0 = tiada had)
@@ -52,7 +53,7 @@ const STAFF_PIN = process.env.STAFF_PIN || '1111';
 if (argv.includes('--help') || argv.includes('-h')) {
   console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   console.log(`Pilihan: --order N  --masa SAAT  --dapur N  --serentak-masak N  --runner N  --skrin N
-         --masak 20-40  --hantar 15-30  --cuba-semula N  --tunggu SAAT  --had-dapur N (0 = tiada had)
+         --pilih 20-60  --masak 20-40  --hantar 15-30  --cuba-semula N  --tunggu SAAT  --had-dapur N (0 = tiada had)
          --kilat  --url URL --sungguh`);
   process.exit(0);
 }
@@ -154,6 +155,8 @@ function sampleUsage() {
 }
 
 // ---------- penonton ----------
+const pickStat = { events: 0, maxList: 0, maxBytes: 0, lag: [], seatEvents: 0, seatLag: [] };
+const seatPosted = new Map(); // showing id -> masa pesanan terakhir (untuk ukur kelajuan 'kerusi diambil')
 const stat = { ok: 0, gave_up: 0, rejected: {}, retries: 0, delivered: 0, e2e: [], placeTimes: [] };
 const usedSeats = new Set();
 let showings = [];
@@ -196,10 +199,32 @@ async function customer(i) {
   const items = randomItems();
   const total = items.reduce((s, it) => s + menu.find((m) => m.code === it.code).price_cents * it.qty, 0);
   const payment = total > 8000 || Math.random() < 0.6 ? 'qr' : 'cash';
+  // Penonton pilih kerusi & menu: socket live (pelan kerusi + panel 'sedang memilih' di skrin staff).
+  const browse = rnd(...PICK) * 1000;
+  const ps = sock();
+  sockets.add(ps);
+  ps.on('connect', () => { ps.emit('seats:watch', sh.id); ps.emit('picking', { showing: sh.id, seats: [], step: 'seat' }); });
+  ps.on('seats', (m) => {
+    pickStat.seatEvents++;
+    const t = seatPosted.get(m.showing);
+    if (t && Date.now() - t < 5000) pickStat.seatLag.push(Date.now() - t);
+  });
+  const steps = [
+    { seats: [seat], step: 'seat' },
+    { seats: [seat], step: 'menu', cart: items.slice(0, 1) },
+    { seats: [seat], step: 'menu', cart: items },
+    { seats: [seat], step: 'confirm', cart: items },
+  ];
+  for (const st of steps) {
+    await sleep(browse / steps.length);
+    if (ps.connected) ps.emit('picking', { showing: sh.id, ...st });
+  }
   const t0 = Date.now();
   for (let attempt = 0; ; attempt++) {
     const r = await api('POST', '/api/public/orders', { showingId: sh.id, seat, items, payment, note: `UJIAN STRES #${i + 1}` });
     if (r.status === 201) {
+      seatPosted.set(sh.id, Date.now());
+      ps.close(); sockets.delete(ps);
       stat.ok++;
       stat.placeTimes.push(Date.now());
       await api('GET', `/api/public/orders/${r.body.id}?t=${r.body.token}`);
@@ -209,6 +234,7 @@ async function customer(i) {
     if (code === 'busy' && attempt < RETRY) { stat.retries++; await sleep(RETRY_WAIT * 1000); continue; }
     stat.rejected[code] = (stat.rejected[code] || 0) + 1;
     if (code === 'busy') stat.gave_up++;
+    ps.close(); sockets.delete(ps);
     return;
   }
 }
@@ -258,6 +284,16 @@ async function screen(role, i) {
   const s = sock(cookie);
   sockets.add(s);
   s.on('orders:changed', refresh);
+  s.on('picking', (l) => {
+    if (!Array.isArray(l)) return;
+    pickStat.events++;
+    pickStat.maxList = Math.max(pickStat.maxList, l.length);
+    pickStat.last = l.length;
+    if (pickStat.events % 10 === 0) pickStat.maxBytes = Math.max(pickStat.maxBytes, JSON.stringify(l).length);
+    const at = Math.max(0, ...l.map((e) => e.at || 0));
+    // Ukur hanya bila ada isyarat baru (bukan bila penonton keluar dari senarai).
+    if (at > (pickStat.lastAt || 0) && !URL_ARG) { pickStat.lastAt = at; pickStat.lag.push(Date.now() - at); }
+  });
   s.on('connect', refresh);
   await refresh();
   return { api, list: () => list, refresh, close: () => { s.close(); sockets.delete(s); } };
@@ -348,7 +384,7 @@ async function runnerWorker(i) {
     maxQueue = Math.max(maxQueue, q);
     queueSeries.push(q);
     const cpu = usage.cpu.length ? ` | CPU ${Math.round(usage.cpu[usage.cpu.length - 1])}%` : '';
-    process.stdout.write(`\r   ${fmtMin(Date.now() - tStart)}  dihantar ${stat.ok}/${N}  ditolak ${Object.values(stat.rejected).reduce((a, b) => a + b, 0)}  dapur ${q}  sampai ${stat.delivered}  socket ${sockets.size}${cpu}      `);
+    process.stdout.write(`\r   ${fmtMin(Date.now() - tStart)}  memilih ${pickStat.last || 0}  dihantar ${stat.ok}/${N}  ditolak ${Object.values(stat.rejected).reduce((a, b) => a + b, 0)}  dapur ${q}  sampai ${stat.delivered}  socket ${sockets.size}${cpu}      `);
   }, 1000);
 
   // Penonton datang secara rawak dalam tempoh SPREAD saat.
@@ -383,6 +419,10 @@ async function runnerWorker(i) {
     console.log(`   Kadar pesanan masuk : ${(stat.ok / secs).toFixed(1)} pesanan/saat`);
   }
   console.log(`   Barisan dapur max   : ${maxQueue} pesanan`);
+  console.log('\n👀 LIVE (pelan kerusi & panel "sedang memilih")');
+  console.log(`   Paling ramai memilih serentak : ${pickStat.maxList} penonton (saiz senarai ke staff ${Math.round(pickStat.maxBytes / 1024)} KB)`);
+  if (pickStat.lag.length) console.log(`   Kemas kini ke skrin staff     : ${pickStat.events} kali, median ${fmtMs(pct(pickStat.lag, 50))}, 95% ${fmtMs(pct(pickStat.lag, 95))}`);
+  if (pickStat.seatLag.length) console.log(`   Kerusi diambil → pelan kelabu  : ${pickStat.seatEvents} kemas kini, median ${fmtMs(pct(pickStat.seatLag, 50))}, 95% ${fmtMs(pct(pickStat.seatLag, 95))}`);
 
   console.log('\n⏱️  MASA RESPON SERVER');
   console.log('   Endpoint                             bil.     median     95%       max');

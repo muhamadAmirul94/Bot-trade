@@ -82,7 +82,10 @@ function createApp(config) {
   // paling kerap sekali setiap 250 ms, supaya 100 pesanan serentak tidak jadi 100 muat semula.
   let staffTimer = null;
   let staffLast = 0;
+  // Senarai staff dikira sekali dan dikongsi semua skrin (waktu puncak: puluhan skrin muat serentak).
+  let staffCache = null;
   const staffChanged = () => {
+    staffCache = null;
     if (staffTimer) return;
     const wait = Math.max(0, staffLast + 250 - Date.now());
     staffTimer = setTimeout(() => {
@@ -313,7 +316,11 @@ function createApp(config) {
   api.get('/auth/me', (req, res) => res.json(user(req)));
 
   // ---------- staff (dapur + runner, satu peranan) ----------
-  api.get('/staff/orders', requireRole('kitchen', 'runner'), wrap((req, res) => res.json(O.staffOrders(db, now()))));
+  api.get('/staff/orders', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    const t = Date.now();
+    if (!staffCache || t - staffCache.at > 1000) staffCache = { at: t, json: JSON.stringify(O.staffOrders(db, now())) };
+    res.type('json').send(staffCache.json);
+  }));
 
   api.post('/staff/orders/:id/advance', requireRole('kitchen', 'runner'), wrap((req, res) => {
     const row = O.advanceOrder(db, req.params.id, user(req), now());
@@ -692,7 +699,7 @@ function createApp(config) {
       const sid = ref ? ref.showing_id : m && Number(m.showing);
       const s = sid ? pickShowing.get(sid) : null;
       if (!s) { if (picking.delete(socket.id)) pushPicking(); return; }
-      if (!picking.has(socket.id) && picking.size >= 300) return;
+      if (!picking.has(socket.id) && picking.size >= 1500) return;
       const max = Math.max(1, getSettings(db).group_max_seats || 1);
       const seats = ref ? L.seatList(ref.seat, ref.seats)
         : (Array.isArray(m.seats) ? m.seats : []).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z]{1,2}\d{1,3}$/.test(x)).slice(0, max);

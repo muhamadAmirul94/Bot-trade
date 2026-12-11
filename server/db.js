@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_seat ON orders(showing_id, seat);
 CREATE TABLE IF NOT EXISTS blocked_devices (
   device TEXT PRIMARY KEY,
   until INTEGER NOT NULL
@@ -188,6 +189,7 @@ function openDb(file) {
   for (const [col, type] of [['added_at', 'INTEGER'], ['add_count', 'INTEGER NOT NULL DEFAULT 0'], ['group_id', 'INTEGER'], ['rating', 'INTEGER'], ['rating_note', "TEXT NOT NULL DEFAULT ''"], ['rated_at', 'INTEGER'], ['cancelled_by_customer', 'INTEGER NOT NULL DEFAULT 0'], ['moved_at', 'INTEGER'], ['move_count', 'INTEGER NOT NULL DEFAULT 0'], ['moved_from', "TEXT NOT NULL DEFAULT ''"], ['seats', "TEXT NOT NULL DEFAULT ''"], ['move_log', "TEXT NOT NULL DEFAULT ''"]]) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_orders_group ON orders(group_id)');
   // Item yang dicadangkan di halaman tambahan (add-on) sebelum sahkan. Tiada yang ditanda = pilihan automatik.
   if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'addon')) db.exec('ALTER TABLE menu ADD COLUMN addon INTEGER NOT NULL DEFAULT 0');
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).
