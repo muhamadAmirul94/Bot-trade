@@ -521,11 +521,30 @@
       + `<rect${D}${fd} x="${f(x + w * 0.1)}" y="${f(y + h * 0.66)}" width="${f(w * 0.8)}" height="${f(h * 0.3)}" rx="${f(h * 0.12)}"/>`;
   }
 
+  /**
+   * Grid kerusi dengan lorong macam pelan TGV (blok kiri | tengah | kanan).
+   * Lorong dikesan dari baris paling depan: kalau baris depan lebih pendek (cth A3-16 dalam dewan 1-18),
+   * kerusi 1-2 dan 17-18 jadi blok kiri/kanan. Pulang { max, cw, x(n), aisles }; x(n) = tepi kiri ruang kerusi n.
+   */
+  function seatGrid(rows, W, side, gap = 0.9) {
+    const max = Math.max(...rows.map((r) => r.to));
+    const f = rows[0] || {};
+    const bean = /beanie|bean bag|beanbag/i.test(f.type || '');
+    const aisles = [];
+    if (!bean && rows.length > 1) {
+      if (f.from > 1) aisles.push(f.from - 1);
+      if (f.to < max) aisles.push(f.to);
+    }
+    const cw = (W - side * 2) / (max + gap * aisles.length);
+    const x = (n) => side + (n - 1 + gap * aisles.filter((a) => a < n).length) * cw;
+    return { max, cw, x, aisles };
+  }
+
   function seatPlan(svg, rows, picked, main, row) {
     const missOf = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
-    const maxSeat = Math.max(...rows.map((r) => r.to));
     const W = 340, side = 20, top = 22;
-    const cw = (W - side * 2) / maxSeat;
+    const grid = seatGrid(rows, W, side);
+    const cw = grid.cw;
     const rh = Math.min(22, Math.max(14, cw * 1.15));
     const H = top + rows.length * rh + 6;
     let g = '';
@@ -539,10 +558,10 @@
         if (miss.has(n)) continue;
         const id = `${r.row}${n}`;
         const on = picked.has(id);
-        const x = side + (n - 1) * cw;
+        const x = grid.x(n);
         g += `<g class="sp-seat${on ? ' on' : ''}${id === main ? ' main' : ''}" data-s="${esc(id)}">
           ${seatIcon(x + 1.1, y + 1.5, cw - 2.2, rh - 3, '', '', ['sb', 'sd'])}
-          ${cw >= 13 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + 1.5 + (rh - 3) * 0.36).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(7.5, cw * 0.46).toFixed(1)}">${n}</text>` : ''}</g>`;
+          ${cw >= 11 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + 1.5 + (rh - 3) * 0.36).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(7.5, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
       }
     });
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -613,7 +632,7 @@
     el.innerHTML = `${popMascot('cheer', 64)}<span class="lp-shadow" aria-hidden="true"></span><span class="lp-txt">${esc(txt)}<b class="lp-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></b></span>`;
   }
 
-  window.SP = { loadingMascot, popMascot, seatPlan, seatIcon, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  window.SP = { loadingMascot, popMascot, seatPlan, seatIcon, seatGrid, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

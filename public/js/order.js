@@ -232,7 +232,8 @@
     const W = 340;
     const side = 34; // lorong tepi: huruf baris di kiri dan kanan, laluan runner di sebelah luar
     const top = 34;
-    const cw = (W - side * 2) / maxSeat;
+    const grid = SP.seatGrid(rows, W, side); // lorong antara blok kiri | tengah | kanan
+    const cw = grid.cw;
     // Beanie: satu beanbag = dua nombor (1-2, 3-4, 5-6), dilukis sebagai sofa lebar macam pelan tiket.
     const isBean = (r) => /beanie|bean bag|beanbag/i.test(r.type || '');
     const allBean = rows.every(isBean);
@@ -259,7 +260,7 @@
           const pair = [n, n + 1].filter((k) => k <= r.to && !miss.has(k));
           if (!pair.length) continue;
           const span = cw * pair.length;
-          const x0 = side + (n - 1) * cw;
+          const x0 = grid.x(n);
           const bw = span * 0.7;
           const bx = x0 + (span - bw) / 2;
           const by = top + i * rh + (rh - sh) / 2;
@@ -286,7 +287,7 @@
       for (let n = r.from; n <= r.to; n++) {
         if (miss.has(n)) continue;
         const sw = cw * 0.84;
-        const x = side + (n - 1) * cw + cw * 0.08;
+        const x = grid.x(n) + cw * 0.08;
         const sy = top + i * rh + (rh - sh) / 2;
         const me = `${r.row}${n}` === o.seat;
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };

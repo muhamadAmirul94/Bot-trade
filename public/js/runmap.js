@@ -27,7 +27,8 @@
     const W = 340;
     const side = 34;
     const top = 34;
-    const cw = (W - side * 2) / maxSeat;
+    const grid = SP.seatGrid(rows, W, side); // lorong antara blok kiri | tengah | kanan
+    const cw = grid.cw;
     const allBean = rows.every(isBean);
     const rh = Math.min(allBean ? 34 : 22, Math.max(12, 220 / rows.length));
     const sh = rh * 0.72;
@@ -46,7 +47,7 @@
     let seats = '';
     let labels = '';
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
-    const nfs = Math.min(sh * 0.5, (cw * 0.84) / 1.7);
+    const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8);
     rows.forEach((r, i) => {
       const hot = myRows.has(String(r.row).toUpperCase());
       const y = (top + i * rh + rh / 2).toFixed(1);
@@ -60,7 +61,7 @@
           if (!pair.length) continue;
           const span = cw * pair.length;
           const bw = span * 0.7;
-          const bx = side + (n - 1) * cw + (span - bw) / 2;
+          const bx = grid.x(n) + (span - bw) / 2;
           const by = lane + (rh - sh) / 2;
           const hits = pair.filter((k) => want.has(`${r.row}${k}`.toUpperCase()));
           hits.forEach((k) => {
@@ -82,14 +83,14 @@
       for (let n = r.from; n <= r.to; n++) {
         if (miss.has(n)) continue;
         const sw = cw * 0.84;
-        const x = side + (n - 1) * cw + cw * 0.08;
+        const x = grid.x(n) + cw * 0.08;
         const sy = lane + (rh - sh) / 2;
         const key = `${r.row}${n}`.toUpperCase();
         const main = want.has(key);
         const me = main || grp.has(key);
         if (main) spots.set(key, { x: x + sw / 2, y: sy, lane, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
-        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${me ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : ''}/>`;
-        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 600}" fill="${me ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
+        seats += `<g${me ? ' class="my-seat"' : ''}>${SP.seatIcon(x, sy, sw, sh, me ? '#ffcc33' : '#a3172f', me ? '#d9a400' : '#650f1f')}</g>`;
+        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${me ? 1 : 0.8}">${n}</text>`;
       }
     });
 
