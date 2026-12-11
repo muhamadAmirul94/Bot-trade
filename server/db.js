@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS blocked_seats (
 const DEFAULT_SETTINGS = {
   cutoff_minutes: 30, // tutup order N minit sebelum tayangan tamat
   preshow_minutes: 30, // dewan muncul dalam senarai N minit sebelum tayangan mula
-  cash_limit_rm: 80, // had nilai pesanan tunai
+  cash_limit_rm: 0, // had nilai pesanan tunai (RM); 0 = tiada had
   max_active_orders: 15, // had pesanan serentak di dapur
   one_order_per_seat: 1, // satu pesanan aktif setiap kerusi
   target_minutes: 10, // sasaran masa hantar
@@ -208,6 +208,11 @@ function openDb(file) {
     db.prepare("INSERT INTO settings (key, value) VALUES ('seat_block_minutes', '2') ON CONFLICT(key) DO UPDATE SET value = '2'").run();
     db.prepare("DELETE FROM settings WHERE key = 'noshow_block_hours'").run();
     db.prepare("INSERT INTO settings (key, value) VALUES ('mig_block_2min', '1')").run();
+  }
+  // Sekali sahaja (Dis 2026): had tunai RM80 lalai dibuang (0 = tiada had). Nilai lain yang admin set kekal.
+  if (!db.prepare("SELECT 1 FROM settings WHERE key = 'mig_cash_nolimit'").get()) {
+    db.prepare("UPDATE settings SET value = '0' WHERE key = 'cash_limit_rm' AND CAST(value AS REAL) = 80").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('mig_cash_nolimit', '1')").run();
   }
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, String(v));

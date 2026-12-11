@@ -158,7 +158,7 @@ function createOrder(db, input, now = new Date()) {
 
     const payment = input.payment === 'cash' ? 'cash' : input.payment === 'qr' ? 'qr' : null;
     if (!payment) throw new RuleError('Pilih cara bayar.', 'payment');
-    if (payment === 'cash' && total_cents > settings.cash_limit_rm * 100) {
+    if (payment === 'cash' && settings.cash_limit_rm > 0 && total_cents > settings.cash_limit_rm * 100) {
       throw new RuleError(`Pesanan tunai maksimum RM${settings.cash_limit_rm}. Sila pilih DuitNow QR.`, 'cash_limit', { limit: settings.cash_limit_rm });
     }
 
@@ -354,7 +354,7 @@ function addToOrder(db, id, items, now = new Date()) {
     }
     if (cur.reduce((a, l) => a + l.qty, 0) > 60) throw new RuleError('Terlalu banyak item.', 'too_many');
     const total = cur.reduce((a, l) => a + l.line_cents, 0);
-    if (o.payment_method === 'cash' && total > settings.cash_limit_rm * 100) {
+    if (o.payment_method === 'cash' && settings.cash_limit_rm > 0 && total > settings.cash_limit_rm * 100) {
       throw new RuleError(`Pesanan tunai maksimum RM${settings.cash_limit_rm}. Kurangkan item, atau buat pesanan baru dengan DuitNow QR.`, 'cash_limit', { limit: settings.cash_limit_rm });
     }
     db.prepare('UPDATE orders SET items = ?, total_cents = ?, added_at = ?, add_count = ? WHERE id = ?')

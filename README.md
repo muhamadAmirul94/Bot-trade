@@ -85,7 +85,7 @@ Laporan menunjukkan pesanan berjaya/ditolak (dan sebabnya), masa pesan → sampa
 - Kerusi disemak ikut susun atur dewan. Kerusi yang tiada (contoh F9) akan ditolak.
 - Pesanan dibuka 30 minit sebelum tayangan dan ditutup 30 minit sebelum tamat. Kedua-dua tempoh boleh diubah.
 - Setiap kerusi hanya boleh ada satu pesanan aktif. Ada juga had pesanan serentak di dapur.
-- Tunai hanya dibenarkan sehingga RM80. Pesanan melebihi had mesti guna QR.
+- Tunai: tiada had nilai secara lalai (`cash_limit_rm` = 0). Admin boleh set had di Tetapan (contoh 80); pesanan tunai melebihi had mesti guna QR.
 - Jika staff tekan "Tiada orang di kerusi", pesanan dibatalkan dan kerusi serta telefon itu disekat 2 minit sahaja (boleh ubah di Admin › Tetapan). Penonton yang ke tandas boleh pesan semula selepas itu.
 - **Elak pesanan palsu.** QR poster ada kod rahsia (`?k=...`). Penonton boleh imbas dengan aplikasi Kamera, atau tekan **Buka kamera & imbas QR** di laman (pengimbas dalam pelayar, perlu HTTPS). Penonton hanya boleh pesan selama 180 minit selepas imbas QR. Pelayar dialihkan ke alamat bersih, jadi membuka semula dari sejarah pelayar di rumah selepas tamat tempoh tidak boleh pesan. Setiap telefon boleh ada 2 pesanan aktif sahaja. Semua had boleh diubah di Admin › Tetapan (0 = matikan). Jika gambar QR tersebar, tekan **Tukar kod QR** di Admin › QR dan cetak semula poster.
 - Laporan harian merangkumi jualan, pecahan QR dan tunai, tunai ikut runner, item terlaris dan purata masa hantar.
@@ -252,3 +252,8 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - **Tukar dewan/kerusi ditutup bila crew dalam perjalanan** (`on_the_way`): butang hilang di telefon penonton dan pelayan tolak (`move_state`).
 - **Butang "✕ Tak jadi tambah"** dalam mod Tambah item / Pesan lagi (bar oren di atas menu). Penonton balik ke pesanan, dan skrin staff dapat toast "❌ #A055 · nama tak jadi tambah item" serta tanda merah pada kad pesanan selama 90 saat, supaya crew terus siapkan pesanan asal tanpa tunggu.
 - **Kitchen nampak makanan yang sedang ditambah (live).** Isi troli penonton (contoh "1× Classic Popcorn Combo · Caramel, Coca-Cola") dipapar dalam panel "Penonton sedang memilih" dan dalam tanda oren pada kad pesanan yang sedang ditambah. Nama dan harga diambil dari menu pelayan (telefon hanya hantar kod item), maksimum 20 baris.
+- **Waktu sibuk (ramai penonton):** panel "Penonton sedang memilih" kekal padat:
+  - kiraan ikut langkah (🪑 pilih kerusi · 🍿 pilih menu · ✅ sahkan);
+  - **🛒 Dalam troli**: jumlah semua item dalam troli semua penonton (contoh "9× Golden Stars Chips Combo · 7× Classic Popcorn"), supaya dapur boleh sedia awal;
+  - chip satu baris yang boleh diskrol ke tepi, senarai makanan disembunyi (ketik 🛒 pada chip untuk buka). Senarai item "Tambah item" sentiasa ada pada kad pesanan itu sendiri;
+  - butang **Kecilkan/Besarkan** (diingat di peranti itu): bila dikecilkan, hanya kiraan dan ringkasan troli dipapar.

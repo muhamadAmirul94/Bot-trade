@@ -37,7 +37,8 @@
 </div>
 <!-- Amaran: pesanan masih di kolum Baru melebihi had minit -->
 <section class="picking" id="picking" hidden aria-live="polite">
-  <h3><i class="pk-dot" aria-hidden="true"></i><span data-i18n>Penonton sedang memilih</span><b class="pk-cnt" id="pkCnt">0</b></h3>
+  <h3><i class="pk-dot" aria-hidden="true"></i><span data-i18n>Penonton sedang memilih</span><b class="pk-cnt" id="pkCnt">0</b><span class="pk-steps" id="pkSteps"></span><button class="btn small ghost pk-toggle" id="pkToggle" type="button" aria-expanded="true"></button></h3>
+  <div class="pk-sum" id="pkSum" hidden></div>
   <div class="pk-list" id="pkList"></div>
 </section>
 <div class="od-bar" id="overdue" role="alert" hidden></div>
@@ -408,21 +409,54 @@
     const more = cart.length - max;
     return `<ul class="pk-items">${cart.slice(0, max).map((l) => `<li><b>${l.qty}×</b> ${esc(l.name)}${l.options ? ` <span>${esc(l.options)}</span>` : ''}</li>`).join('')}${more > 0 ? `<li class="muted">${esc(t('+{n} lagi', { n: more }))}</li>` : ''}</ul>`;
   };
+  // Waktu sibuk: panel padat. Chip satu baris (skrol), senarai makanan disembunyi (ketik chip untuk buka),
+  // ringkasan jumlah semua troli di atas supaya dapur boleh sedia awal. Panel boleh dikecilkan.
+  const pkOpen = new Set(); // id chip yang dibuka
+  let pkMini = false;
+  try { pkMini = localStorage.getItem('sp_pk_mini') === '1'; } catch { /* storan tiada */ }
+  $('pkToggle').addEventListener('click', () => {
+    pkMini = !pkMini;
+    try { localStorage.setItem('sp_pk_mini', pkMini ? '1' : '0'); } catch { /* storan tiada */ }
+    paintPicking(pkLast);
+  });
+  $('pkList').addEventListener('click', (e) => {
+    const chip = e.target.closest('.pk[data-pk]');
+    if (!chip || !chip.querySelector('.pk-cart')) return;
+    const id = Number(chip.dataset.pk);
+    if (pkOpen.has(id)) pkOpen.delete(id); else pkOpen.add(id);
+    paintPicking(pkLast);
+  });
   function paintPicking(list) {
     pkLast = list;
     const box = $('picking');
     box.hidden = !list.length;
+    box.classList.toggle('mini', pkMini);
     $('pkCnt').textContent = list.length;
+    $('pkToggle').textContent = pkMini ? t('Besarkan') : t('Kecilkan');
+    $('pkToggle').setAttribute('aria-expanded', String(!pkMini));
     const STEP = { seat: ['🪑', t('pilih kerusi')], menu: ['🍿', t('pilih menu')], addon: ['🍿', t('pilih menu')], confirm: ['✅', t('sahkan pesanan')] };
     const KIND = { add: ['➕', t('Tambah item ke {n}')], again: ['🔁', t('Pesan lagi ({n})')] };
+    // Kiraan ikut langkah: 🪑 4 · 🍿 6 · ✅ 2
+    const by = { seat: 0, menu: 0, confirm: 0 };
+    list.forEach((p) => { by[p.step === 'addon' ? 'menu' : p.step in by ? p.step : 'seat']++; });
+    $('pkSteps').innerHTML = ['seat', 'menu', 'confirm'].filter((k) => by[k]).map((k) => `<span title="${esc(STEP[k][1])}">${STEP[k][0]} ${by[k]}</span>`).join('');
+    // Jumlah semua troli (ikut nama item, abaikan pilihan): 6× Classic Popcorn Combo · 4× Hot Drink …
+    const tot = new Map();
+    list.forEach((p) => (p.cart || []).forEach((l) => tot.set(l.name, (tot.get(l.name) || 0) + l.qty)));
+    const top = [...tot.entries()].sort((a, b) => b[1] - a[1]);
+    $('pkSum').hidden = !top.length;
+    $('pkSum').innerHTML = top.length ? `<b>🛒 ${esc(t('Dalam troli'))}:</b> ${top.slice(0, 8).map(([n, q]) => `<span><b>${q}×</b> ${esc(n)}</span>`).join('')}${top.length > 8 ? `<span class="muted">${esc(t('+{n} lagi', { n: top.length - 8 }))}</span>` : ''}` : '';
+    if (pkMini) { $('pkList').innerHTML = ''; pkSeen = new Set(list.map((p) => p.id)); markAdding(); return; }
     // Tambah item dahulu (dapur mungkin perlu tunggu sebelum bungkus), kemudian ikut masa mula.
     const rank = (p) => (p.kind === 'add' ? 0 : p.kind === 'again' ? 1 : 2);
-    const shown = [...list].sort((a, b) => rank(a) - rank(b) || a.since - b.since).slice(0, 12);
+    const shown = [...list].sort((a, b) => rank(a) - rank(b) || a.since - b.since).slice(0, 40);
+    for (const id of pkOpen) if (!list.some((p) => p.id === id)) pkOpen.delete(id);
     $('pkList').innerHTML = shown.map((p) => {
       const [ico, word] = STEP[p.step] || STEP.seat;
       const k = KIND[p.kind];
-      const cart = p.items ? `<em class="pk-cart">🛒 ${esc(t('{n} item', { n: p.items }))} · ${rm(p.total_cents)}</em>` : '';
-      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}${k ? ` pk-${p.kind}` : ''}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${k ? k[0] : ico}</span><span class="pk-txt">${k ? `<span class="pk-kind">${esc(k[1].replace('{n}', `#${p.number}`))}${p.name ? ` · ${esc(p.name)}` : ''}</span>` : ''}<b>${esc(p.hall)}</b><span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></span><small>${k ? `${ico} ` : ''}${esc(word)}${cart ? `<br>${cart}` : ''}</small>${cartList(p.cart, 3)}</div>`;
+      const open = pkOpen.has(p.id); // ketik chip untuk lihat makanan (tambah item: senarai juga di kad pesanan)
+      const cart = p.items ? `<em class="pk-cart">🛒 ${p.items} · ${rm(p.total_cents)} <i class="pk-caret">${open ? '▴' : '▾'}</i></em>` : '';
+      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}${k ? ` pk-${p.kind}` : ''}${open && p.items ? ' open' : ''}" data-pk="${p.id}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${k ? k[0] : ico}</span><span class="pk-txt">${k ? `<span class="pk-kind">${esc(k[1].replace('{n}', `#${p.number}`))}${p.name ? ` · ${esc(p.name)}` : ''}</span>` : ''}<b>${esc(p.hall)} <span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></b><small>${k ? `${ico} ` : ''}${esc(word)}</small></span>${cart}${open ? cartList(p.cart) : ''}</div>`;
     }).join('') + (list.length > shown.length ? `<div class="pk pk-more">${esc(t('+{n} lagi', { n: list.length - shown.length }))}</div>` : '');
     pkSeen = new Set(list.map((p) => p.id));
     markAdding();

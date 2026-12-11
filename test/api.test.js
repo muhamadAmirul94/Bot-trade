@@ -79,9 +79,11 @@ test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => 
   assert.equal(r.status, 400);
   assert.equal(r.body.code, 'seat_number');
 
-  // Had tunai RM80.
+  // Had tunai (jika admin set, cth RM80). Lalai 0 = tiada had.
+  saveSettings(env.db, { cash_limit_rm: 80 });
   r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'F12', items: [{ code: 'C01', qty: 3, options: C01 }], payment: 'cash' });
   assert.equal(r.body.code, 'cash_limit');
+  saveSettings(env.db, { cash_limit_rm: 0 });
 
   // Pesanan sah.
   r = await guest('POST', '/api/public/orders', { showingId: s3.id, seat: 'f 12', items: [{ code: 'C01', qty: 1 }], payment: 'cash' });
@@ -1058,4 +1060,25 @@ test('halaman HTML: CSS/JS diberi ?v= (elak cache lama di telefon), HTML no-cach
     assert.doesNotMatch(html, /src="\/js\/[^"?]+\.js"/, u);
   }
   assert.equal((await fetch(base + '/css/app.css?v=abc')).status, 200);
+});
+
+test('had tunai: lalai tiada had (0), dan RM80 lama dibuang sekali sahaja', async (t) => {
+  const { getSettings } = require('../server/db');
+  const db = openDb(':memory:');
+  assert.equal(getSettings(db).cash_limit_rm, 0);
+  saveSettings(db, { cash_limit_rm: 120 }); // nilai pilihan admin kekal
+  assert.equal(getSettings(db).cash_limit_rm, 120);
+  // Pangkalan data lama: 80 tersimpan, belum dipindahkan -> jadi 0 selepas dibuka semula.
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-')), 'app.db');
+  let d2 = openDb(file);
+  d2.prepare("DELETE FROM settings WHERE key = 'mig_cash_nolimit'").run();
+  saveSettings(d2, { cash_limit_rm: 80 });
+  d2.close();
+  d2 = openDb(file);
+  assert.equal(getSettings(d2).cash_limit_rm, 0);
+  saveSettings(d2, { cash_limit_rm: 80 }); // admin set semula selepas itu: kekal
+  d2.close();
+  d2 = openDb(file);
+  assert.equal(getSettings(d2).cash_limit_rm, 80);
+  d2.close();
 });

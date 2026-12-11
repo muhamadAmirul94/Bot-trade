@@ -1320,3 +1320,21 @@ a.mine-row.cur { border-color: rgba(255,204,51,.55); background: rgba(255,204,51
 .pk-items li span::before { content: "· "; }
 .adding-live .pk-items { border-top-color: rgba(255,170,60,.35); }
 .adding-live .pk-items li { animation: pkIn .35s ease-out; }
+
+/* Panel "sedang memilih" untuk waktu sibuk: padat, skrol, ringkasan troli */
+.picking h3 { flex-wrap: wrap; }
+.pk-steps { display: inline-flex; gap: 10px; margin-left: 6px; font-size: 13px; font-weight: 800; color: #cfe3ff; }
+.pk-toggle { margin-left: auto; min-height: 32px; padding: 4px 12px; font-size: 12.5px; }
+.pk-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,204,51,.08); border: 1px solid rgba(255,204,51,.25); font-size: 13px; }
+.pk-sum span b, .pk-sum > b { color: #ffcc33; }
+.picking.mini .pk-sum { margin-bottom: 0; }
+.picking.mini h3 { margin-bottom: 6px; }
+.pk-list { flex-wrap: nowrap; overflow-x: auto; align-items: flex-start; padding-bottom: 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.pk { flex: none; flex-wrap: wrap; max-width: 280px; cursor: default; }
+.pk[data-pk] .pk-cart { cursor: pointer; }
+.pk .pk-txt b { font-size: 12.5px; }
+.pk .pk-txt .pk-seat { font-size: 14px; }
+.pk .pk-txt small { font-size: 11px; color: var(--muted, #a99aa0); }
+.pk .pk-cart { margin-left: auto; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,.08); font-size: 12px; white-space: nowrap; }
+.pk-caret { font-style: normal; opacity: .7; }
+.pk.open .pk-items { display: block; }

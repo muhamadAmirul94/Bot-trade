@@ -518,7 +518,7 @@
     $('summary').innerHTML =
       lines.map((l) => `<div class="line"><span class="row" style="gap:10px;align-items:flex-start"><span class="thumb xs">${pic(l.m)}</span><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span></span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
       `<div class="line tot"><span>${t('Jumlah')}</span><span class="nowrap">${rm(cartTotal())}</span></div>`;
-    const cashOk = cartTotal() <= state.cashLimit;
+    const cashOk = !state.cashLimit || cartTotal() <= state.cashLimit; // 0 = tiada had tunai
     const cashBtn = document.querySelector('[data-pay="cash"]');
     cashBtn.disabled = !cashOk;
     $('cashNote').textContent = cashOk ? t('Sediakan duit kecil jika boleh') : t('Tunai hanya untuk pesanan sehingga {amt}', { amt: rm(state.cashLimit) });
@@ -530,7 +530,7 @@
       // Bayar sekali dengan pesanan asal, cara bayar yang sama.
       const o = ADD.order;
       const total = o.total_cents + cartTotal();
-      const cashOver = o.payment_method === 'cash' && total > state.cashLimit;
+      const cashOver = o.payment_method === 'cash' && state.cashLimit > 0 && total > state.cashLimit;
       $('addPayNote').textContent = t('Jumlah baru {amt} ({pay}). Bayar sekali kepada runner bila semua sampai.', { amt: rm(total), pay: o.payment_method === 'qr' ? 'DuitNow QR' : t('Tunai') });
       $('ctaL').textContent = t('Tambah item');
       $('ctaR').textContent = `+${rm(cartTotal())}`;
