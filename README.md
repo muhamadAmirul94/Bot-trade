@@ -235,3 +235,4 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 ## Animasi bayaran
 - Runner tekan **Bayaran QR diterima**: animasi telefon imbas DuitNow QR (garis imbas, ✓). Kalau **Tunai diterima**: duit kertas dan syiling jatuh ke tangan. Lepas ~2 saat baru keluar skrin "Terima kasih!". Ini berlaku di skrin runner dan telefon penonton.
 - Skrin staf: kad pesanan meluncur keluar dengan tanda ✓ dan tag "+RMxx" terapung (hijau untuk QR, emas untuk tunai). Nombor kiraan (Baru / Disediakan / Selesai) bergolek naik.
+- Kerusi dilukis sebagai **ikon kerusi wayang merah** (sandaran, kusyen, tempat letak tangan) dengan nombor di sandaran (`SP.seatIcon` dalam common.js). Kerusi dipilih bertukar kuning, kemudian ikut warna di atas.

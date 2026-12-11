@@ -1015,19 +1015,24 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .sp-head { padding: 0 4px 6px; line-height: 1.35; }
 .sp-svg { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .sp-seat { pointer-events: none; }
-.sp-seat rect { fill: #3a2f35; stroke: rgba(255,255,255,.06); transition: fill .15s; }
-.sp-seat text { fill: #9d8f95; font-weight: 700; pointer-events: none; }
-.sp-seat.on rect { fill: #ffcc33; stroke: #fff3c4; stroke-width: .8; filter: drop-shadow(0 0 3px rgba(255,204,51,.9)); }
-.sp-seat.on text { fill: #3b2a00; font-weight: 900; }
-.sp-seat.main rect { fill: #ff6b82; stroke: #fff; }
+.sp-seat .sb { fill: #a3172f; }
+.sp-seat .sd { fill: #650f1f; }
+.sp-seat text { fill: #ffd6dd; fill-opacity: .8; font-weight: 700; pointer-events: none; }
+.sp-seat.on .sb { fill: #ffcc33; }
+.sp-seat.on .sd { fill: #d9a400; }
+.sp-seat.on { filter: drop-shadow(0 0 3px rgba(255,204,51,.9)); }
+.sp-seat.on text { fill: #3b2a00; fill-opacity: 1; font-weight: 900; }
+.sp-seat.main .sb { fill: #ff7ac0; }
+.sp-seat.main .sd { fill: #d6458c; }
 .sp-seat.main text { fill: #fff; }
-.sp-seat.on:not(.main) rect { animation: spGlow 1.2s ease-in-out infinite; }
-.sp-seat.main rect { animation: spMain 1s ease-in-out infinite; }
-@keyframes spMain { 50% { fill: #ffd0d8; filter: drop-shadow(0 0 6px #ff6b82); } }
+.sp-seat.on:not(.main) { animation: spGlow 1.2s ease-in-out infinite; }
+.sp-seat.main .sb { animation: spMain 1s ease-in-out infinite; }
+.sp-seat.main { filter: drop-shadow(0 0 4px #ff7ac0); }
+@keyframes spMain { 50% { fill: #ffd0e8; } }
 .seat-plan:not([hidden]) { animation: spIn .35s ease-out; }
 @keyframes spIn { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes spGlow { 50% { filter: drop-shadow(0 0 6px rgba(255,204,51,1)); } }
-@media (prefers-reduced-motion: reduce) { .sp-seat.on rect { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sp-seat.on, .sp-seat.on rect { animation: none !important; } }
 .sp-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 4px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,204,51,.12); }
 .sp-pick b { color: var(--pop); font-size: 20px; }
 .sp-pick span { color: var(--mute); font-size: 13px; font-weight: 600; }

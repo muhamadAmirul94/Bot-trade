@@ -247,7 +247,7 @@
     const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
     const group = new Set(o.seats || [o.seat]); // kumpulan: semua kerusi menyala, crew hantar ke kerusi utama
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
-    const nfs = Math.min(sh * 0.5, (cw * 0.84) / 1.7); // nombor dalam kerusi, kecil supaya dua digit muat
+    const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8); // nombor dalam kerusi, kecil supaya dua digit muat
     rows.forEach((r, i) => {
       const mine = r.row === myRow;
       const y = (top + i * rh + rh / 2).toFixed(1);
@@ -291,8 +291,9 @@
         const me = `${r.row}${n}` === o.seat;
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
         const lit = me || group.has(`${r.row}${n}`);
-        seats += `<rect x="${x.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="2.5" fill="${lit ? '#ffcc33' : '#3a2a2f'}"${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ''}/>`;
-        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh / 2).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${lit ? 800 : 600}" fill="${lit ? '#3b2a00' : '#6c5c63'}">${n}</text>`;
+        // Ikon kerusi wayang merah; kerusi dipilih kuning (CSS tukar warna ikut status hantar)
+        seats += `<g${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ' class="cin-seat"'}>${SP.seatIcon(x, sy, sw, sh, lit ? '#ffcc33' : '#a3172f', lit ? '#d9a400' : '#650f1f')}</g>`;
+        if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${lit ? 800 : 700}" fill="${lit ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${lit ? 1 : 0.8}">${n}</text>`;
       }
     });
     if (!target) target = { x: W / 2, y: top, lane: top };
