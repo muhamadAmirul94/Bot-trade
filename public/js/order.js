@@ -460,14 +460,18 @@
     // Popcorn berjalan di hujung bar hijau; bila sampai, melompat di hujung.
     const walk = $('progWalk');
     walk.hidden = step < 0;
-    const mode = done ? 'done' : 'walk';
+    // Maskot ikut status: diterima = pegang resit + loceng, sedia = topi chef + kuali, siap = angkat kotak,
+    // dalam perjalanan = berjalan bawa dulang, sampai = bersorak. Hanya "dalam perjalanan" bergerak sepanjang bar.
+    const MASCOT = { new: 'order', preparing: 'cook', ready: 'ready', on_the_way: 'deliver', delivered: 'cheer' };
+    const look = MASCOT[o.status] || 'order';
+    const mode = done ? 'done' : o.status === 'on_the_way' ? 'walk' : 'work';
     const seg = done ? 3 : Math.max(0, step);
-    if (walk.dataset.key !== `${mode}${seg}`) {
-      walk.dataset.key = `${mode}${seg}`;
+    if (walk.dataset.key !== `${look}${seg}`) {
+      walk.dataset.key = `${look}${seg}`;
       walk.dataset.mode = mode;
+      walk.dataset.look = look;
       walk.style.setProperty('--s', seg);
-      // Maskot popcorn: melangkah semasa dalam proses, angkat tangan dan melompat bila sampai.
-      walk.querySelector('.pw-hop').innerHTML = SP.popMascot(done ? 'cheer' : 'walk', done ? 30 : 28);
+      walk.querySelector('.pw-hop').innerHTML = SP.popMascot(look, done ? 30 : mode === 'work' ? 32 : 30);
       // Mulakan semula animasi supaya seiring dengan isian bar.
       const now = $('prog').children[seg];
       [walk.querySelector('.pw-pop'), now].forEach((el) => { if (!el) return; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });

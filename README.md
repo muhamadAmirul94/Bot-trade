@@ -257,3 +257,11 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
   - **🛒 Dalam troli**: jumlah semua item dalam troli semua penonton (contoh "9× Golden Stars Chips Combo · 7× Classic Popcorn"), supaya dapur boleh sedia awal;
   - chip satu baris yang boleh diskrol ke tepi, senarai makanan disembunyi (ketik 🛒 pada chip untuk buka). Senarai item "Tambah item" sentiasa ada pada kad pesanan itu sendiri;
   - butang **Kecilkan/Besarkan** (diingat di peranti itu): bila dikecilkan, hanya kiraan dan ringkasan troli dipapar.
+
+## Maskot popcorn ikut status (bar progress)
+- **Pesanan diterima** (`order`): pegang resit pesanan yang bergoyang, loceng berdenting di sebelah kepala.
+- **Sedang disediakan** (`cook`): pakai topi chef, goncang kuali, bijirin popcorn meletup keluar.
+- **Siap** (`ready`): angkat kotak popcorn dengan kilauan, melompat kecil.
+- **Dalam perjalanan** (`deliver`): berjalan sepanjang bar sambil bawa dulang (popcorn + air).
+- **Sampai** (`cheer`): angkat tangan dan melompat, popcorn meletup.
+- Semasa diterima / disediakan / siap, maskot berdiri di tengah langkah semasa (tidak berjalan). `SP.popMascot(mode, saiz)` dalam common.js; semua animasi SMIL (jalan di Safari iPhone) dan dimatikan bila "Kurangkan gerakan".

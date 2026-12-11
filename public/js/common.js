@@ -586,13 +586,22 @@
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const A = (x) => (calm ? '' : x);
     const rot = (cx, cy, a, b, dur, begin = '0s') => A(`<animateTransform attributeName="transform" type="rotate" values="${a} ${cx} ${cy};${b} ${cx} ${cy};${a} ${cx} ${cy}" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>`);
-    const walk = mode === 'walk';
+    // Mod ikut status pesanan: order (resit + loceng), cook (topi chef + kuali), ready (kotak + kilauan),
+    // deliver (berjalan bawa dulang). walk / cheer / sad / idle kekal untuk kegunaan lain.
+    const deliver = mode === 'deliver';
+    const walk = mode === 'walk' || deliver;
     const cheer = mode === 'cheer';
     const sad = mode === 'sad';
+    const order = mode === 'order';
+    const cook = mode === 'cook';
+    const ready = mode === 'ready';
     const step = '.46s';
     const bob = walk ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.6;0 0" dur=".23s" repeatCount="indefinite"/>`)
       : cheer ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0" dur=".7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".3 0 .5 1;.5 0 .7 1"/>`)
       : sad ? A(`<animateTransform attributeName="transform" type="rotate" values="-3 0 0;3 0 0;-3 0 0" dur="3s" repeatCount="indefinite"/>`)
+      : cook ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.2;0 0" dur=".3s" repeatCount="indefinite"/>`)
+      : ready ? A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur=".6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".3 0 .5 1;.5 0 .7 1"/>`)
+      : order ? A(`<animateTransform attributeName="transform" type="rotate" values="-4 0 0;4 0 0;-4 0 0" dur="1.2s" repeatCount="indefinite"/>`)
       : A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 -.8;0 0" dur="2.4s" repeatCount="indefinite"/>`);
     const blink = A(`<animate attributeName="ry" values="2.1;2.1;.25;2.1" keyTimes="0;.92;.96;1" dur="3.6s" repeatCount="indefinite"/>`);
     const tear = A(`<path d="M-5.6 -18.6 q-1.6 2.6 0 3.6 q1.6 -1 0 -3.6 z" fill="#7ec8ff"><animateTransform attributeName="transform" type="translate" values="0 0;0 9" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.75;1" dur="1.6s" repeatCount="indefinite"/></path>`);
@@ -608,13 +617,46 @@
       : cheer
       ? '<path d="M-3.4 -17.6 Q0 -12.6 3.4 -17.6 Z" fill="#7d0d22"/><path d="M-1.6 -15.2 Q0 -13.9 1.6 -15.2" stroke="#ff8a9a" stroke-width="1.2" fill="none"/>'
       : '<path d="M-2.6 -17.4 Q0 -15 2.6 -17.4" stroke="#2a1f24" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
-    const arms = cheer
+    const hand = (x, y) => `<circle cx="${x}" cy="${y}" r="1.9" fill="#f6c9a0"/>`;
+    const armL = '<path d="M-12 -18 Q-16 -14 -15.5 -10" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/>' + hand(-15.4, -9.6);
+    const arms = order
+      // Tangan kanan angkat resit pesanan (bergoyang), loceng berdenting di sebelah kepala.
+      ? `<g>${armL}</g><g><path d="M12 -18 Q17 -21 17.5 -26" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+           <g>${rot(18, -27, -10, 10, '.6s')}<rect x="14.5" y="-38" width="9" height="11" rx="1" fill="#fff" stroke="#d9cfd3" stroke-width=".5"/><path d="M16.3 -35 h5.4 M16.3 -32.6 h5.4 M16.3 -30.2 h3.4" stroke="#c21a3a" stroke-width=".9" stroke-linecap="round"/></g>${hand(17.6, -26.6)}</g>`
+      : cook
+      // Dua tangan pegang kuali di depan, kuali bergoncang.
+      ? `<path d="M-12 -18 Q-13 -12 -7.6 -9.6 M12 -18 Q13 -12 7.6 -9.6" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+      : ready
+      // Angkat kotak popcorn siap dengan tangan kanan.
+      ? `<g>${armL}</g><g><path d="M12 -18 Q18 -20 18.5 -27" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+           <path d="M14.4 -36 L23.6 -36 L22.4 -27.6 L15.6 -27.6 Z" fill="#c21a3a"/><path d="M16.8 -36 L17.2 -27.6 M21.2 -36 L20.8 -27.6" stroke="#fff" stroke-width="1"/>
+           <circle cx="16.4" cy="-37.2" r="1.8" fill="#ffd86b"/><circle cx="19" cy="-38.4" r="2" fill="#fff1c2"/><circle cx="21.6" cy="-37.2" r="1.8" fill="#ffd86b"/>${hand(18.6, -27.4)}</g>`
+      : deliver
+      // Berjalan: tangan kiri berayun, tangan kanan bawa dulang (bergoyang sedikit).
+      ? `<g>${rot(-12, -18, 18, -18, step)}${armL}</g><g><path d="M12 -18 Q17 -19 17 -24" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+           <g>${rot(17, -25, -5, 5, '.46s')}<rect x="10" y="-26.2" width="15" height="1.8" rx=".9" fill="#a9aeb3"/>
+           <path d="M12 -26.2 L12.8 -32 L16.4 -32 L17.2 -26.2 Z" fill="#c21a3a"/><circle cx="13.4" cy="-33" r="1.5" fill="#ffd86b"/><circle cx="15.8" cy="-33.4" r="1.6" fill="#fff1c2"/>
+           <path d="M19 -26.2 L19.4 -31.4 L23 -31.4 L23.4 -26.2 Z" fill="#f4f1f2"/><path d="M21.2 -31.4 L22 -34.4" stroke="#c21a3a" stroke-width=".8"/></g>${hand(17, -24.4)}</g>`
+      : cheer
       ? `<g>${rot(-12, -19, -12, 12, '.35s')}<path d="M-12 -19 Q-17 -24 -17 -31" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-17" cy="-31.6" r="2" fill="#f6c9a0"/></g>
          <g>${rot(12, -19, 12, -12, '.35s')}<path d="M12 -19 Q17 -24 17 -31" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="17" cy="-31.6" r="2" fill="#f6c9a0"/></g>`
       : `<g>${walk ? rot(-12, -18, 18, -18, step) : ''}<path d="M-12 -18 Q-16 -14 -15.5 -10" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-15.4" cy="-9.6" r="1.9" fill="#f6c9a0"/></g>
          <g>${walk ? rot(12, -18, -18, 18, step) : ''}<path d="M12 -18 Q16 -14 15.5 -10" stroke="#f4f1f2" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="15.4" cy="-9.6" r="1.9" fill="#f6c9a0"/></g>`;
     const leg = (x, a, b) => `<g>${walk ? rot(x, -6, a, b, step) : ''}<path d="M${x} -6 L${x} -1.2" stroke="#2a1f24" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="${x + 1}" cy="-.9" rx="2.6" ry="1.4" fill="#c21a3a"/></g>`;
-    const puff = (x, y, r, c, d) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}">${walk || cheer ? A(`<animate attributeName="cy" values="${y};${y - 1.2};${y}" dur="${d}" repeatCount="indefinite"/>`) : ''}</circle>`;
+    // Kuali + bijirin meletup + topi chef (cook); loceng berdenting (order); kilauan (ready).
+    const kernel = (x, dx, begin) => A(`<circle cx="${x}" cy="-10" r="1.5" fill="#fff1c2" opacity="0"><animate attributeName="cy" values="-10;-20;-15" dur=".9s" begin="${begin}" repeatCount="indefinite"/><animate attributeName="cx" values="${x};${x + dx}" dur=".9s" begin="${begin}" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.7;1" dur=".9s" begin="${begin}" repeatCount="indefinite"/></circle>`);
+    const extra = cook
+      ? `<g transform="translate(0 -1)">${rot(0, -9, -7, 7, '.3s')}<path d="M10 -9.6 L19 -11.2" stroke="#2a1f24" stroke-width="2" stroke-linecap="round"/><path d="M-10 -10 Q0 -3.6 10 -10 Z" fill="#3b3438"/><ellipse cx="0" cy="-10" rx="10" ry="1.8" fill="#57505a"/>${hand(-7.6, -9.6)}${hand(7.6, -9.6)}</g>
+         ${kernel(-3, -5, '0s')}${kernel(1, 4, '.3s')}${kernel(4, 7, '.6s')}
+         <g><circle cx="-5.6" cy="-43.4" r="4.8" fill="#fff"/><circle cx="0" cy="-46.4" r="5.6" fill="#fff"/><circle cx="5.6" cy="-43.4" r="4.8" fill="#fff"/><rect x="-10" y="-40.6" width="20" height="6" rx="1.4" fill="#fff" stroke="#e1d8dc" stroke-width=".6"/><path d="M-10 -36.4 H10" stroke="#e1d8dc" stroke-width=".6"/></g>`
+      : '';
+    const outside = order
+      ? `<g transform="translate(-15 -42)"><g>${rot(0, -4, -22, 22, '.5s')}<path d="M-4 1 Q-4 -6 0 -6 Q4 -6 4 1 Z" fill="#ffcc33"/><rect x="-5" y=".4" width="10" height="1.8" rx=".9" fill="#e9a91a"/><circle cx="0" cy="3.2" r="1.3" fill="#e9a91a"/></g>
+           ${A('<path d="M-7.4 -4 q-1.6 2.4 0 4.8 M7.4 -4 q1.6 2.4 0 4.8" stroke="#ffcc33" stroke-width="1" fill="none" stroke-linecap="round"><animate attributeName="opacity" values="0;1;0" dur=".5s" repeatCount="indefinite"/></path>')}</g>`
+      : ready
+      ? A(`<g fill="#ffe27a"><path d="M-17 -40 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"><animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite"/></path><path d="M25 -42 l.8 1.8 1.8 .8 -1.8 .8 -.8 1.8 -.8 -1.8 -1.8 -.8 1.8 -.8 z"><animate attributeName="opacity" values="0;1;0" dur="1s" begin=".5s" repeatCount="indefinite"/></path></g>`)
+      : '';
+    const puff = (x, y, r, c, d) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}">${walk || cheer || cook || ready ? A(`<animate attributeName="cy" values="${y};${y - 1.2};${y}" dur="${d}" repeatCount="indefinite"/>`) : ''}</circle>`;
     return `<svg class="pop-mascot" viewBox="-22 -56 44 58" width="${size}" height="${Math.round(size * 58 / 44)}" overflow="visible" aria-hidden="true">
       <ellipse cx="0" cy="0" rx="10" ry="2" fill="#000" opacity=".35">${cheer ? A('<animate attributeName="rx" values="10;6;10" dur=".7s" repeatCount="indefinite"/>') : ''}</ellipse>
       ${leg(-5, 22, -22)}${leg(5, -22, 22)}
@@ -628,7 +670,9 @@
         ${eyes}
         <circle cx="-7.6" cy="-17.6" r="1.6" fill="#ff8a9a" opacity=".7"/><circle cx="7.6" cy="-17.6" r="1.6" fill="#ff8a9a" opacity=".7"/>
         ${mouth}
+        ${extra}
       </g>
+      ${outside}
     </svg>`;
   }
 
