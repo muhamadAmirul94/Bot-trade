@@ -670,6 +670,7 @@ function createApp(config) {
     if (pickTimer) return;
     pickTimer = setTimeout(() => { pickTimer = null; io.to('staff').emit('picking', pickList()); }, 300);
   };
+  const pickMenu = db.prepare('SELECT name, size, price_cents FROM menu WHERE code = ?');
   const pickShowing = db.prepare('SELECT s.id, s.film, s.start, h.name AS hall_name FROM showings s JOIN halls h ON h.code = s.hall_code WHERE s.id = ?');
   io.on('connection', (socket) => {
     const u = socket.request.session && socket.request.session.user;
@@ -697,8 +698,18 @@ function createApp(config) {
         : (Array.isArray(m.seats) ? m.seats : []).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z]{1,2}\d{1,3}$/.test(x)).slice(0, max);
       const step = ['seat', 'menu', 'addon', 'confirm'].includes(m.step) ? m.step : 'seat';
       const kind = ref ? (m.kind === 'add' ? 'add' : 'again') : 'new';
+      // Isi troli: nama dan harga dari menu pelayan (bukan dari telefon), pilihan dihadkan.
+      const cart = (Array.isArray(m.cart) ? m.cart : []).slice(0, 20).map((l) => {
+        const it = l && pickMenu.get(String(l.code || ''));
+        if (!it) return null;
+        const qty = Math.max(1, Math.min(20, Math.floor(Number(l.qty) || 1)));
+        const options = Object.values(l.options && typeof l.options === 'object' ? l.options : {}).slice(0, 6).map((x) => String(x).slice(0, 30)).filter(Boolean).join(', ');
+        return { name: `${it.name}${it.size ? ` ${it.size}` : ''}`, qty, options, cents: it.price_cents * qty };
+      }).filter(Boolean);
+      if (cart.length) { m.items = cart.reduce((a, l) => a + l.qty, 0); m.total_cents = cart.reduce((a, l) => a + l.cents, 0); }
       const prev = picking.get(socket.id);
       picking.set(socket.id, {
+        cart: cart.map(({ name, qty, options }) => ({ name, qty, options })),
         id: prev ? prev.id : ++pickSeq, hall: s.hall_name, film: s.film || '', seats, step, kind,
         order_id: ref ? ref.id : null, number: ref ? O.orderNumber(ref.id) : '', name: ref ? String(ref.customer_name || '').slice(0, 40) : '',
         items: Math.max(0, Math.min(99, Number(m.items) || 0)), total_cents: Math.max(0, Math.min(1e6, Number(m.total_cents) || 0)),

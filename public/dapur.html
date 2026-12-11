@@ -402,6 +402,12 @@
     return run ? `${row}${nums[0]}–${row}${nums[nums.length - 1]}` : seats.join(', ');
   };
   let pkLast = [];
+  // Senarai item dalam troli penonton (live): "2× Classic Popcorn Combo · Caramel, Coke Zero".
+  const cartList = (cart, max = 99) => {
+    if (!cart || !cart.length) return '';
+    const more = cart.length - max;
+    return `<ul class="pk-items">${cart.slice(0, max).map((l) => `<li><b>${l.qty}×</b> ${esc(l.name)}${l.options ? ` <span>${esc(l.options)}</span>` : ''}</li>`).join('')}${more > 0 ? `<li class="muted">${esc(t('+{n} lagi', { n: more }))}</li>` : ''}</ul>`;
+  };
   function paintPicking(list) {
     pkLast = list;
     const box = $('picking');
@@ -416,7 +422,7 @@
       const [ico, word] = STEP[p.step] || STEP.seat;
       const k = KIND[p.kind];
       const cart = p.items ? `<em class="pk-cart">🛒 ${esc(t('{n} item', { n: p.items }))} · ${rm(p.total_cents)}</em>` : '';
-      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}${k ? ` pk-${p.kind}` : ''}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${k ? k[0] : ico}</span><span class="pk-txt">${k ? `<span class="pk-kind">${esc(k[1].replace('{n}', `#${p.number}`))}${p.name ? ` · ${esc(p.name)}` : ''}</span>` : ''}<b>${esc(p.hall)}</b><span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></span><small>${k ? `${ico} ` : ''}${esc(word)}${cart ? `<br>${cart}` : ''}</small></div>`;
+      return `<div class="pk${pkSeen.has(p.id) ? '' : ' in'}${k ? ` pk-${p.kind}` : ''}" data-step="${esc(p.step)}"><span class="pk-ico" aria-hidden="true">${k ? k[0] : ico}</span><span class="pk-txt">${k ? `<span class="pk-kind">${esc(k[1].replace('{n}', `#${p.number}`))}${p.name ? ` · ${esc(p.name)}` : ''}</span>` : ''}<b>${esc(p.hall)}</b><span class="pk-seat">${esc(pkLabel(p.seats || []))}</span></span><small>${k ? `${ico} ` : ''}${esc(word)}${cart ? `<br>${cart}` : ''}</small>${cartList(p.cart, 3)}</div>`;
     }).join('') + (list.length > shown.length ? `<div class="pk pk-more">${esc(t('+{n} lagi', { n: list.length - shown.length }))}</div>` : '');
     pkSeen = new Set(list.map((p) => p.id));
     markAdding();
@@ -451,7 +457,8 @@
       card.classList.toggle('is-adding', !!p);
       if (!p) { if (tag) tag.remove(); return; }
       if (!tag) { tag = document.createElement('div'); tag.className = 'od-tag adding-live'; card.prepend(tag); }
-      tag.innerHTML = `<i class="pk-dot" aria-hidden="true"></i> ${esc(t('Penonton sedang tambah item…'))}${p.items ? ` <b>🛒 ${esc(t('{n} item', { n: p.items }))}</b>` : ''}`;
+      const html = `<div class="al-head"><i class="pk-dot" aria-hidden="true"></i> ${esc(t('Penonton sedang tambah item…'))}${p.items ? ` <b>🛒 ${esc(t('{n} item', { n: p.items }))} · ${rm(p.total_cents)}</b>` : ''}</div>${cartList(p.cart)}`;
+      if (tag.dataset.html !== html) { tag.innerHTML = html; tag.dataset.html = html; }
     });
   }
   window.addEventListener('sp:picking', (e) => paintPicking(e.detail || []));

@@ -1300,7 +1300,7 @@ a.mine-row.cur { border-color: rgba(255,204,51,.55); background: rgba(255,204,51
 .pk-again { border-color: rgba(166,107,255,.55); background: rgba(166,107,255,.12); }
 .pk-again .pk-kind { color: #c39bff; }
 .pk-cart { font-style: normal; font-weight: 800; color: #f4f1f2; }
-.adding-live { display: flex; align-items: center; gap: 6px; background: rgba(255,170,60,.18); color: #ffcf8a; border: 1px solid rgba(255,170,60,.5); }
+.od-tag.adding-live { animation: none; display: block; font-size: 13px; background: rgba(255,170,60,.18); color: #ffcf8a; border: 1px solid rgba(255,170,60,.5); }
 .adding-live .pk-dot { background: #ffb347; animation: addDot 1.2s ease-out infinite; }
 @keyframes addDot { 0% { box-shadow: 0 0 0 0 rgba(255,179,71,.8); } 100% { box-shadow: 0 0 0 8px rgba(255,179,71,0); } }
 .is-adding { box-shadow: 0 0 0 2px rgba(255,170,60,.7), 0 0 18px rgba(255,170,60,.25); }
@@ -1310,4 +1310,13 @@ a.mine-row.cur { border-color: rgba(255,204,51,.55); background: rgba(255,204,51
 .add-cancel-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(48,32,18,.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,170,60,.5); font-size: 13.5px; font-weight: 700; color: #ffcf8a; }
 .add-cancel-bar .btn { min-height: 38px; padding: 8px 14px; background: rgba(255,77,94,.16); color: #ff9aa5; border: 1px solid rgba(255,77,94,.5); }
 /* Staff: penonton tak jadi tambah */
-.add-cancelled { background: rgba(255,77,94,.16); color: #ffb0b8; border: 1px solid rgba(255,77,94,.5); animation: pkIn .4s cubic-bezier(.3,1.5,.5,1); }
+.od-tag.add-cancelled { background: rgba(255,77,94,.16); color: #ffb0b8; border: 1px solid rgba(255,77,94,.5); font-size: 13px; animation: pkIn .4s cubic-bezier(.3,1.5,.5,1); }
+.adding-live .al-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pk { flex-wrap: wrap; }
+.pk-items { list-style: none; margin: 4px 0 0; padding: 6px 0 0; width: 100%; border-top: 1px dashed rgba(255,255,255,.15); font-size: 12.5px; line-height: 1.35; }
+.pk-items li { padding: 1px 0; color: #f4f1f2; }
+.pk-items li b { color: #ffcc33; }
+.pk-items li span { color: #c9bcc2; font-size: 11.5px; }
+.pk-items li span::before { content: "· "; }
+.adding-live .pk-items { border-top-color: rgba(255,170,60,.35); }
+.adding-live .pk-items li { animation: pkIn .35s ease-out; }

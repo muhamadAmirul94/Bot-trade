@@ -235,8 +235,9 @@
       const items = lines.reduce((a, l) => a + l.qty, 0);
       const total_cents = cartTotal();
       // Tambah item / pesan lagi: pelayan ambil dewan dan kerusi dari pesanan asal (token).
-      const msg = ADD ? (ADD.order ? { order: { id: Number(ADD.id), t: ADD.t }, kind: ADD.kind, step: state.step, items, total_cents } : null)
-        : state.showing ? { showing: state.showing.id, seats, step: state.step, items, total_cents } : null;
+      const cart = [...state.cart.values()].slice(0, 20).map((l) => ({ code: l.code, qty: l.qty, options: l.options }));
+      const msg = ADD ? (ADD.order ? { order: { id: Number(ADD.id), t: ADD.t }, kind: ADD.kind, step: state.step, items, total_cents, cart } : null)
+        : state.showing ? { showing: state.showing.id, seats, step: state.step, items, total_cents, cart } : null;
       const key = JSON.stringify(msg);
       if (!force && key === pickLast) return;
       pickLast = key;

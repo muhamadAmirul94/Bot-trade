@@ -251,3 +251,4 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - **Dot hijau langkah semasa berkelip** dalam garis masa (Pesanan diterima → Candy bar sedang sediakan → ...).
 - **Tukar dewan/kerusi ditutup bila crew dalam perjalanan** (`on_the_way`): butang hilang di telefon penonton dan pelayan tolak (`move_state`).
 - **Butang "✕ Tak jadi tambah"** dalam mod Tambah item / Pesan lagi (bar oren di atas menu). Penonton balik ke pesanan, dan skrin staff dapat toast "❌ #A055 · nama tak jadi tambah item" serta tanda merah pada kad pesanan selama 90 saat, supaya crew terus siapkan pesanan asal tanpa tunggu.
+- **Kitchen nampak makanan yang sedang ditambah (live).** Isi troli penonton (contoh "1× Classic Popcorn Combo · Caramel, Coca-Cola") dipapar dalam panel "Penonton sedang memilih" dan dalam tanda oren pada kad pesanan yang sedang ditambah. Nama dan harga diambil dari menu pelayan (telefon hanya hantar kod item), maksimum 20 baris.
