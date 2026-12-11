@@ -491,7 +491,20 @@
   $('items').addEventListener('click', onItemsClick);
   $('addonItems').addEventListener('click', onItemsClick);
   const thumbOf = (code) => document.querySelector(`#${state.step === 'addon' ? 'addonItems' : 'items'} [data-thumb="${CSS.escape(code)}"]`);
-  $('changeSeat').addEventListener('click', () => { if (ADD) location.href = trackUrl(); else go('seat'); });
+  $('changeSeat').addEventListener('click', () => { if (ADD) cancelAdd(); else go('seat'); });
+  // Tak jadi tambah / pesan lagi: beritahu candy bar (supaya crew tak tunggu), kemudian balik ke pesanan.
+  let cancelling = false;
+  function cancelAdd() {
+    if (cancelling) return;
+    if (state.cart.size && !confirm(t('Batal dan buang item yang dipilih?'))) return;
+    cancelling = true;
+    const back = () => { location.href = trackUrl(); };
+    if (!sock || !sock.connected) { back(); return; }
+    clearTimeout(pickTimer);
+    const timer = setTimeout(back, 1200);
+    sock.emit('picking:cancel', { order: { id: Number(ADD.id), t: ADD.t }, kind: ADD.kind, items: [...state.cart.values()].reduce((a, l) => a + l.qty, 0) }, () => { clearTimeout(timer); back(); });
+  }
+  $('addCancel').addEventListener('click', cancelAdd);
 
   // ---------- langkah 3 ----------
   // Nama diingat untuk pesanan seterusnya di telefon yang sama.
@@ -822,6 +835,9 @@
         return;
       }
       ADD.order = o;
+      $('addCancelTxt').textContent = IS_ADD ? `➕ ${t('Tambah ke pesanan {n}', { n: `#${o.number}` })}` : `🔁 ${t('Pesan lagi')} · #${o.number}`;
+      $('addCancel').textContent = IS_ADD ? t('✕ Tak jadi tambah') : t('✕ Tak jadi');
+      $('addCancelBar').hidden = false;
       state.showing = { id: null, hall_name: o.hall_name };
       state.seat = o.seat;
       state.seatLabel = o.seat_label || o.seat;

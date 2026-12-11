@@ -226,7 +226,8 @@ function movesOf(o) {
   try { const a = JSON.parse(o.move_log || '[]'); if (Array.isArray(a) && a.length) return a; } catch { /* abaikan */ }
   return o.moved_at && o.moved_from ? [{ at: o.moved_at, from: o.moved_from, to: '' }] : [];
 }
-const MOVE_STATUSES = [STATUS.NEW, STATUS.PREPARING, STATUS.READY, STATUS.ON_THE_WAY];
+// Selepas crew keluar hantar (on_the_way), kerusi tidak boleh ditukar lagi.
+const MOVE_STATUSES = [STATUS.NEW, STATUS.PREPARING, STATUS.READY];
 function moveOrder(db, id, input, now = new Date()) {
   const settings = getSettings(db);
   const limit = settings.customer_move_limit;

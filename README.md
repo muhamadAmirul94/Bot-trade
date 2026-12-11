@@ -245,3 +245,9 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - **Skrin staff: "Penonton sedang memilih"** (di bawah kiraan): dewan, kerusi yang sedang ditaip, dan langkah (🪑 pilih kerusi / 🍿 pilih menu / ✅ sahkan pesanan). Hilang bila penonton tutup halaman atau senyap 2 minit. Tiada nama atau data peribadi dihantar.
 - Socket: `seats:watch` (penonton sertai bilik `seats:<tayangan>`, terima `seats` = `{ taken, blocked, one }`), `picking` (penonton → pelayan → bilik `staff`). `O.seatStatus` dalam `server/orders.js`.
 - **Tambah item / Pesan lagi pun nampak live.** Penonton yang buka "Tambah item" muncul di panel staff sebagai "➕ Tambah item ke #A001 · nama" (oren, paling atas), dan "Pesan lagi" sebagai "🔁 Pesan lagi (#A001)" (ungu). Dewan, kerusi dan nombor diambil dari pesanan asal (token disemak di pelayan). Kad pesanan itu sendiri dapat tanda berdenyut "Penonton sedang tambah item…" supaya dapur tunggu sebelum siapkan. Semua penonton juga tunjuk isi troli (🛒 item · RM) bila ada.
+
+## Penambahbaikan status pesanan
+- **Semua kerusi pilihan berkelip** sepanjang pesanan aktif (diterima, disediakan, dalam perjalanan), bukan kerusi utama sahaja.
+- **Dot hijau langkah semasa berkelip** dalam garis masa (Pesanan diterima → Candy bar sedang sediakan → ...).
+- **Tukar dewan/kerusi ditutup bila crew dalam perjalanan** (`on_the_way`): butang hilang di telefon penonton dan pelayan tolak (`move_state`).
+- **Butang "✕ Tak jadi tambah"** dalam mod Tambah item / Pesan lagi (bar oren di atas menu). Penonton balik ke pesanan, dan skrin staff dapat toast "❌ #A055 · nama tak jadi tambah item" serta tanda merah pada kad pesanan selama 90 saat, supaya crew terus siapkan pesanan asal tanpa tunggu.

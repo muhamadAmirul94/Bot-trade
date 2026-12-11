@@ -706,6 +706,18 @@ function createApp(config) {
       });
       pushPicking();
     });
+    // Penonton tak jadi tambah item / pesan lagi: crew tak perlu tunggu.
+    socket.on('picking:cancel', (m, ack) => {
+      const row = m && m.order && Number(m.order.id) ? O.getOrderRow(db, Number(m.order.id)) : null;
+      if (row && safeEqual(row.token, String(m.order.t || ''))) {
+        io.to('staff').emit('picking:cancel', {
+          order_id: row.id, number: O.orderNumber(row.id), name: String(row.customer_name || '').slice(0, 40), hall: row.hall_name,
+          seats: L.seatList(row.seat, row.seats), kind: m.kind === 'add' ? 'add' : 'again', items: Math.max(0, Math.min(99, Number(m.items) || 0)),
+        });
+      }
+      if (picking.delete(socket.id)) pushPicking();
+      if (typeof ack === 'function') ack(true);
+    });
     socket.on('disconnect', () => { if (picking.delete(socket.id)) pushPicking(); });
     socket.on('watch', (msg) => {
       const row = msg && O.getOrderRow(db, msg.id);

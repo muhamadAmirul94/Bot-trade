@@ -421,10 +421,31 @@
     pkSeen = new Set(list.map((p) => p.id));
     markAdding();
   }
+  // Penonton tak jadi tambah: tanda merah pada kad 90 saat + toast, supaya crew terus siapkan pesanan asal.
+  const addCancelled = new Map(); // order_id -> tamat (ms)
+  window.addEventListener('sp:pickcancel', (e) => {
+    const c = e.detail || {};
+    if (!c.order_id) return;
+    const n = `#${c.number}`;
+    const key = c.kind === 'add' ? (c.name ? '{n} · {name} tak jadi tambah item' : '{n} tak jadi tambah item') : (c.name ? '{n} · {name} tak jadi pesan lagi' : '{n} tak jadi pesan lagi');
+    toast(`❌ ${t(key, { n, name: c.name })}`);
+    // Buang entri "sedang tambah" yang lama (senarai live baru sampai sedikit kemudian).
+    pkLast = pkLast.filter((p) => !(p.order_id === c.order_id && p.kind === c.kind));
+    if (c.kind === 'add') {
+      addCancelled.set(String(c.order_id), Date.now() + 90000);
+      setTimeout(markAdding, 90500);
+      markAdding();
+    }
+  });
   // Kad pesanan yang penontonnya sedang tambah item: tanda live supaya dapur tunggu sebelum siapkan.
   function markAdding() {
     const adding = new Map(pkLast.filter((p) => p.kind === 'add' && p.order_id).map((p) => [String(p.order_id), p]));
+    for (const [k, until] of addCancelled) if (until < Date.now() || adding.has(k)) addCancelled.delete(k);
     document.querySelectorAll('.ticket[data-id], .mine-card[data-id]').forEach((card) => {
+      let cx = card.querySelector(':scope > .add-cancelled');
+      if (addCancelled.has(card.dataset.id)) {
+        if (!cx) { cx = document.createElement('div'); cx.className = 'od-tag add-cancelled'; cx.textContent = `❌ ${t('Penonton tak jadi tambah item. Teruskan pesanan asal.')}`; card.prepend(cx); }
+      } else if (cx) cx.remove();
       const p = adding.get(card.dataset.id);
       let tag = card.querySelector(':scope > .adding-live');
       card.classList.toggle('is-adding', !!p);
