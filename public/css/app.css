@@ -2439,3 +2439,48 @@ body.adm-page .ad-head .lang-seg span.on { background: var(--a-gold); color: #24
   body.adm-page .ad-actions { gap: 6px; }
   .ad-title h1 { font-size: 18px; }
 }
+
+/* Skrin staff padat (iPad / laptop): kepala, kad statistik dan ilustrasi kosong lebih kecil
+   supaya lebih banyak ruang untuk pesanan. Kad pesanan kekal saiz besar. */
+@media (min-width: 761px) and (max-width: 1699px) {
+  body.staff-page .sd-head { padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top)); row-gap: 6px; }
+  body.staff-page .brand-mark { width: 36px; height: 36px; border-radius: 11px; padding: 5px; }
+  .sd-name { font-size: 18px; }
+  body.staff-page .tb-title .cinema-name { font-size: 9.5px; }
+  .sd-role { font-size: 11px; padding: 3px 8px; }
+  body.staff-page .live { padding: 3px 9px; font-size: 12px; }
+  body.staff-page .tb-clock { font-size: 30px; }
+  .sd-clock small { font-size: 10px; margin-top: 2px; }
+  .cd-t { font-size: 18px; } .cd-ico { width: 22px; height: 22px; } .cd-lbl { font-size: 9.5px; }
+  body.staff-page .sd-tools { gap: 6px; }
+  body.staff-page .sd-tools .btn { min-height: 34px; padding: 6px 11px; font-size: 13.5px; border-radius: 10px; }
+  body.staff-page .lang-seg span { padding: 4px 8px; font-size: 11.5px; }
+  body.staff-page .stats { gap: 10px; padding: 12px 16px 0; }
+  body.staff-page .stat { min-height: 76px; padding: 10px 14px; border-radius: 16px; }
+  body.staff-page .stat small { font-size: 12px; }
+  body.staff-page .stat b { font-size: 28px; }
+  .ico3d { width: 50px; height: 50px; }
+  body.staff-page .cols { gap: 12px; padding: 12px 16px; }
+  body.staff-page .col { min-height: 300px; border-radius: 18px; }
+  body.staff-page .col h2 { padding: 9px 12px; font-size: 16px; border-radius: 18px 18px 0 0; margin-bottom: 10px; }
+  body.staff-page .col-ico { width: 30px; height: 30px; border-radius: 10px; }
+  body.staff-page .col-ico img, body.staff-page .col-ico svg { width: 22px; height: 22px; }
+  body.staff-page .col h2 .cnt { min-width: 32px; padding: 3px 9px; font-size: 15px; }
+  body.staff-page .col-empty { padding: 14px 8px 18px; }
+  .e-img { height: 110px; }
+  .e-prep .e-img { height: 86px; margin: 12px 0 16px; }
+  body.staff-page .e-out .e-img { height: 124px; margin-bottom: -6px; }
+  body.staff-page .col-empty b { font-size: 15px; }
+  /* Kad pesanan: sedikit lebih padat, masih jelas */
+  body.staff-page .ticket { padding: 11px 12px; gap: 8px; margin-bottom: 10px; border-radius: 16px; }
+  body.staff-page .t-seat { min-width: 58px; font-size: 22px; padding: 4px 9px 6px; border-radius: 12px; }
+  body.staff-page .t-time { padding: 4px 9px; font-size: 13px; }
+  body.staff-page .cust-name { font-size: 14.5px; }
+  body.staff-page .t-items li { padding: 4px 6px; font-size: 14px; }
+  body.staff-page .t-items .ii { width: 34px; height: 34px; border-radius: 9px; }
+  body.staff-page .t-items .iq { font-size: 17px; }
+  body.staff-page .acts .btn { min-height: 40px; padding: 8px 12px; font-size: 14px; border-radius: 11px; }
+  body.staff-page .done-list summary { min-height: 50px; padding: 10px 16px; }
+  body.staff-page .col-empty small { font-size: 12.5px; }
+}
+@media (min-width: 761px) and (max-width: 900px) { .ico3d { width: 38px; height: 38px; } body.staff-page .stat b { font-size: 24px; } }

@@ -198,6 +198,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   carian nombor/kerusi/nama, tapis status, ketik untuk butiran (item, masa setiap langkah, runner, pengutip bayaran,
   tukar kerusi, sebab batal). Lebih lama dari semalam: Admin sahaja.
 
+- Saiz padat iPad/laptop (761–1699px, blok terakhir app.css): kepala, jam, butang, kad statistik, kepala kolum, ilustrasi kosong dan kad pesanan dikecilkan supaya lebih banyak pesanan muat; TV (≥1700px) dan telefon tak berubah.
 - Paparan besar pesanan (dapur.html `ovOpen`/`ovPaint`, `#ovPanel` z-index 28, di bawah QR 30 dan sheet 40): ketik `.ticket`/`.mine-card` (bukan butang). Dilukis semula setiap `render`; tutup bila pesanan sampai/batal. Tanda item ✓ dalam `ovChecks` (memori sahaja). Tindakan guna `actsOf(o)` (sama dengan tiket) atau butang kutip bayaran untuk pesanan saya.
 
 ### Reka bentuk papan staff premium sinematik (Dis 2026)
