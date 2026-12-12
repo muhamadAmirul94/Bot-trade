@@ -113,6 +113,7 @@ const DEFAULT_SETTINGS = {
   unstarted_alert_minutes: 5, // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
   big_order_items: 5, // amaran 'pesanan besar' di skrin staff bila jumlah item >= ini (0 = tidak)
   staff_voice: 0, // 1: skrin staff sebut pesanan baru dengan suara selepas loceng
+  menu_photos: 0, // 0: penonton dan staff nampak ilustrasi makanan; 1: guna gambar sebenar yang dimuat naik
 };
 
 const HOT_DRINKS = 'Americano / Milk Tea / Hot Chocolate / Latte';

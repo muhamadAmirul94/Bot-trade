@@ -2319,3 +2319,7 @@ body.staff-page .tb-clock { display: inline-flex; align-items: baseline; gap: 0;
   #secPassF input:disabled, #secPassF button:disabled { opacity: .45; }
 }
 .login-forgot { background: none; border: 0; color: #c9b6ff; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px 0; justify-self: start; font-size: 14px; }
+.ps-item .ps-art { display: grid; place-items: center; height: 100%; padding: 10px 14px 10px 0; }
+.ps-item .ps-art svg { width: 100%; height: auto; max-height: 100%; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .45)); animation: psFloat 4s ease-in-out infinite; }
+@keyframes psFloat { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .ps-item .ps-art svg { animation: none; } }

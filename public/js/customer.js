@@ -991,13 +991,13 @@
     const imgs = P.images || [];
     let hot = [];
     if (P.hot) {
-      hot = menu.filter((m) => m.photo && SP.art.badges(m).includes('hot')).slice(0, 2);
-      if (!hot.length) hot = menu.filter((m) => m.photo).slice(0, 1);
+      hot = menu.filter((m) => SP.art.badges(m).includes('hot')).slice(0, 2);
+      if (!hot.length) hot = menu.slice(0, 1);
     }
     const tx = (P.text && (P.text[SP.LANG] || (SP.LANG !== 'ms' ? null : P.text.ms))) || {};
     const slides = [
       ...imgs.map((u) => `<figure class="ps ps-img"><img class="ps-bg" src="${esc(u)}" alt="" aria-hidden="true"><img class="ps-fg" src="${esc(u)}" alt="${esc(t('Promosi'))}" loading="lazy"></figure>`),
-      ...hot.map((m) => `<figure class="ps ps-item"><figcaption><span class="badge hot">${esc(t('Paling laris'))}</span><b>${esc(m.name)}</b><span class="ps-price">${rm(m.price_cents)}</span><small>${esc(t('Pilih kerusi dahulu, kemudian tambah dari menu.'))}</small></figcaption><img src="${esc(m.photo)}" alt="" loading="lazy"></figure>`),
+      ...hot.map((m) => `<figure class="ps ps-item"><figcaption><span class="badge hot">${esc(t('Paling laris'))}</span><b>${esc(m.name)}</b><span class="ps-price">${rm(m.price_cents)}</span><small>${esc(t('Pilih kerusi dahulu, kemudian tambah dari menu.'))}</small></figcaption>${m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : `<span class="ps-art">${SP.art.food(m, { bg: false })}</span>`}</figure>`),
       ...(P.info ? [`<figure class="ps ps-info"><figcaption><b>${esc(tx.title || t('Pesan dari kerusi anda'))}</b><small>${esc(tx.sub || t('Kami hantar ke kerusi. Bayar bila makanan sampai.'))}</small><span class="ps-pays"><span>DuitNow QR</span><span>${esc(t('Tunai'))}</span></span></figcaption><span class="ps-pop">${SP.POPCORN}</span></figure>`] : []),
     ];
     if (!slides.length) return;

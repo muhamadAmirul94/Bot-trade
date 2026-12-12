@@ -348,6 +348,9 @@ test('gambar menu: upload, papar dalam menu, buang', async (t) => {
   assert.equal((await admin('POST', '/api/admin/menu/P1/photo', jpg, true)).status, 400); // bukan gambar
   assert.equal((await admin('POST', '/api/admin/menu/TIADA/photo', jpg, 'image/jpeg')).status, 404);
   assert.equal((await admin('POST', '/api/admin/menu/P1/photo', jpg, 'image/jpeg')).status, 200);
+  // Lalai: penonton nampak ilustrasi sahaja walaupun ada gambar.
+  assert.equal((await anon('GET', '/api/public/menu')).body.items[0].photo, null);
+  saveSettings(env.db, { menu_photos: 1 });
 
   const photo = (await anon('GET', '/api/public/menu')).body.items[0].photo;
   assert.match(photo, /^\/api\/public\/menu-photo\/P1\?v=\d+$/);
@@ -402,6 +405,7 @@ test('gambar asal menu dipasang sekali sahaja', async () => {
   fs.writeFileSync(path.join(defaultPhotoDir, 'CB01.jpg'), Buffer.from([0xff, 0xd8, 0xff, 9]));
   const db = openDb(':memory:');
   db.prepare("INSERT INTO menu (code, name, category, price_cents) VALUES ('CB01', 'Royale', 'Combo', 2200), ('X1', 'Lain', 'Snek', 500)").run();
+  saveSettings(db, { menu_photos: 1 });
   const start = async () => {
     const { server } = createApp({ db, dataDir, defaultPhotoDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
     await new Promise((r) => server.listen(0, r));
