@@ -308,6 +308,9 @@ dibuktikan dengan token pesanan (`safeEqual`).
 - Setiap kali `pasang.sh` dijalankan dengan kod baru, fail prompt ini (`docs/PROMPT_SISTEM.md`) + senarai commit
   baru dihantar ke bot Telegram yang sama (`backup-luar.sh kemaskini`). Versi terakhir dihantar disimpan dalam
   `/var/lib/scanpesan-prompt-rev`; jalankan semula tanpa kod baru = tidak dihantar.
+- Setiap kali `pasang.sh` dijalankan (kemas kini), backup penuh dihantar ke bot yang sama **sebelum** kod baru
+  disalin (caption "🛠️ Backup sebelum kemas kini (ke versi <rev>)"). Jika gagal, kemas kini tetap diteruskan.
+  Backup malam 03:30 (`scanpesan-backup.timer`) tidak disentuh dan kekal berjalan.
 
 ## 14. Prestasi (diuji 11 Dis 2026)
 

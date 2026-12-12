@@ -37,6 +37,17 @@ fi
 apt-get install -y build-essential python3 >/dev/null 2>&1 || true
 echo "Node $(node -v)"
 
+# ---------- Backup sebelum kemas kini (jika backup Telegram/rclone disediakan) ----------
+# Dibuat SEBELUM kod baru disalin, supaya data boleh dipulihkan jika kemas kini bermasalah.
+# Backup malam 03:30 (scanpesan-backup.timer) tidak disentuh dan terus berjalan seperti biasa.
+if [ -f "$APP/data/app.db" ] && [ -f /etc/scanpesan-backup.conf ] && grep -qE '^MODE=(telegram|rclone)' /etc/scanpesan-backup.conf; then
+  say "Backup sebelum kemas kini"
+  newrev="$(git -c safe.directory='*' -C "$SRC" rev-parse --short HEAD 2>/dev/null || true)"
+  if ! APP="$APP" bash "$SRC/pasang/linux/backup-luar.sh" sekarang "🛠️ Backup sebelum kemas kini${newrev:+ (ke versi $newrev)} ·"; then
+    echo "(Backup sebelum kemas kini gagal. Kemas kini diteruskan; backup malam 03:30 masih aktif.)"
+  fi
+fi
+
 # ---------- 2. Salin sistem ke /opt/scanpesan ----------
 say "[2/6] Salin fail sistem"
 id "$USR" >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/nologin "$USR"

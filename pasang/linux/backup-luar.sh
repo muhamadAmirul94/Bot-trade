@@ -4,6 +4,7 @@
 #   sudo bash pasang/linux/backup-luar.sh telegram    sekali sahaja: sambung bot Telegram + jadual malam
 #   sudo bash pasang/linux/backup-luar.sh rclone      sekali sahaja: guna remote rclone (cth. Google Drive)
 #   sudo bash pasang/linux/backup-luar.sh sekarang    hantar backup sekarang (ujian)
+#   (pasang.sh juga hantar backup sebelum setiap kemas kini; backup malam 03:30 tetap berjalan)
 #   sudo bash pasang/linux/backup-luar.sh status      lihat tetapan, jadual dan hantaran terakhir
 #   sudo bash pasang/linux/backup-luar.sh buang       hentikan backup malam
 #   (pasang.sh juga hantar docs/PROMPT_SISTEM.md ke bot yang sama setiap kali ada kemas kini baru)
@@ -59,16 +60,16 @@ make_archive() { # cetak laluan fail .tar.gz
   echo "$out"
 }
 
-run_backup() {
+run_backup() { # $1 (pilihan): tajuk lain, cth. "🛠️ Backup sebelum kemas kini"
   [ -n "${MODE:-}" ] || die "Belum disediakan. Jalankan: sudo bash $SELF telegram"
-  local f size orders
+  local f size orders title="${1:-🎬 Backup JustScan}"
   f="$(make_archive)" || die "Backup gagal."
   size="$(du -h "$f" | cut -f1)"
   orders="$(cd "$APP" && node -e 'const D=require("better-sqlite3");const db=new D(process.argv[1],{readonly:true});console.log(db.prepare("SELECT COUNT(*) n FROM orders").get().n)' "$APP/data/app.db" 2>/dev/null || echo '?')"
   case "$MODE" in
     telegram)
       tg sendDocument -F "chat_id=${TG_CHAT}" -F "document=@$f" \
-        -F "caption=🎬 Backup JustScan $(TZ=Asia/Kuala_Lumpur date '+%d/%m/%Y %H:%M') · $size · $orders pesanan" > /dev/null \
+        --form-string "caption=$title $(TZ=Asia/Kuala_Lumpur date '+%d/%m/%Y %H:%M') · $size · $orders pesanan" > /dev/null \
         || { rm -f "$f"; die "Gagal hantar ke Telegram."; } ;;
     rclone)
       rclone copy "$f" "${RCLONE_DEST}" || { rm -f "$f"; die "Gagal salin ke ${RCLONE_DEST}."; }
@@ -165,7 +166,7 @@ EOT
 case "${1:-}" in
   telegram) setup_telegram ;;
   rclone) setup_rclone ;;
-  sekarang|now) run_backup ;;
+  sekarang|now) run_backup "${2:-}" ;;
   kemaskini)
     # Dipanggil oleh pasang.sh selepas kemas kini: hantar fail (prompt sistem) + senarai perubahan ke Telegram.
     [ "${MODE:-}" = telegram ] || { echo "Backup Telegram belum disediakan."; exit 1; }
