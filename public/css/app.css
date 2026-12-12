@@ -2319,3 +2319,4 @@ body.staff-page .tb-clock { display: inline-flex; align-items: baseline; gap: 0;
   #secPassF input:disabled, #secPassF button:disabled { opacity: .45; }
 }
 .login-forgot { background: none; border: 0; color: #c9b6ff; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px 0; justify-self: start; font-size: 14px; }
+.illus-note { margin: 14px 0 4px; text-align: center; font-size: 12px; font-style: italic; color: rgba(255, 255, 255, .5); }

@@ -123,6 +123,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 8. **Warna kerusi selepas hantar**: hijau = sampai; ungu = pesanan ke-2 ke kerusi sama; merah jambu = ke-3 dan
    seterusnya.
 
+- Bawah grid menu: nota `.illus-note` "Gambar hanya untuk tujuan ilustrasi." (EN dalam SP_EN). Gambar menu kekal gambar sebenar jika dimuat naik.
+
 ### Reka bentuk premium sinematik (telefon penonton, Dis 2026)
 - Palet: latar #101014, panel #202026, emas #FFCE35, merah baldu #99152D, putih. Fon **Plus Jakarta Sans**
   disimpan sendiri di `public/fonts/` (tiada CDN). Semua CSS baru di hujung `public/css/app.css`, dihadkan

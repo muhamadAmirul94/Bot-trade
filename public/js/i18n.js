@@ -171,6 +171,7 @@ window.SP_EN = {
   'Kata laluan baru': 'New password',
   'Ulang kata laluan baru': 'Repeat new password',
   'Kata laluan baru tidak sama.': 'The new passwords do not match.',
+  'Gambar hanya untuk tujuan ilustrasi.': 'Pictures are for illustration purposes only.',
   'PIN admin': 'Admin PIN',
   'PIN staff': 'Staff PIN',
 
