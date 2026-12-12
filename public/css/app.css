@@ -1620,8 +1620,6 @@ body.track #mNum { color: var(--pop); }
 }
 
 .hcard.on .hc-num { border-color: rgba(255, 206, 53, .6); }
-.hcard.on .hc-film { animation: filmPan 6s ease-in-out infinite alternate; }
-@keyframes filmPan { to { transform: translateX(-6px); } }
 .pc-foot { flex-wrap: wrap; row-gap: 8px; }
 body.home .item.pcard .qty.has { width: 100%; justify-content: space-between; padding: 3px; border-radius: 13px; background: #15151a; border: 1px solid rgba(255, 206, 53, .35); }
 body.home .item.pcard .qty.has button { width: 36px; height: 32px; }
@@ -2219,3 +2217,25 @@ body.staff-page .e-out .e-img { height: 200px; margin-bottom: -10px; }
 .mcc-ico { font-size: 28px; line-height: 1; }
 .mcc-txt { flex: 1; min-width: 0; font-size: 20px; }
 .mcc-amt { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Kad dewan: skrin "main filem" (gunung pan, matahari, kilauan, projektor + habuk). CSS sahaja, ringan. */
+.hc-far, .hc-near, .hc-cloud, .hc-sun, .hc-sweep, .hc-dust circle, .hc-beam { transform-box: view-box; }
+.hc-far { animation: hcPan 26s linear infinite; animation-delay: calc(var(--i, 0) * -3.1s); }
+.hc-near { animation: hcPan 15s linear infinite; animation-delay: calc(var(--i, 0) * -1.9s); }
+.hc-cloud { animation: hcPan 40s linear infinite; animation-delay: calc(var(--i, 0) * -5s); }
+@keyframes hcPan { to { transform: translateX(-100px); } }
+.hc-sun { transform-origin: 105px 20px; animation: hcSun 4s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -.7s); }
+@keyframes hcSun { from { transform: translateY(1.5px) scale(.94); opacity: .85; } to { transform: translateY(-1px) scale(1.06); opacity: 1; } }
+.hc-sweep { transform: translateX(10px) skewX(-18deg); animation: hcSweep 7s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+@keyframes hcSweep { 0%, 62% { transform: translateX(10px) skewX(-18deg); opacity: 0; } 66% { opacity: 1; } 86% { transform: translateX(140px) skewX(-18deg); opacity: 1; } 90%, 100% { transform: translateX(140px) skewX(-18deg); opacity: 0; } }
+.hc-beam { animation: hcBeam 2.6s ease-in-out infinite; }
+@keyframes hcBeam { 0%, 100% { opacity: .05; } 40% { opacity: .09; } 55% { opacity: .06; } 70% { opacity: .1; } }
+.hc-dust circle { opacity: 0; animation: hcDust 5s linear infinite; }
+.hc-dust circle:nth-child(2) { animation-delay: -1s; } .hc-dust circle:nth-child(3) { animation-delay: -2.2s; }
+.hc-dust circle:nth-child(4) { animation-delay: -3.1s; } .hc-dust circle:nth-child(5) { animation-delay: -4s; }
+@keyframes hcDust { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .7; } 80% { opacity: .5; } 100% { transform: translate(-4px, -16px); opacity: 0; } }
+.hcard:not(.on) .hc-dust { display: none; }
+.hcard.on .hc-far { animation-duration: 18s; } .hcard.on .hc-near { animation-duration: 10s; }
+.hcard.on .hc-beam { animation-name: hcBeamOn; }
+@keyframes hcBeamOn { 0%, 100% { opacity: .1; } 40% { opacity: .18; } 55% { opacity: .12; } 70% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .hc-far, .hc-near, .hc-cloud, .hc-sun, .hc-sweep, .hc-beam, .hc-dust circle { animation: none !important; } .hc-sweep, .hc-dust { display: none; } }

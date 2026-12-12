@@ -32,7 +32,7 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 - Tema gelap #101014 / emas #FFCE35 / merah #99152D, fon Plus Jakarta Sans (fail sendiri di `public/fonts/`).
 - **Banner promo**: letak gambar (.jpg/.png/.webp) dalam `public/img/promo/` — terus keluar di karusel atas
   (maks 8, susun ikut nama fail, contoh `01-royale.jpg`). Item "Paling laris" yang ada gambar juga ditunjuk.
-- Kad dewan ilustrasi pawagam 3D, penunjuk 4 langkah, bar bawah emas, kad menu, checkout dan jejak 4 peringkat.
+- Kad dewan ilustrasi pawagam 3D dengan skrin beranimasi (gunung bergerak, matahari, kilauan cahaya, cahaya projektor), penunjuk 4 langkah, bar bawah emas, kad menu, checkout dan jejak 4 peringkat.
 - CSS dihadkan pada `body.home` / `body.track`; skrin staff dan admin tidak berubah.
 
 ## Rupa skrin staff (papan premium sinematik)

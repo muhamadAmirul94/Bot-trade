@@ -159,6 +159,7 @@
         <radialGradient id="${id}gl" cx=".5" cy="0" r="1"><stop offset="0" stop-color="${c2}" stop-opacity=".55"/><stop offset=".6" stop-color="${c2}" stop-opacity=".08"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
         <radialGradient id="${id}lamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffb84d" stop-opacity=".35"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient>
         <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0344f"/><stop offset=".55" stop-color="#a5132c"/><stop offset="1" stop-color="#5c0a18"/></linearGradient>
+        <linearGradient id="${id}sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <radialGradient id="${id}v" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
         <symbol id="${id}s" overflow="visible"><rect x="-4.5" y="-9.4" width="9" height="9.6" rx="2.6" fill="url(#${id}r)"/><rect x="-3.6" y="-8.8" width="7.2" height="1.6" rx=".8" fill="#ff8a9b" opacity=".35"/><rect x="-5.3" y="-1.4" width="10.6" height="3.2" rx="1.5" fill="#4a0712"/><rect x="-5.6" y="-4.6" width="1.4" height="5" rx=".7" fill="#2a0409"/><rect x="4.2" y="-4.6" width="1.4" height="5" rx=".7" fill="#2a0409"/></symbol>
       </defs>
@@ -170,18 +171,27 @@
       <ellipse cx="80" cy="40" rx="78" ry="40" fill="url(#${id}gl)" class="hc-glow"/>
       <path d="M33 12 Q80 7 127 12 L125 40 Q80 36.5 35 40 Z" fill="url(#${id}sc)" class="hc-screen"/>
       <clipPath id="${id}cp"><path d="M33 12 Q80 7 127 12 L125 40 Q80 36.5 35 40 Z"/></clipPath>
-      <g clip-path="url(#${id}cp)" class="hc-film">
-        <circle cx="${98 + (i % 3) * 8}" cy="20" r="5" fill="#fff" opacity=".55"/>
-        <path d="M30 40 L46 27 L56 33 L70 22 L86 34 L98 28 L112 36 L130 26 L130 42 L30 42 Z" fill="#000" opacity=".28"/>
-        <path d="M30 42 L52 33 L66 38 L84 31 L104 39 L130 33 L130 44 L30 44 Z" fill="#000" opacity=".25"/>
+      <g clip-path="url(#${id}cp)" class="hc-reel">
+        <g class="hc-sun"><circle cx="${98 + (i % 3) * 8}" cy="20" r="7" fill="#fff" opacity=".18"/><circle cx="${98 + (i % 3) * 8}" cy="20" r="5" fill="#fff" opacity=".6"/></g>
+        <g class="hc-cloud"><ellipse cx="52" cy="17" rx="7" ry="2.2" fill="#fff" opacity=".22"/><ellipse cx="152" cy="15" rx="6" ry="1.8" fill="#fff" opacity=".18"/></g>
+        <path class="hc-far" d="${ridge([[0, 34], [16, 27], [26, 33], [40, 22], [56, 34], [68, 28], [82, 36]], 44)}" fill="#000" opacity=".28"/>
+        <path class="hc-near" d="${ridge([[0, 38], [22, 33], [36, 38], [54, 31], [74, 39], [88, 35]], 46)}" fill="#000" opacity=".26"/>
+        <rect class="hc-sweep" x="0" y="6" width="12" height="40" fill="url(#${id}sw)"/>
       </g>
       <path d="M33 12 Q80 7 127 12 L126.4 18 Q80 13.5 33.6 18 Z" fill="#fff" opacity=".22"/>
       <path d="M35 40 Q80 36.5 125 40" stroke="#000" stroke-opacity=".5" stroke-width="1.2" fill="none"/>
       <path d="M68 100 L35 40 L125 40 L92 100 Z" fill="${c2}" opacity=".05" class="hc-beam"/>
+      <g class="hc-dust" fill="#fff"><circle cx="66" cy="70" r=".7"/><circle cx="88" cy="62" r=".55"/><circle cx="76" cy="84" r=".6"/><circle cx="97" cy="76" r=".5"/><circle cx="58" cy="58" r=".5"/></g>
       <rect x="0" y="46" width="${W}" height="54" fill="#0a0709" opacity=".35"/>
       ${steps}${seats}
       <rect width="${W}" height="${H}" fill="url(#${id}v)"/>
     </svg>`;
+  }
+  // Banjaran gunung yang berulang setiap 100 unit (3 salinan) supaya boleh di-pan tanpa sambungan nampak.
+  function ridge(pts, base) {
+    let d = `M30 ${base}`;
+    for (let k = 0; k < 3; k++) for (const [dx, y] of pts) d += ` L${30 + k * 100 + dx} ${y}`;
+    return `${d} L330 ${pts[0][1]} L330 ${base} Z`;
   }
   const hallNo = (name) => { const m = /(\d+)\s*$/.exec(String(name || '')); return m ? m[1] : ''; };
 

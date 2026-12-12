@@ -133,6 +133,10 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   Nak tambah promo: letak fail .jpg/.png/.webp dalam folder itu.
 - Kad dewan: ilustrasi SVG pawagam 3D (skrin melengkung, langsir, baris kerusi, bean bag untuk dewan beanie),
   nombor dewan diambil dari nama, jumlah kerusi dari pelan; 2 lajur; sempadan emas + tanda ✓ beranimasi.
+  Skrin dalam kad "main filem" (CSS sahaja): banjaran gunung di-pan berlapis (`ridge()` berulang 100 unit,
+  `.hc-far`/`.hc-near`), awan, matahari berdenyut, kilauan cahaya lalu di skrin (`.hc-sweep`), cahaya projektor
+  berkelip (`.hc-beam`) + habuk terapung (`.hc-dust`, kad dipilih sahaja). Kad dipilih bergerak lebih laju dan terang.
+  Setiap kad mula pada fasa berbeza (`--i`). Dimatikan untuk "kurangkan gerakan".
 - Bar bawah melekit: dewan/kerusi atau troli (bilangan, jumlah) + butang emas "Teruskan →"; mati sehingga sah;
   ikut safe-area. Butang hantar ada `.sending` (pusing) dan tidak boleh dihantar dua kali.
 - Menu: tab kategori melekit, kad produk 2 lajur (3 di tablet), lencana kuantiti, kawalan − n +.
