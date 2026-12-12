@@ -2214,13 +2214,8 @@ body.staff-page .e-out .e-img { height: 200px; margin-bottom: -10px; }
 
 /* Kad Hantar: satu butang "Kutip bayaran" ikut cara bayar pilihan penonton */
 .mc-collect { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 0; text-align: left; font-weight: 800; }
-.mc-collect.pay-qr { background: linear-gradient(180deg, #4fe58f, #1fb25f); color: #04260f; box-shadow: 0 8px 22px rgba(49, 214, 123, .3); }
-.mc-collect.pay-cash { background: linear-gradient(180deg, #ffe07a, #ffcc33 55%, #f2ac17); color: #231700; box-shadow: 0 8px 22px rgba(255, 204, 51, .3); }
+.mc-collect { background: linear-gradient(180deg, #4fe58f, #1fb25f); color: #04260f; box-shadow: 0 8px 22px rgba(49, 214, 123, .3); }
 .mc-collect:active { transform: scale(.98); }
 .mcc-ico { font-size: 28px; line-height: 1; }
-.mcc-txt { display: grid; flex: 1; min-width: 0; line-height: 1.15; }
-.mcc-txt b { font-size: 19px; }
-.mcc-txt small { font-size: 13px; font-weight: 700; opacity: .8; }
+.mcc-txt { flex: 1; min-width: 0; font-size: 20px; }
 .mcc-amt { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mc-switch { background: none; border: 0; padding: 4px; color: rgba(255, 255, 255, .6); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: center; }
-.mc-switch:hover { color: #fff; }

@@ -163,10 +163,9 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   - Sedang sedia: Siap, hantar sekarang (terus pegang sebagai runner), + Masa, Batal.
   - Siap: Ambil & hantar.
   - Kad **Hantar sekarang** (milik saya): dewan, pintu, kerusi, "Panggil: nama", peta hantaran bernombor ikut
-    jarak dari pintu, Tunjuk DuitNow QR, satu butang **Kutip bayaran** (`.mc-collect`) yang ikut cara bayar
-    pilihan penonton semasa pesan (`payment_method`: hijau DuitNow QR / emas tunai, dengan jumlah), pautan kecil
-    "Penonton bayar tunai/DuitNow QR? Tekan di sini" (`.mc-switch`) jika penonton tukar fikiran di kerusi
-    (`paid_method` merekod cara sebenar), **Tiada orang di kerusi** (batal + sekat kerusi/telefon `seat_block_minutes`).
+    jarak dari pintu, Tunjuk DuitNow QR, satu butang **Kutip bayaran** (`.mc-collect`, dengan jumlah) sahaja: bila ditekan, cara bayar
+    dikesan sendiri daripada pilihan penonton semasa pesan (`payment_method` → `paid_method`) dan dipapar dalam
+    pengesahan serta animasi Terima kasih, **Tiada orang di kerusi** (batal + sekat kerusi/telefon `seat_block_minutes`).
 - Amaran:
   - loceng pesanan baru, suara (pilihan);
   - jalur merah + bunyi bila pesanan belum dimula > `unstarted_alert_minutes`;
