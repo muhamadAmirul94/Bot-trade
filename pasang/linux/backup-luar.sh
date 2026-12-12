@@ -13,6 +13,7 @@
 #   app.db         semua pesanan, menu, dewan, tetapan, laporan (salinan selamat walaupun sistem sedang jalan)
 #   menu-photo/    gambar menu
 #   duitnow*       gambar QR DuitNow
+#   promo/         gambar promosi + tetapan karusel
 # PIN staff/admin (config.env) TIDAK dihantar keluar. Bila pulih di server baru, pasang.sh akan tanya PIN baharu.
 set -euo pipefail
 APP="${APP:-/opt/scanpesan}"
@@ -48,6 +49,7 @@ make_archive() { # cetak laluan fail .tar.gz
   ' "$APP/data/app.db" "$tmp/app.db") || { rm -rf "$tmp"; echo "Gagal salin pangkalan data." >&2; return 1; }
   local files=(app.db)
   [ -d "$APP/data/menu-photo" ] && cp -r "$APP/data/menu-photo" "$tmp/" && files+=(menu-photo)
+  [ -d "$APP/data/promo" ] && cp -r "$APP/data/promo" "$tmp/" && files+=(promo)
   for f in "$APP"/data/duitnow*; do [ -f "$f" ] && cp "$f" "$tmp/" && files+=("$(basename "$f")"); done
   out="/var/tmp/justscan-backup-$stamp.tar.gz"
   tar -C "$tmp" -czf "$out" "${files[@]}"

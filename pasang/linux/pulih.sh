@@ -28,10 +28,11 @@ cp "$f" "$APP/data/app.db"
 chown scanpesan:scanpesan "$APP/data/app.db"
 if [ -n "$extra" ]; then
   [ -d "$extra/menu-photo" ] && mkdir -p "$APP/data/menu-photo" && cp -r "$extra/menu-photo/." "$APP/data/menu-photo/"
+  [ -d "$extra/promo" ] && mkdir -p "$APP/data/promo" && cp -r "$extra/promo/." "$APP/data/promo/"
   for x in "$extra"/duitnow*; do [ -f "$x" ] && cp "$x" "$APP/data/"; done
   chown -R scanpesan:scanpesan "$APP/data"
   rm -rf "$extra"
-  echo "Gambar menu dan QR DuitNow juga dipulihkan."
+  echo "Gambar menu, gambar promosi dan QR DuitNow juga dipulihkan."
 fi
 systemctl start scanpesan
 echo "Siap. Data dipulihkan dan sistem dimulakan semula."

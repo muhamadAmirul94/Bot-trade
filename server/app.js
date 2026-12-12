@@ -201,12 +201,54 @@ function createApp(config) {
     }
     res.json(p);
   });
-  // Gambar promosi untuk karusel halaman penonton: letak fail .jpg/.png/.webp dalam public/img/promo/
-  // (disusun ikut nama fail, cth. 01-royale.jpg, 02-combo.jpg).
-  api.get('/public/promos', (req, res) => {
-    let files = [];
-    try { files = fs.readdirSync(path.join(PUBLIC_DIR, 'img', 'promo')).filter((f) => /^[\w-]+\.(jpe?g|png|webp)$/i.test(f)).sort(); } catch { /* tiada folder */ }
-    res.set('Cache-Control', 'public, max-age=300').json(files.slice(0, 8).map((f) => `/img/promo/${f}`));
+  // ---------- Promosi (karusel atas halaman penonton) ----------
+  // Gambar dalam data/promo/<id>; tetapan (susunan, papar, slaid automatik, teks) dalam data/promo/promo.json.
+  // Kali pertama: gambar asal dari setup/promo/ disalin masuk supaya admin boleh tukar atau padam.
+  const promoDir = path.join(dataDir, 'promo');
+  const promoConf = path.join(promoDir, 'promo.json');
+  const PROMO_MAX = 10;
+  const promoId = (id) => (/^[a-z0-9]{6,24}$/.test(String(id)) ? String(id) : null);
+  const promoTypes = { 'image/jpeg': 1, 'image/png': 1, 'image/webp': 1 };
+  const promoText = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  function readPromo() {
+    let c = null;
+    try { c = JSON.parse(fs.readFileSync(promoConf, 'utf8')); } catch { /* belum ada */ }
+    if (!c) {
+      c = { images: [], hot: true, info: true, text: {} };
+      const src = config.defaultPromoDir === undefined ? path.join(__dirname, '..', 'setup', 'promo') : config.defaultPromoDir;
+      let files = [];
+      try { files = fs.readdirSync(src).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort(); } catch { /* tiada */ }
+      fs.mkdirSync(promoDir, { recursive: true });
+      for (const f of files.slice(0, PROMO_MAX)) {
+        const id = crypto.randomBytes(6).toString('hex');
+        fs.copyFileSync(path.join(src, f), path.join(promoDir, id));
+        c.images.push({ id, type: /png$/i.test(f) ? 'image/png' : /webp$/i.test(f) ? 'image/webp' : 'image/jpeg', on: true, v: Date.now() });
+      }
+      fs.writeFileSync(promoConf, JSON.stringify(c));
+    }
+    c.images = (c.images || []).filter((i) => promoId(i.id) && fs.existsSync(path.join(promoDir, i.id)));
+    c.text = c.text || {};
+    return c;
+  }
+  const writePromo = (c) => { fs.mkdirSync(promoDir, { recursive: true }); fs.writeFileSync(promoConf, JSON.stringify(c)); };
+  const promoUrl = (i) => `/api/public/promo-img/${i.id}?v=${i.v || 0}`;
+
+  api.get('/public/promos', wrap((req, res) => {
+    const c = readPromo();
+    res.set('Cache-Control', 'no-cache').json({
+      images: c.images.filter((i) => i.on).map(promoUrl),
+      hot: c.hot !== false,
+      info: c.info !== false,
+      text: c.text,
+    });
+  }));
+  api.get('/public/promo-img/:id', (req, res) => {
+    const id = promoId(req.params.id);
+    const i = id && readPromo().images.find((x) => x.id === id);
+    if (!i) return res.status(404).json({ error: 'Tiada gambar.' });
+    res.setHeader('Content-Type', i.type);
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    fs.createReadStream(path.join(promoDir, i.id)).pipe(res);
   });
   api.get('/public/info', (req, res) => {
     const s = getSettings(db);
@@ -610,6 +652,57 @@ function createApp(config) {
     fs.writeFileSync(duitnowFile, req.body);
     fs.writeFileSync(`${duitnowFile}.json`, JSON.stringify({ type }));
     res.json({ ok: true });
+  }));
+
+  // Promosi: senarai, tambah gambar, padam, simpan susunan/papar/teks.
+  const promoOut = (c) => ({ ...c, images: c.images.map((i) => ({ ...i, url: promoUrl(i) })), max: PROMO_MAX });
+  admin.get('/promo', wrap((req, res) => res.json(promoOut(readPromo()))));
+  admin.post('/promo/image', express.raw({ type: Object.keys(promoTypes), limit: '4mb' }), wrap((req, res) => {
+    const type = req.headers['content-type'];
+    if (!promoTypes[type] || !req.body || !req.body.length) return res.status(400).json({ error: 'Pilih gambar PNG, JPG atau WebP.' });
+    const c = readPromo();
+    if (c.images.length >= PROMO_MAX) return res.status(400).json({ error: `Maksimum ${PROMO_MAX} gambar promosi. Padam satu dahulu.` });
+    const id = crypto.randomBytes(6).toString('hex');
+    fs.mkdirSync(promoDir, { recursive: true });
+    fs.writeFileSync(path.join(promoDir, id), req.body);
+    c.images.push({ id, type, on: true, v: Date.now() });
+    writePromo(c);
+    res.json(promoOut(c));
+  }));
+  admin.delete('/promo/image/:id', wrap((req, res) => {
+    const id = promoId(req.params.id);
+    const c = readPromo();
+    if (!id || !c.images.some((i) => i.id === id)) return res.status(404).json({ error: 'Gambar tidak dijumpai.' });
+    c.images = c.images.filter((i) => i.id !== id);
+    fs.rmSync(path.join(promoDir, id), { force: true });
+    writePromo(c);
+    res.json(promoOut(c));
+  }));
+  admin.post('/promo', express.json(), wrap((req, res) => {
+    const b = req.body || {};
+    const c = readPromo();
+    if (Array.isArray(b.order)) {
+      const byId = new Map(c.images.map((i) => [i.id, i]));
+      const seen = new Set();
+      const next = [];
+      for (const id of b.order) { const i = byId.get(id); if (i && !seen.has(id)) { seen.add(id); next.push(i); } }
+      for (const i of c.images) if (!seen.has(i.id)) next.push(i);
+      c.images = next;
+    }
+    if (b.on && typeof b.on === 'object') for (const i of c.images) if (b.on[i.id] !== undefined) i.on = !!b.on[i.id];
+    if (b.hot !== undefined) c.hot = !!b.hot;
+    if (b.info !== undefined) c.info = !!b.info;
+    if (b.text && typeof b.text === 'object') {
+      const t = {};
+      for (const lang of ['ms', 'en']) {
+        const src = b.text[lang] || {};
+        const o = { title: promoText(src.title), sub: promoText(src.sub) };
+        if (o.title || o.sub) t[lang] = o;
+      }
+      c.text = t;
+    }
+    writePromo(c);
+    res.json(promoOut(c));
   }));
 
   // Muat turun salinan pangkalan data semasa (untuk simpan di tempat lain).

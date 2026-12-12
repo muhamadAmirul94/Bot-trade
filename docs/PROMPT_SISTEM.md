@@ -128,9 +128,12 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   pada `body.home` (index) dan `body.track` (order) supaya skrin staff/admin tak berubah.
 - Header padat: ikon popcorn (`SP.POPCORN`), nama pawagam, suis bahasa BM | EN (`.lang-seg`).
 - Penunjuk 4 langkah (`#stepper`): Dewan & Kerusi → Menu → Pembayaran → Jejak Pesanan.
-- **Karusel promo**: gambar dalam `public/img/promo/` (dihantar oleh `GET /api/public/promos`, maks 8, ikut
-  nama fail) + 2 item "Paling laris" yang ada gambar + slaid info. Auto-tukar 5 saat, titik, leret.
-  Nak tambah promo: letak fail .jpg/.png/.webp dalam folder itu.
+- **Karusel promo** (diurus di **Admin › Promosi**): gambar promosi ikut susunan admin + (pilihan) 2 item
+  "Paling laris" yang ada gambar + (pilihan) slaid info dengan teks BM/EN boleh diubah (kosong = teks asal).
+  Auto-tukar 5 saat, titik, leret. `GET /api/public/promos` → `{images, hot, info, text:{ms,en}}`.
+  Gambar dalam `data/promo/<id>` + `data/promo/promo.json` (susunan, `on`, `hot`, `info`, `text`). Kali pertama
+  gambar asal `setup/promo/` disalin masuk. Admin: `GET/POST /api/admin/promo`, `POST /api/admin/promo/image`
+  (gambar dikecilkan ke 1600px JPEG di pelayar, had 4 MB, maks 10), `DELETE /api/admin/promo/image/:id`.
 - Kad dewan: ilustrasi SVG pawagam 3D (skrin melengkung, langsir, baris kerusi, bean bag untuk dewan beanie),
   nombor dewan diambil dari nama, jumlah kerusi dari pelan; 2 lajur; sempadan emas + tanda ✓ beranimasi.
   Skrin dalam kad "main filem" (CSS sahaja): banjaran gunung di-pan berlapis (`ridge()` berulang 100 unit,
@@ -214,6 +217,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 - **Sejarah pesanan** + CSV. **Import Excel** (ralat ikut tab/baris; import semula jadual tidak berganda).
 - **Menu**: tambah/sunting/padam, gambar, suis Tersedia dan Add-on. **Dewan**: aktif/tutup. **Staff**: aktif.
 - **QR & DuitNow**: muat naik QR DuitNow, poster, tukar kod QR (`scan_key`).
+- **Promosi**: gambar karusel penonton (tambah, susun, sorok, padam), suis slaid "Menu paling laris" dan slaid info, teks slaid info BM/EN.
 - **Tetapan** (lalai):
 
 | Kunci | Lalai | Maksud |
@@ -269,7 +273,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   - `GET /api/staff/history?day=today|yesterday&status=active|delivered|cancelled&q=`;
   - `GET /api/staff/config`, `/duitnow`.
 - Admin: `/api/admin/{overview,report,trend,import,orders,orders.csv,menu...,halls,staff,settings,poster,
-  duitnow,backup.db,clear-test-data,scan-key/rotate,qr.svg}`.
+  duitnow,promo,promo/image,backup.db,clear-test-data,scan-key/rotate,qr.svg}`.
 - Ralat peraturan dipulangkan dengan `code` (cth. busy, duplicate, cash_limit, closed).
 
 ## 11. Socket.io (masa nyata)
@@ -308,7 +312,7 @@ dibuktikan dengan token pesanan (`safeEqual`).
 | PIN, PUBLIC_URL | `/opt/scanpesan/config.env` |
 
 - Backup luar server: `backup-luar.sh telegram|rclone|sekarang|status|buang`. Ia hantar `.tar.gz`
-  (app.db + gambar + QR, tanpa PIN) setiap malam 03:30 waktu Malaysia ke bot Telegram pemilik (sudah aktif).
+  (app.db + gambar menu + gambar promosi + QR, tanpa PIN) setiap malam 03:30 waktu Malaysia ke bot Telegram pemilik (sudah aktif).
 - Pulih: `sudo bash pasang/linux/pulih.sh <fail.db | fail.tar.gz>`.
 - Setiap kali `pasang.sh` dijalankan dengan kod baru, fail prompt ini (`docs/PROMPT_SISTEM.md`) + senarai commit
   baru dihantar ke bot Telegram yang sama (`backup-luar.sh kemaskini`). Versi terakhir dihantar disimpan dalam

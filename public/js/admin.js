@@ -17,6 +17,7 @@
     if (tab === 'report') loadReport();
     else loadOverview();
     if (tab === 'history') loadHistory();
+    if (tab === 'promo') loadPromo();
     if (/^[a-z]+$/.test(tab)) history.replaceState(null, '', `#${tab}`);
   }
   $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab); });
@@ -306,6 +307,84 @@
     $('dnStatus').innerHTML = data.duitnow ? '<span class="tag qr">Sudah dimuat naik</span>' : '<span class="tag">Tiada, staff guna QR sendiri</span>';
   }
 
+  // ---------- promosi (karusel halaman penonton) ----------
+  let promo = null;
+  // Kecilkan gambar telefon (biasanya beberapa MB) ke lebar maksimum 1600px, nisbah asal dikekalkan.
+  async function fitJpeg(file, max = 1600) {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+  }
+  function paintPromo() {
+    const list = promo.images;
+    $('promoMax').textContent = promo.max;
+    $('promoCnt').textContent = list.length ? `${list.filter((i) => i.on).length}/${list.length}` : '';
+    $('promoList').innerHTML = list.length
+      ? list.map((i, k) => `<div class="promo-card${i.on ? '' : ' off'}" data-pid="${esc(i.id)}">
+          <div class="pc-img"><img src="${esc(i.url)}" alt="" loading="lazy"><span class="pc-no">${k + 1}</span>${i.on ? '' : '<span class="pc-hid">Disorok</span>'}</div>
+          <div class="pc-bar">
+            <span class="pc-sw">${sw(i.on, `data-pon="${esc(i.id)}" aria-label="Papar kepada penonton"`)}<small>${i.on ? 'Dipapar' : 'Disorok'}</small></span>
+            <span class="pc-acts">
+              <button class="btn ghost small" type="button" data-pmove="-1" ${k === 0 ? 'disabled' : ''} aria-label="Naik">◀</button>
+              <button class="btn ghost small" type="button" data-pmove="1" ${k === list.length - 1 ? 'disabled' : ''} aria-label="Turun">▶</button>
+              <button class="btn danger small" type="button" data-pdel aria-label="Padam">Padam</button>
+            </span>
+          </div></div>`).join('')
+      : '<div class="promo-empty"><b>Tiada gambar promosi.</b><span class="small muted">Tekan "Tambah gambar" untuk muat naik poster atau gambar combo.</span></div>';
+    $('promoHot').setAttribute('aria-checked', promo.hot !== false);
+    $('promoInfo').setAttribute('aria-checked', promo.info !== false);
+    const f = $('promoForm');
+    for (const lang of ['ms', 'en']) for (const k of ['title', 'sub']) f.elements[`${lang}_${k}`].value = ((promo.text || {})[lang] || {})[k] || '';
+  }
+  async function loadPromo() {
+    try { promo = await api('/api/admin/promo'); paintPromo(); } catch (e) { toast(e.message); }
+  }
+  const savePromo = async (body, msg) => {
+    try { promo = await api('/api/admin/promo', { method: 'POST', body }); paintPromo(); if (msg) toast(msg); } catch (e) { toast(e.message); loadPromo(); }
+  };
+  $('promoFile').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    for (const f of files) {
+      try {
+        const blob = await fitJpeg(f);
+        promo = await api('/api/admin/promo/image', { method: 'POST', body: await blob.arrayBuffer(), raw: true, type: 'image/jpeg' });
+        paintPromo();
+      } catch (err) { toast(err.message || 'Gambar tidak dapat dibaca. Cuba JPG atau PNG.'); break; }
+    }
+    if (files.length) toast(files.length > 1 ? `${files.length} gambar ditambah.` : 'Gambar ditambah.');
+  });
+  $('promoList').addEventListener('click', async (e) => {
+    const card = e.target.closest('[data-pid]');
+    if (!card) return;
+    const id = card.dataset.pid;
+    const ids = promo.images.map((i) => i.id);
+    const mv = e.target.closest('[data-pmove]');
+    if (mv) {
+      const k = ids.indexOf(id); const j = k + Number(mv.dataset.pmove);
+      if (j < 0 || j >= ids.length) return;
+      [ids[k], ids[j]] = [ids[j], ids[k]];
+      return savePromo({ order: ids });
+    }
+    const on = e.target.closest('[data-pon]');
+    if (on) return savePromo({ on: { [id]: on.getAttribute('aria-checked') !== 'true' } });
+    if (e.target.closest('[data-pdel]')) {
+      if (!confirm('Padam gambar promosi ini? Penonton tidak akan nampak lagi.')) return;
+      try { promo = await api(`/api/admin/promo/image/${encodeURIComponent(id)}`, { method: 'DELETE' }); paintPromo(); toast('Gambar dipadam.'); } catch (err) { toast(err.message); }
+    }
+  });
+  $('promoHot').addEventListener('click', () => savePromo({ hot: $('promoHot').getAttribute('aria-checked') !== 'true' }));
+  $('promoInfo').addEventListener('click', () => savePromo({ info: $('promoInfo').getAttribute('aria-checked') !== 'true' }));
+  $('promoForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    savePromo({ text: { ms: { title: f.ms_title.value, sub: f.ms_sub.value }, en: { title: f.en_title.value, sub: f.en_sub.value } } }, 'Teks promosi disimpan.');
+  });
+
   // ---------- penyunting menu ----------
   // Potong tengah jadi segi empat dan kecilkan ke 800px JPEG (gambar telefon biasanya beberapa MB).
   async function squareJpeg(file) {
@@ -457,7 +536,7 @@
 
   document.body.addEventListener('click', async (e) => {
     const s = e.target.closest('.switch');
-    if (!s) return;
+    if (!s || s.closest('[data-pane="promo"]')) return; // suis promosi ada pengendali sendiri
     const on = s.getAttribute('aria-checked') !== 'true';
     try {
       if (s.dataset.addon) {

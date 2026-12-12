@@ -30,8 +30,9 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 ## Rupa telefon penonton (premium sinematik)
 
 - Tema gelap #101014 / emas #FFCE35 / merah #99152D, fon Plus Jakarta Sans (fail sendiri di `public/fonts/`).
-- **Banner promo**: letak gambar (.jpg/.png/.webp) dalam `public/img/promo/` — terus keluar di karusel atas
-  (maks 8, susun ikut nama fail, contoh `01-royale.jpg`). Item "Paling laris" yang ada gambar juga ditunjuk.
+- **Banner promo (Admin › Promosi)**: tambah gambar promosi dari telefon/komputer (dikecilkan sendiri, maks 10),
+  susun ◀ ▶, sorok atau padam. Hidupkan/matikan slaid "Menu paling laris" dan slaid info, dan ubah teks slaid info
+  (BM dan English). Perubahan terus keluar di karusel atas halaman penonton. Gambar disimpan dalam `data/promo/`.
 - Kad dewan ilustrasi pawagam 3D dengan skrin beranimasi (gunung bergerak, matahari, kilauan cahaya, cahaya projektor), penunjuk 4 langkah, bar bawah emas, kad menu, checkout dan jejak 4 peringkat.
 - CSS dihadkan pada `body.home` / `body.track`; skrin staff dan admin tidak berubah.
 

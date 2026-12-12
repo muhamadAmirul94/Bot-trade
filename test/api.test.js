@@ -418,6 +418,48 @@ test('gambar asal menu dipasang sekali sahaja', async () => {
   assert.equal((await start()).CB01, null);
 });
 
+test('admin urus promosi: tambah, susun, sorok, teks, padam', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const anon = env.client();
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  assert.equal((await anon('GET', '/api/admin/promo')).status, 401);
+  // Kali pertama: gambar asal dari setup/promo disalin masuk.
+  const seeded = (await admin('GET', '/api/admin/promo')).body;
+  const n0 = seeded.images.length;
+  assert.ok(n0 >= 1);
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+  assert.equal((await admin('POST', '/api/admin/promo/image', Buffer.from('x'), 'text/plain')).status, 400);
+  const add = await admin('POST', '/api/admin/promo/image', png, 'image/png');
+  assert.equal(add.status, 200);
+  assert.equal(add.body.images.length, n0 + 1);
+  const added = add.body.images[n0];
+  const img = await anon('GET', added.url);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  // Susun: gambar baru ke depan, sorok yang asal, tukar teks dan matikan slaid paling laris.
+  const ids = add.body.images.map((i) => i.id);
+  const r = await admin('POST', '/api/admin/promo', {
+    order: [added.id, 'bukan-id', ...ids.slice(0, n0)], on: { [ids[0]]: false }, hot: false,
+    text: { ms: { title: '  Promo   hujung minggu ', sub: '' }, en: { title: '', sub: '' }, xx: { title: 'abaikan' } },
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.images[0].id, added.id);
+  assert.deepEqual(r.body.text, { ms: { title: 'Promo hujung minggu', sub: '' } });
+  const pub = (await anon('GET', '/api/public/promos')).body;
+  assert.equal(pub.images[0], added.url);
+  assert.equal(pub.images.length, n0); // satu disorok
+  assert.equal(pub.hot, false);
+  assert.equal(pub.info, true);
+  assert.equal(pub.text.ms.title, 'Promo hujung minggu');
+  // Padam.
+  assert.equal((await admin('DELETE', `/api/admin/promo/image/${added.id}`)).status, 200);
+  assert.equal((await admin('DELETE', `/api/admin/promo/image/${added.id}`)).status, 404);
+  assert.equal((await anon('GET', added.url)).status, 404);
+  assert.equal((await admin('GET', '/api/admin/promo')).body.images.length, n0);
+});
+
 test('admin simpan tetapan poster', async (t) => {
   const env = await setup();
   t.after(env.close);
