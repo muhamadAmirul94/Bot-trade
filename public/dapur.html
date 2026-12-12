@@ -624,13 +624,15 @@
       <div class="mc-count">${t('{n} item', { n })}</div>
       ${itemList(o)}
       ${o.note ? `<div class="mc-note">📝 ${t('Nota')}: ${esc(o.note)}</div>` : ''}
-      <div class="mc-pay"><span class="small muted">${t('Kutip bayaran')}</span><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
       <div class="stack">
         ${qr && hasQr ? `<button class="btn primary block" data-qr="${o.id}">${t('Tunjuk DuitNow QR')}</button>` : ''}
-        <div class="row mc-btns">
-          <button class="btn go grow" data-pay="qr" data-id="${o.id}">${t('Bayaran QR diterima')}</button>
-          <button class="btn grow cash-btn" data-pay="cash" data-id="${o.id}">${t('Terima tunai')}</button>
-        </div>
+        <!-- Satu butang: cara bayar dikesan sendiri ikut pilihan penonton semasa pesan. -->
+        <button class="btn block mc-collect ${qr ? 'pay-qr' : 'pay-cash'}" data-pay="${qr ? 'qr' : 'cash'}" data-id="${o.id}">
+          <span class="mcc-ico" aria-hidden="true">${qr ? '📲' : '💵'}</span>
+          <span class="mcc-txt"><b>${t('Kutip bayaran')}</b><small>${esc(PAY_LABEL[o.payment_method])} · ${t('pilihan penonton')}</small></span>
+          <b class="mcc-amt">${rm(o.total_cents)}</b>
+        </button>
+        <button class="mc-switch" type="button" data-pay="${qr ? 'cash' : 'qr'}" data-id="${o.id}">${t(qr ? 'Penonton bayar tunai? Tekan di sini' : 'Penonton bayar DuitNow QR? Tekan di sini')}</button>
         <button class="btn danger small" data-noone="${o.id}">${t('Tiada orang di kerusi')}</button>
       </div></div>`;
   }

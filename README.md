@@ -196,7 +196,8 @@ Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo ba
 
 ### Skrin "Terima kasih!" selepas bayaran
 
-- Runner tekan **Bayaran QR diterima** / **Tunai diterima**: skrin iPad/telefon runner keluar animasi penuh: tanda ✓ dilukis, huruf "Terima kasih!" melompat, popcorn dan bintang meletup, jumlah bayaran, nombor pesanan, kerusi dan nama penonton, bunyi loceng.
+- Kad Hantar runner ada satu butang **Kutip bayaran** yang ikut sendiri cara bayar yang penonton pilih (DuitNow QR atau tunai, dengan jumlah). Jika penonton tukar fikiran di kerusi, tekan pautan kecil di bawahnya; laporan merekod cara bayaran sebenar.
+- Runner tekan **Kutip bayaran**: skrin iPad/telefon runner keluar animasi penuh: tanda ✓ dilukis, huruf "Terima kasih!" melompat, popcorn dan bintang meletup, jumlah bayaran, nombor pesanan, kerusi dan nama penonton, bunyi loceng.
 - Telefon penonton pada masa yang sama keluar skrin "Terima kasih!" dengan jumlah dibayar dan "Selamat menonton!" (sekali sahaja setiap pesanan).
 - Tutup sendiri selepas ~3 saat, atau ketik untuk tutup.
 
