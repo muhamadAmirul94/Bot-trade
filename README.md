@@ -50,6 +50,7 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Gambar, poster dan animasi
 
+- **Ketik gambar menu untuk besarkan**: gambar dipapar penuh dengan nama, harga dan butang **+ Tambah**. Ketik gambar sekali lagi untuk zoom 2x di tempat diketik; ✕, ketik luar atau Esc untuk tutup. Ikon 🔍 kecil di bucu gambar sebagai petunjuk.
 - Bawah senarai menu penonton ada nota kecil **"Gambar hanya untuk tujuan ilustrasi."** (EN: "Pictures are for illustration purposes only."), sama seperti poster menu panggung.
 
 - **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, pizza, kentang goreng, air dan lain-lain), jadi item baru terus ada gambar.

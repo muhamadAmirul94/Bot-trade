@@ -439,7 +439,7 @@
     const desc = [m.size && `${t('Saiz')} ${m.size}`, SP.art.cleanDesc(m.description)].filter(Boolean).join(', ');
     const badges = SP.art.badges(m).map((b) => BADGE[b]()).join('');
     return `<div class="item pcard${q ? ' in' : ''}" style="--i:${i}">
-      <div class="thumb" data-thumb="${esc(m.code)}">${pic(m)}${badges ? `<div class="badges">${badges}</div>` : ''}${q ? `<span class="pc-q">${q}</span>` : ''}</div>
+      <div class="thumb" data-thumb="${esc(m.code)}" role="button" tabindex="0" aria-label="${esc(t('Besarkan gambar'))}: ${esc(m.name)}">${pic(m)}${badges ? `<div class="badges">${badges}</div>` : ''}${q ? `<span class="pc-q">${q}</span>` : ''}<span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></g></svg></span></div>
       <div class="pc-body"><b>${esc(m.name)}</b><small>${esc(desc)}</small>
       ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
       ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}</div>
@@ -582,7 +582,61 @@
     [...$('tabs').children].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     renderItems();
   });
+  // ---------- besarkan gambar menu (ketik gambar) ----------
+  let zoomEl = null;
+  function closeZoom() {
+    if (!zoomEl) return;
+    const el = zoomEl; zoomEl = null;
+    el.classList.remove('on');
+    document.removeEventListener('keydown', zoomKey);
+    setTimeout(() => el.remove(), 220);
+  }
+  const zoomKey = (e) => { if (e.key === 'Escape') closeZoom(); };
+  function openZoom(code) {
+    const m = state.menu.find((x) => x.code === code) || (state.addons || []).find((x) => x.code === code);
+    if (!m) return;
+    closeZoom();
+    const desc = [m.size && `${t('Saiz')} ${m.size}`, SP.art.cleanDesc(m.description)].filter(Boolean).join(', ');
+    const el = document.createElement('div');
+    el.className = 'zoom';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', m.name);
+    el.innerHTML = `<button class="zoom-x" type="button" aria-label="${esc(t('Tutup'))}">✕</button>
+      <figure class="zoom-card">
+        <div class="zoom-img${m.photo ? '' : ' art'}">${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : SP.art.food(m)}</div>
+        <figcaption><b>${esc(m.name)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}
+          <div class="zoom-foot"><span class="price">${rm(m.price_cents)}</span><button class="btn primary" type="button" data-zadd="${esc(m.code)}">+ ${esc(t('Tambah'))}</button></div>
+          <p class="illus-note">${esc(t('Gambar hanya untuk tujuan ilustrasi.'))}</p></figcaption>
+      </figure>`;
+    el.addEventListener('click', (e) => {
+      const add = e.target.closest('[data-zadd]');
+      if (add) {
+        closeZoom();
+        const b = document.querySelector(`#${state.step === 'addon' ? 'addonItems' : 'items'} [data-inc="${CSS.escape(add.dataset.zadd)}"]`);
+        if (b) b.click();
+        return;
+      }
+      // Ketik gambar foto: besarkan lagi (2x) / kecilkan semula.
+      const img = e.target.closest('.zoom-img img');
+      if (img) {
+        const r = img.getBoundingClientRect();
+        img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+        img.classList.toggle('z2');
+        return;
+      }
+      if (!e.target.closest('.zoom-card figcaption')) closeZoom();
+    });
+    document.body.appendChild(el);
+    zoomEl = el;
+    document.addEventListener('keydown', zoomKey);
+    requestAnimationFrame(() => el.classList.add('on'));
+    el.querySelector('.zoom-x').focus({ preventScroll: true });
+  }
+
   const onItemsClick = (e) => {
+    const th = e.target.closest('[data-thumb]');
+    if (th && !e.target.closest('[data-inc],[data-dec]')) return openZoom(th.dataset.thumb);
     const inc = e.target.closest('[data-inc]');
     const dec = e.target.closest('[data-dec]');
     if (inc) {
@@ -602,6 +656,9 @@
   };
   $('items').addEventListener('click', onItemsClick);
   $('addonItems').addEventListener('click', onItemsClick);
+  const onThumbKey = (e) => { const th = e.target.closest('[data-thumb]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openZoom(th.dataset.thumb); } };
+  $('items').addEventListener('keydown', onThumbKey);
+  $('addonItems').addEventListener('keydown', onThumbKey);
   const thumbOf = (code) => document.querySelector(`#${state.step === 'addon' ? 'addonItems' : 'items'} [data-thumb="${CSS.escape(code)}"]`);
   $('changeSeat').addEventListener('click', () => { if (ADD) cancelAdd(); else go('seat'); });
   // Tak jadi tambah / pesan lagi: beritahu candy bar (supaya crew tak tunggu), kemudian balik ke pesanan.

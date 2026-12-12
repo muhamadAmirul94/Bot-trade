@@ -123,6 +123,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 8. **Warna kerusi selepas hantar**: hijau = sampai; ungu = pesanan ke-2 ke kerusi sama; merah jambu = ke-3 dan
    seterusnya.
 
+- Ketik gambar item (`[data-thumb]`, menu dan add-on) → `openZoom(code)` dalam customer.js: lapisan `.zoom` dengan gambar besar (atau ilustrasi), nama, harga, butang `+ Tambah` (klik butang `data-inc` asal, jadi item berpilihan buka sheet pilihan), ketik gambar = zoom 2x (`.z2`), ✕/luar/Esc tutup. Ikon `.zoom-hint`.
 - Bawah grid menu: nota `.illus-note` "Gambar hanya untuk tujuan ilustrasi." (EN dalam SP_EN). Gambar menu kekal gambar sebenar jika dimuat naik.
 
 ### Reka bentuk premium sinematik (telefon penonton, Dis 2026)
