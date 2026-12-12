@@ -2426,3 +2426,13 @@ html.ov-lock, html.ov-lock body { overflow: hidden; }
   .ov-acts .btn { font-size: 17px; padding: 14px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .ov-bg, .ov-card { animation: none; } }
+
+/* Panel admin: suis bahasa BM | EN di kepala */
+body.adm-page .ad-head .lang-seg { align-self: center; min-height: 0; padding: 3px; border-radius: 12px; gap: 2px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); }
+body.adm-page .ad-head .lang-seg span { padding: 7px 10px; border-radius: 9px; font-size: 12.5px; line-height: 1; }
+body.adm-page .ad-head .lang-seg span.on { background: var(--a-gold); color: #241a00; }
+@media (max-width: 560px) {
+  body.adm-page .ad-head .lang-seg span { padding: 6px 7px; font-size: 11.5px; }
+  body.adm-page .ad-actions { gap: 6px; }
+  .ad-title h1 { font-size: 18px; }
+}

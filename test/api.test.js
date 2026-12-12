@@ -1306,3 +1306,11 @@ test('migrasi roti: Bites Combo dan Cafe Bundle dapat pilihan roti, sekali sahaj
   assert.equal(row('CB10').options, 'Roti: Cranberry');
   db.close();
 });
+
+test('ralat admin diterjemah ke EN (statik dan berpola)', () => {
+  const { translateError } = require('../server/i18n');
+  assert.equal(translateError({ error: 'Tiada fail.' }), 'No file.');
+  assert.equal(translateError({ error: 'Kod CB11 sudah digunakan.' }), 'Code CB11 is already in use.');
+  assert.equal(translateError({ error: 'Maksimum 10 gambar promosi. Padam satu dahulu.' }), 'Maximum 10 promo pictures. Delete one first.');
+  assert.equal(translateError({ error: 'Teks lain' }), 'Teks lain');
+});

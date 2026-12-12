@@ -4,6 +4,8 @@
   $('logo').innerHTML = SP.LOGO;
   $('logout').addEventListener('click', SP.logout);
   const ROLE = { kitchen: 'Dapur', runner: 'Runner', admin: 'Admin' };
+  const LOC = SP.LANG === 'en' ? 'en-MY' : 'ms-MY'; // tarikh/masa ikut bahasa panel
+  const L = SP.t;
   const today = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -38,9 +40,9 @@
     let r;
     try { r = await api(`/api/admin/report?date=${date}`); } catch (e) { toast(e.message); return; }
     const [y, m, d] = date.split('-').map(Number);
-    const day = new Date(y, m - 1, d).toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const now = new Date().toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    const hm = (ts) => new Date(ts).toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+    const day = new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const now = new Date().toLocaleString(LOC, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const hm = (ts) => new Date(ts).toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit' });
     const qty = r.items.reduce((a, i) => a + i.qty, 0);
     const row = (l, v, cls = '') => `<tr class="${cls}"><td>${esc(l)}</td><td class="num">${esc(v)}</td></tr>`;
     $('printRep').innerHTML = `
@@ -115,7 +117,7 @@
   const tr = { days: 14, metric: 'sales', data: null, hover: -1 };
   const svgNS = 'http://www.w3.org/2000/svg';
   const rmShort = (c) => { const v = c / 100; return v >= 1000 ? `RM${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `RM${Math.round(v)}`; };
-  const dLabel = (s, opts) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ms-MY', opts); };
+  const dLabel = (s, opts) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC, opts); };
   const valOf = (x) => (tr.metric === 'sales' ? x.sales_cents : x.orders);
   const fmtVal = (v) => (tr.metric === 'sales' ? rm(v) : `${v} pesanan`);
   const niceMax = (v) => {
@@ -801,8 +803,8 @@
   const when = (ms, withDate) => {
     if (!ms) return '';
     const d = new Date(ms);
-    const tm = d.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit', second: withDate ? undefined : '2-digit' });
-    return withDate ? `${d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' })}, ${tm}` : tm;
+    const tm = d.toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit', second: withDate ? undefined : '2-digit' });
+    return withDate ? `${d.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' })}, ${tm}` : tm;
   };
   const gap = (a, b) => (a && b ? ` (${Math.max(0, Math.round((b - a) / 60000))} min)` : '');
   {
@@ -839,26 +841,26 @@
     const T = o.times;
     const step = (label, ms, prev, extra = '') => (ms ? `<li><b>${label}</b> ${esc(when(ms))}${gap(prev, ms)}${extra}</li>` : '');
     return `<tr class="his-detail"><td colspan="8"><div class="his-box">
-      <div><h3>${esc(o.number)} · ${esc(o.hall_name)}, kerusi ${esc(o.seat)}</h3>
-        ${o.customer_name ? `<p class="small" style="margin:-4px 0 8px">Nama penonton: <b>${esc(o.customer_name)}</b></p>` : ''}
+      <div><h3>${esc(o.number)} · ${esc(o.hall_name)}, ${L('kerusi')} ${esc(o.seat)}</h3>
+        ${o.customer_name ? `<p class="small" style="margin:-4px 0 8px">${L('Nama penonton:')} <b>${esc(o.customer_name)}</b></p>` : ''}
         <ul class="his-items">${o.items.map((i) => `<li>${i.qty}× ${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}${i.options ? `<div class="small muted">${esc(i.options)}</div>` : ''}<span class="num">${rm(i.line_cents)}</span></li>`).join('')}</ul>
-        <p class="small"><b>Jumlah ${rm(o.total_cents)}</b>, ${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}${o.paid ? `, dibayar (${o.paid_method === 'qr' ? 'QR' : 'tunai'})` : ', belum dibayar'}</p>
-        ${o.note ? `<p class="small">Nota penonton: ${esc(o.note)}</p>` : ''}
-        ${o.film ? `<p class="small muted">Filem: ${esc(o.film)}</p>` : ''}</div>
+        <p class="small"><b>${L('Jumlah')} ${rm(o.total_cents)}</b>, ${o.payment_method === 'qr' ? 'DuitNow QR' : L('Tunai')}${o.paid ? `, ${L(o.paid_method === 'qr' ? 'dibayar (QR)' : 'dibayar (tunai)')}` : `, ${L('belum dibayar')}`}</p>
+        ${o.note ? `<p class="small">${L('Nota penonton:')} ${esc(o.note)}</p>` : ''}
+        ${o.film ? `<p class="small muted">${L('Filem:')} ${esc(o.film)}</p>` : ''}</div>
       <div><h3>Garis masa</h3><ol class="his-tl">
         ${step('Dipesan', T.created)}
         ${step('Mula sedia', T.preparing, T.created)}
         ${step('Siap', T.ready, T.preparing)}
-        ${step('Dibawa', T.on_the_way, T.ready, o.runner_name ? ` oleh ${esc(o.runner_name)}` : '')}
-        ${step('Sampai', T.delivered, T.on_the_way, o.collector_name ? `, bayaran dikutip oleh ${esc(o.collector_name)}` : '')}
-        ${step('Dibatalkan', T.cancelled, null, o.cancelled_by_customer ? ' oleh penonton sendiri' : o.canceller_name ? ` oleh ${esc(o.canceller_name)}` : '')}
+        ${step('Dibawa', T.on_the_way, T.ready, o.runner_name ? ` ${L('oleh {n}', { n: esc(o.runner_name) })}` : '')}
+        ${step('Sampai', T.delivered, T.on_the_way, o.collector_name ? `, ${L('bayaran dikutip oleh {n}', { n: esc(o.collector_name) })}` : '')}
+        ${step('Dibatalkan', T.cancelled, null, o.cancelled_by_customer ? ` ${L('oleh penonton sendiri')}` : o.canceller_name ? ` ${L('oleh {n}', { n: esc(o.canceller_name) })}` : '')}
         ${o.status === 'cancelled' && !T.cancelled ? '<li><b>Dibatalkan</b></li>' : ''}
       </ol>
-      ${o.moves && o.moves.length ? `<p class="small"><b>Tukar dewan/kerusi oleh penonton (${o.moves.length}×):</b></p><ol class="his-tl">${o.moves.map((m) => `<li>${esc(when(m.at))}: ${esc(m.from)} → <b>${esc(m.to || '?')}</b></li>`).join('')}</ol>` : ''}
-      ${o.extra_minutes ? `<p class="small">Masa tambahan diberi: <b>+${o.extra_minutes} min</b>${o.delay_note ? ` (${esc(o.delay_note)})` : ''}${o.delayed_at ? `, terakhir ${esc(when(o.delayed_at))}` : ''}</p>` : ''}
-      ${o.cancel_reason ? `<p class="small">Sebab batal: <b>${esc(o.cancel_reason)}</b></p>` : ''}
-      ${T.delivered ? `<p class="small muted">Jumlah masa dari pesan hingga sampai: ${Math.round((T.delivered - T.created) / 60000)} min</p>` : ''}
-      ${o.device ? `<p class="small muted">Telefon penonton: ${esc(o.device)} (pesanan dari telefon sama berkongsi kod ini)</p>` : ''}</div>
+      ${o.moves && o.moves.length ? `<p class="small"><b>${L('Tukar dewan/kerusi oleh penonton ({n}×):', { n: o.moves.length })}</b></p><ol class="his-tl">${o.moves.map((m) => `<li>${esc(when(m.at))}: ${esc(m.from)} → <b>${esc(m.to || '?')}</b></li>`).join('')}</ol>` : ''}
+      ${o.extra_minutes ? `<p class="small">${L('Masa tambahan diberi:')} <b>+${o.extra_minutes} min</b>${o.delay_note ? ` (${esc(o.delay_note)})` : ''}${o.delayed_at ? `, ${L('terakhir {t}', { t: esc(when(o.delayed_at)) })}` : ''}</p>` : ''}
+      ${o.cancel_reason ? `<p class="small">${L('Sebab batal:')} <b>${esc(o.cancel_reason)}</b></p>` : ''}
+      ${T.delivered ? `<p class="small muted">${L('Jumlah masa dari pesan hingga sampai: {n} min', { n: Math.round((T.delivered - T.created) / 60000) })}</p>` : ''}
+      ${o.device ? `<p class="small muted">${L('Telefon penonton: {d} (pesanan dari telefon sama berkongsi kod ini)', { d: esc(o.device) })}</p>` : ''}</div>
     </div></td></tr>`;
   }
   $('hisForm').addEventListener('submit', (e) => { e.preventDefault(); loadHistory(); });
@@ -970,7 +972,7 @@
     const w = window.open('', '_blank');
     if (!w) return;
     const codes = [...$('secList').querySelectorAll('code')].map((c) => `<li>${c.textContent}</li>`).join('');
-    w.document.write(`<title>Kod pemulihan admin</title><body style="font:16px monospace;padding:24px"><h2>JustScan: kod pemulihan admin</h2><p>Setiap kod boleh diguna sekali.</p><ol>${codes}</ol></body>`);
+    w.document.write(`<title>${SP.t('Kod pemulihan admin')}</title><body style="font:16px monospace;padding:24px"><h2>${SP.t('JustScan: kod pemulihan admin')}</h2><p>${SP.t('Setiap kod boleh diguna sekali.')}</p><ol>${codes}</ol></body>`);
     w.document.close(); w.print();
   });
   $('secDone').addEventListener('click', () => {

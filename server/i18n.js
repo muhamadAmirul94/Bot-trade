@@ -61,6 +61,18 @@ const STATIC = {
   'Sila imbas QR di panggung untuk membuat pesanan.': 'Please scan the QR code at the cinema to order.',
   'Telefon ini disekat sebentar kerana tiada orang di kerusi semasa penghantaran. Cuba lagi dalam beberapa minit.': 'This phone is briefly blocked because no one was at the seat when we delivered. Please try again in a few minutes.',
   'Anda sudah ada pesanan yang sedang diproses. Tunggu sehingga ia sampai.': 'You already have an order in progress. Please wait until it arrives.',
+  'Tiada gambar.': 'No picture.',
+  'Kod OTP salah. Pastikan jam telefon tepat dan cuba kod terbaru.': "Wrong OTP code. Make sure the phone's clock is correct and try the latest code.",
+  'Sediakan aplikasi authenticator dahulu.': 'Set up the authenticator app first.',
+  'Tiada fail.': 'No file.',
+  'Pilih gambar PNG, JPG atau WebP.': 'Choose a PNG, JPG or WebP picture.',
+  'Pilih gambar PNG atau JPG.': 'Choose a PNG or JPG picture.',
+  'Dewan tidak dijumpai.': 'Hall not found.',
+  'Gambar tidak dijumpai.': 'Picture not found.',
+  'Nama item wajib diisi.': 'Item name is required.',
+  'Harga tidak sah.': 'Invalid price.',
+  'Format Pilihan tidak sah. Contoh: Perisa: Caramel / Butter; Air: Coca-Cola / Sprite': 'Invalid choices format. Example: Perisa: Caramel / Butter; Air: Coca-Cola / Sprite',
+  'Kod item hanya huruf dan nombor, cth. CB11.': 'Item code must be letters and numbers only, e.g. CB11.',
   'Ralat sistem. Sila cuba lagi.': 'System error. Please try again.',
 };
 
@@ -82,9 +94,17 @@ const DYNAMIC = {
   cash_limit: (p) => `Cash orders are limited to RM${p.limit}. Please choose DuitNow QR.`,
 };
 
+// Ralat bertulis dengan nilai di dalamnya (tiada code/params).
+const PATTERNS = [
+  [/^Kod (.+) sudah digunakan\.$/, (c) => `Code ${c} is already in use.`],
+  [/^Maksimum (\d+) gambar promosi\. Padam satu dahulu\.$/, (n) => `Maximum ${n} promo pictures. Delete one first.`],
+];
+
 function translateError(body) {
   if (body.code && body.params && DYNAMIC[body.code]) return DYNAMIC[body.code](body.params);
-  return STATIC[body.error] || body.error;
+  if (STATIC[body.error]) return STATIC[body.error];
+  for (const [re, fn] of PATTERNS) { const m = re.exec(body.error || ''); if (m) return fn(...m.slice(1)); }
+  return body.error;
 }
 
 module.exports = { translateError };

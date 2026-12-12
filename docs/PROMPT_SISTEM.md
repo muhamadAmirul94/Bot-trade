@@ -62,6 +62,7 @@ public/
   js/common.js    SP.*: pelan kerusi, ikon kerusi, maskot popcorn, bunyi, siren
   js/runmap.js    peta hantaran runner
   js/i18n.js      teks EN
+  js/i18n-admin.js  panel admin EN: kamus + penterjemah DOM automatik
   js/art.js       ilustrasi menu automatik
 scripts/stress.js  ujian beban
 pasang/linux/      pasang.sh, pulih.sh, backup-luar.sh, reset-admin.sh
@@ -361,7 +362,7 @@ Jalankan `npm run stress` (atau `--kilat`) selepas sebarang perubahan pada lalua
 ## 15. Cara kerja bila mengubah sistem
 
 1. Baca kod berkaitan dahulu; ikut gaya sedia ada (komen BM, tiada framework).
-2. Setiap teks baru BM mesti ada terjemahan EN dalam `public/js/i18n.js` / `server/i18n.js`.
+2. Setiap teks baru BM mesti ada terjemahan EN dalam `public/js/i18n.js` / `server/i18n.js`. Teks panel admin pula dalam `public/js/i18n-admin.js`: `EN` (padanan tepat, juga boleh guna `SP.t`), `HTML` (perenggan bercampur `<b>`, dipadan ikut innerHTML) dan `PAT` (regex untuk teks dengan nombor/nama). Penterjemah DOM (MutationObserver) menukar teks, placeholder, title, aria-label, `confirm`/`prompt` dan flush sebelum `window.print`. Tarikh admin guna `LOC` (en-MY / ms-MY). Mesej ralat admin yang mengandungi nilai: `PATTERNS` dalam `server/i18n.js`.
 3. Tambah/kemas kini ujian dalam `test/`; jalankan `npm test` (semua mesti lulus).
 4. Semak visual dengan Playwright (telefon iPhone + iPad landscape untuk staff), tiada `pageerror`.
 5. Kemas kini `README.md` **dan fail prompt ini** untuk setiap ciri baru (ia dihantar ke Telegram pemilik selepas

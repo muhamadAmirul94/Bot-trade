@@ -25,7 +25,7 @@ Buka `http://localhost:3000`.
 
 ## Bahasa
 
-Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa dipilih ikut tetapan telefon, dan butang **EN / BM** di bahagian atas boleh menukarnya. Poster dicetak dalam kedua-dua bahasa. Teks Inggeris ada dalam `public/js/i18n.js` (halaman) dan `server/i18n.js` (mesej ralat). Panel admin kekal dalam BM.
+Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa dipilih ikut tetapan telefon, dan butang **EN / BM** di bahagian atas boleh menukarnya. Poster dicetak dalam kedua-dua bahasa. Teks Inggeris ada dalam `public/js/i18n.js` (halaman) dan `server/i18n.js` (mesej ralat). Panel admin juga ada versi English: tekan **BM | EN** di kepala panel. Kamus admin dalam `public/js/i18n-admin.js`, yang menterjemah teks panel secara automatik (termasuk toast, dialog sahkan, laporan cetak dan tarikh).
 
 ## Rupa telefon penonton (premium sinematik)
 
