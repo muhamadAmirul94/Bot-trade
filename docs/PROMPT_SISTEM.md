@@ -186,7 +186,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   untuk purata masa. Fon Plus Jakarta Sans. CSS di hujung `app.css`, dihadkan pada `body.staff-page`
   (hanya `dapur.html`); halaman penonton & admin tak berubah. Titik semak git: tag tempatan `pra-redesign-staff`.
 - Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew-wave` (kolum Baru kosong), `popcorn-bucket`
-  (Sedang sedia kosong / ikon), `crew-tray` (Hantar kosong), `bell`, `check`, `stopwatch.svg`,
+  (Sedang sedia kosong / ikon), `crew-runner.svg` (Hantar kosong: runner kartun dengan dulang popcorn + air, gaya sama dengan bellhop), `bell`, `check`, `stopwatch.svg`,
   `cinema-hall` (latar landskap) dan `bg-portrait` (latar telefon).
 - Header: JustScan.my + TGV TAIPING, label Staff, titik Live berdenyut, jam digital besar + tarikh (setiap
   saat), BM|EN, Bunyi (hijau hidup / merah mati / emas perlu ketik — keadaan dalam `data-state` sebab

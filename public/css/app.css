@@ -554,7 +554,7 @@ body.crew-seen .crew-tip { display: none; }
 /* ====== Skrin staff: lebih hidup, tetap mudah dibaca ====== */
 .staff-page .cine-bg.dim { opacity: .45; }
 .staff-page .cine-bg.dim .pops i { opacity: .18; }
-.staff-page .topbar, .staff-page .stats, .staff-page .cols, .staff-page .mine, .staff-page .done-list, .staff-page #err { position: relative; z-index: 1; }
+.staff-page .topbar, .staff-page .stats, .staff-page .cols, .staff-page .mine, .staff-page .done-list, .staff-page #err, .staff-page .picking, .staff-page .od-bar { position: relative; z-index: 1; }
 .staff-page .topbar { position: sticky; z-index: 6; background: linear-gradient(180deg, rgba(40,8,16,.92), rgba(13,11,12,.92)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,204,51,.18); box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 .tb-title { display: grid; line-height: 1.1; }
 .tb-title .cinema-name { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--pop); }
@@ -2201,3 +2201,13 @@ body.adm-page #qrUrl { word-break: break-all; }
 }
 @media (prefers-reduced-motion: reduce) { body.adm-page .adm, body.adm-page .switch::after { animation: none; transition: none; } }
 }
+
+/* Skrin staff: panel "Penonton sedang memilih" dalam tema premium (di atas latar sinema) */
+body.staff-page .picking { margin: 14px 20px 0; padding: 12px 14px; border-radius: 18px; background: linear-gradient(160deg, rgba(40, 60, 110, .45), rgba(23, 18, 26, .85) 70%); border: 1px solid rgba(120, 170, 255, .35); box-shadow: 0 12px 28px rgba(0, 0, 0, .35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.staff-page .picking h3 { font-size: 15px; font-weight: 800; color: #fff; }
+body.staff-page .picking .pk:not(.pk-add):not(.pk-again) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
+body.staff-page .picking .pk-sum { color: #f4f1f2; }
+@media (max-width: 1023px) { body.staff-page .picking { margin: 12px 12px 0; } }
+body.staff-page .e-out .e-img { height: 200px; margin-bottom: -10px; }
+@media (max-width: 1023px) { body.staff-page .e-out .e-img { height: 152px; } }
+@media (max-width: 760px) { body.staff-page .e-out .e-img { height: 140px; } }
