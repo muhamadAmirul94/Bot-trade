@@ -31,6 +31,8 @@ window.SP_EN = {
   'Langkah 3 daripada 4': 'Step 3 of 4',
   'Hantar ke kerusi mana?': 'Which seat should we deliver to?',
   'Dewan yang sedang tayang': 'Halls now showing',
+  'Troli anda ({n} item) disimpan. Imbas QR semula untuk sambung.': 'Your cart ({n} items) is saved. Scan the QR again to continue.',
+  'Troli anda dipulihkan ({n} item)': 'Your cart was restored ({n} items)',
   'Dibuka setiap hari jam {time}': 'Opens daily at {time}',
   'Dewan (lihat tiket anda)': 'Hall (see your ticket)',
   'Nombor kerusi (lihat tiket anda)': 'Seat number (see your ticket)',

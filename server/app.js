@@ -174,21 +174,33 @@ function createApp(config) {
   // Pas imbas: pesanan hanya dibenarkan untuk tempoh tertentu selepas penonton imbas QR di panggung.
   // Pautan dalam QR ada kod rahsia (?k=...). Pelayar dialihkan ke alamat bersih, jadi sejarah pelayar
   // tidak menyimpan kod itu: buka semula dari rumah selepas tamat tempoh tidak boleh pesan.
+  // Tempoh pas tidak kurang daripada PASS_FLOOR minit: nilai sangat kecil (cth. 2) buat penonton tercampak keluar
+  // semasa masih memilih makanan. Pas juga "bergerak": selagi halaman terbuka dan aktif, ia dilanjutkan.
+  const PASS_FLOOR = 30;
+  const passMins = () => { const m = getSettings(db).scan_pass_minutes; return m > 0 ? Math.max(m, PASS_FLOOR) : 0; };
   const passInfo = (req) => {
-    const mins = getSettings(db).scan_pass_minutes;
+    const mins = passMins();
     const until = (req.session && req.session.pass) || 0;
     return { required: mins > 0, ok: mins <= 0 || until > now().getTime(), expires_at: mins > 0 ? until || null : null };
   };
   app.get('/', (req, res, next) => {
     if (!req.query.k) return next();
     if (safeEqual(String(req.query.k), getScanKey(db))) {
-      const mins = getSettings(db).scan_pass_minutes;
-      req.session.pass = now().getTime() + Math.max(mins, 1) * 60000;
+      req.session.pass = now().getTime() + Math.max(passMins(), 1) * 60000;
       req.session.dev = req.session.dev || crypto.randomBytes(9).toString('base64url');
     }
     res.redirect(302, '/');
   });
   api.get('/public/pass', (req, res) => res.json(passInfo(req)));
+  // Denyut dari halaman pesan yang terbuka: lanjutkan pas yang MASIH sah (pas tamat tetap perlu imbas semula).
+  api.post('/public/pass/touch', (req, res) => {
+    const p = passInfo(req);
+    if (p.required && p.ok) {
+      req.session.pass = now().getTime() + passMins() * 60000;
+      return res.json(passInfo(req));
+    }
+    res.json(p);
+  });
   // Gambar promosi untuk karusel halaman penonton: letak fail .jpg/.png/.webp dalam public/img/promo/
   // (disusun ikut nama fail, cth. 01-royale.jpg, 02-combo.jpg).
   api.get('/public/promos', (req, res) => {

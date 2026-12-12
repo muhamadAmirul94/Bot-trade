@@ -1099,3 +1099,31 @@ test('had tunai: lalai tiada had (0), dan RM80 lama dibuang sekali sahaja', asyn
   assert.equal(getSettings(d2).cash_limit_rm, 80);
   d2.close();
 });
+
+test('pas QR: minimum 30 minit dan dilanjutkan selagi halaman aktif', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  saveSettings(db, { scan_pass_minutes: 2 });
+  let clock = new Date(2026, 11, 14, 14, 0);
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookie = '';
+  const call = async (method, url) => {
+    const res = await fetch(base + url, { method, headers: { cookie, 'content-type': 'application/json' }, body: method === 'POST' ? '{}' : undefined, redirect: 'manual' });
+    const set = res.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+    return res.status === 302 ? null : res.json();
+  };
+  await call('GET', `/?k=${getScanKey(db)}`);
+  const t0 = clock.getTime();
+  assert.equal((await call('GET', '/api/public/pass')).expires_at, t0 + 30 * 60000, 'tetapan 2 minit dinaikkan ke 30');
+  // Aktif 25 minit kemudian: dilanjutkan dari sekarang.
+  clock = new Date(t0 + 25 * 60000);
+  assert.equal((await call('POST', '/api/public/pass/touch')).expires_at, clock.getTime() + 30 * 60000);
+  // Tab tertutup lama: pas tamat dan denyut tidak boleh menghidupkannya semula.
+  clock = new Date(clock.getTime() + 31 * 60000);
+  const p = await call('POST', '/api/public/pass/touch');
+  assert.equal(p.ok, false);
+  assert.equal((await call('GET', '/api/public/pass')).ok, false);
+});

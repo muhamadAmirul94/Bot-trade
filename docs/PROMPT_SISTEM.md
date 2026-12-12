@@ -144,7 +144,13 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   "Dibuka setiap hari jam HH:MM" (`opens` dari `GET /api/public/info`, mod tanpa jadual); label dewan dan nota
   pas QR disorok supaya tak mengelirukan.
 - Nota "Boleh pesan sehingga {masa}" = tamat pas imbas QR (`scan_pass_minutes`, Admin → Tetapan, lalai 180).
-  Ia BUKAN masa menunggu. Nilai terlalu kecil (cth. 2) buat penonton kena imbas QR berulang kali.
+  Ia BUKAN masa menunggu. Server paksa minimum 30 minit (`PASS_FLOOR`), dan pas **dilanjutkan** setiap kali
+  halaman pesan aktif (`POST /api/public/pass/touch`, denyut ~60 s bila kelihatan). Pas yang sudah tamat tetap
+  perlu imbas semula (denyut tak boleh hidupkan semula).
+- **Draf troli** (`localStorage` `sp_draft`, 3 jam): dewan, kerusi, troli, langkah, cara bayar, nota disimpan
+  setiap perubahan. Bila tab reload (iPhone tukar app / skrin kunci) atau pas tamat lalu imbas semula,
+  penonton terus kembali ke menu/pembayaran dengan troli sama ("Troli anda dipulihkan"). Skrin imbas tunjuk
+  "Troli anda (n item) disimpan". Draf dipadam bila pesanan berjaya. Tidak digunakan dalam mod tambah/pesan lagi.
 - Titik semak git sebelum reka bentuk ini: tag tempatan `pra-redesign-ui` (commit df75755).
 
 ## 8. Skrin staff (`/dapur`, tablet atau telefon)

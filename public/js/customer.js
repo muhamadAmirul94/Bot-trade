@@ -42,6 +42,37 @@
   const trackUrl = (extra = '') => `/pesanan?id=${encodeURIComponent(ADD.id)}&t=${encodeURIComponent(ADD.t)}${extra}`;
   if (IS_ADD) document.body.classList.add('adding');
 
+  // ---------- draf troli (tahan reload / tab tidur / imbas QR semula) ----------
+  // Telefon (terutama iPhone) selalu muat semula tab bila tukar app atau skrin dikunci. Troli, kerusi dan
+  // langkah disimpan dalam localStorage supaya penonton sambung di tempat yang sama, bukan mula semula.
+  const DRAFT_KEY = 'sp_draft';
+  const DRAFT_TTL = 3 * 3600 * 1000;
+  let draftTimer = 0;
+  function saveDraft() {
+    if (ADD || placed) return; // mod tambah/pesan lagi ada pautan sendiri
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      if (!state.showing || !state.seat) return;
+      draftTimer = 0;
+      store.set(DRAFT_KEY, {
+        at: Date.now(), showingId: state.showing.id, seat: state.seat, seats: state.seats, seatLabel: state.seatLabel,
+        step: state.step, cart: [...state.cart], pay: state.pay, note: $('note').value, category: state.category,
+      });
+    }, 150);
+  }
+  const readDraft = () => {
+    const d = store.get(DRAFT_KEY);
+    if (!d || !d.at || Date.now() - d.at > DRAFT_TTL || !Array.isArray(d.cart)) return null;
+    return d;
+  };
+  let placed = false; // pesanan sudah dihantar: jangan simpan draf lagi
+  const clearDraft = () => { placed = true; clearTimeout(draftTimer); draftTimer = 0; store.del(DRAFT_KEY); };
+  window.addEventListener('pagehide', () => { if (draftTimer) { clearTimeout(draftTimer); draftTimer = 0; saveDraftNow(); } });
+  function saveDraftNow() {
+    if (ADD || placed || !state.showing || !state.seat) return;
+    store.set(DRAFT_KEY, { at: Date.now(), showingId: state.showing.id, seat: state.seat, seats: state.seats, seatLabel: state.seatLabel, step: state.step, cart: [...state.cart], pay: state.pay, note: $('note').value, category: state.category });
+  }
+
   // ---------- pesanan aktif sebelum ini ----------
   const last = store.get('sp_last_order');
   if (!ADD && last && Date.now() - last.at < 4 * 3600 * 1000) {
@@ -464,6 +495,7 @@
     if (qtyOf(code) >= 20) return;
     state.cart.set(key, { code, options, qty: (cur ? cur.qty : 0) + 1 });
     sendPicking();
+    saveDraft();
   }
 
   // Kurangkan item: untuk item berpilihan, kurangkan yang terakhir ditambah.
@@ -473,6 +505,7 @@
     const l = state.cart.get(key);
     if (l.qty > 1) l.qty--; else state.cart.delete(key);
     sendPicking();
+    saveDraft();
   }
 
   function cartLines() {
@@ -611,6 +644,7 @@
     }
   }
 
+  $('note').addEventListener('input', () => saveDraft());
   $('custName').addEventListener('input', () => { if (state.step === 'confirm' && !IS_ADD) renderConfirm(); });
   function setPay(p) {
     state.pay = p;
@@ -621,7 +655,7 @@
   }
   $('payOpts').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pay]');
-    if (b && !b.disabled) setPay(b.dataset.pay);
+    if (b && !b.disabled) { setPay(b.dataset.pay); saveDraft(); }
   });
   $('backToMenu').addEventListener('click', () => (state.addons && state.addons.length ? go('addon') : go('menu')));
 
@@ -653,6 +687,7 @@
         },
       });
       store.set('sp_last_order', { id: out.id, t: out.token, at: Date.now() });
+      clearDraft();
       location.href = `/pesanan?id=${out.id}&t=${encodeURIComponent(out.token)}`;
     } catch (e) {
       $('orderErr').textContent = e.message;
@@ -664,7 +699,7 @@
       const code = e.data && e.data.code;
       if (code === 'sold_out') loadMenu().catch(() => {});
       if (code === 'add_state' || code === 'add_limit') setTimeout(() => { location.href = trackUrl(); }, 2200);
-      if (code === 'scan_required') scanGate();
+      if (code === 'scan_required') { saveDraftNow(); scanGate(true); }
       if (['seat_format', 'seat_row', 'seat_number', 'closed', 'showing'].includes(code)) setTimeout(() => go('seat'), 1800);
     }
   }
@@ -723,6 +758,7 @@
     if (step === 'addon') renderAddons();
     if (step === 'confirm') renderConfirm();
     sendPicking();
+    if (step !== 'seat') saveDraft();
   }
   // Dari menu: ke halaman tambahan jika ada cadangan, selain itu terus ke sahkan.
   function afterMenu() {
@@ -794,8 +830,13 @@
 
   // ---------- pas imbas QR ----------
   // Pesanan hanya dibenarkan untuk tempoh tertentu selepas imbas QR di panggung.
-  function scanGate() {
-    ['stepSeat', 'stepMenu', 'stepConfirm', 'stepper'].forEach((id) => { $(id).hidden = true; });
+  function scanGate(kept) {
+    ['stepSeat', 'stepMenu', 'stepConfirm', 'stepAddon', 'stepper'].forEach((id) => { $(id).hidden = true; });
+    $('okSheet').hidden = true;
+    const d = readDraft();
+    const n = d ? d.cart.reduce((a, [, l]) => a + (l.qty || 0), 0) : 0;
+    $('scanKept').hidden = !n;
+    if (n) $('scanKept').textContent = t('Troli anda ({n} item) disimpan. Imbas QR semula untuk sambung.', { n });
     $('bar').hidden = true;
     $('stepScan').hidden = false;
   }
@@ -961,7 +1002,7 @@
     if (!still && slides.length > 1) setInterval(() => { if (document.hidden || state.step !== 'seat' || Date.now() - hold < 8000) return; show(idx + 1); }, 5000);
   }
 
-  api('/api/public/pass').then((p) => {
+  api('/api/public/pass').then(async (p) => {
     if (!p.ok) return scanGate();
     initPromo().catch(() => {});
     if (p.expires_at) {
@@ -969,6 +1010,47 @@
       $('passNote').textContent = t('Boleh pesan sehingga {time}. Selepas itu, imbas QR sekali lagi.', { time: hm });
       $('passNote').hidden = !!state.closed;
     }
-    go('seat');
+    if (!(await resumeDraft())) go('seat');
   }).catch(() => go('seat'));
+
+  // Sambung draf: dewan masih dibuka dan kerusi sama -> terus ke menu (atau pembayaran) dengan troli lama.
+  async function resumeDraft() {
+    const d = !ADD && readDraft();
+    if (!d) return false;
+    try {
+      await go('seat');
+      const s = state.showings.find((x) => x.id === d.showingId);
+      if (!s) { store.del(DRAFT_KEY); return true; }
+      if (!state.showing || state.showing.id !== s.id) pickShowing(s.id);
+      state.seat = d.seat;
+      state.seats = Array.isArray(d.seats) ? d.seats : [];
+      state.seatLabel = d.seatLabel || d.seat;
+      state.cart = new Map(d.cart.filter((e) => Array.isArray(e) && e[1] && e[1].code));
+      if (d.category) state.category = d.category;
+      if (d.pay === 'qr' || d.pay === 'cash') setPay(d.pay);
+      if (typeof d.note === 'string') $('note').value = d.note;
+      if (!state.cart.size && d.step === 'menu') { await go('menu'); return true; }
+      if (!state.cart.size) return true;
+      await go('menu');
+      if (d.step === 'confirm' || d.step === 'addon') {
+        if (state.cart.size) { state.addons = pickAddons(); await go(d.step === 'addon' && state.addons.length ? 'addon' : 'confirm'); }
+      }
+      const n = [...state.cart.values()].reduce((a, l) => a + l.qty, 0);
+      if (n) toast(t('Troli anda dipulihkan ({n} item)', { n }));
+      return true;
+    } catch { return false; }
+  }
+
+  // Denyut pas QR: selagi halaman terbuka & kelihatan, lanjutkan pas yang masih sah.
+  let lastTouch = 0;
+  function touchPass() {
+    if (ADD || Date.now() - lastTouch < 50000 || document.hidden) return;
+    lastTouch = Date.now();
+    api('/api/public/pass/touch', { method: 'POST', body: {} }).then((p) => {
+      if (p && p.required && !p.ok && state.step !== 'seat' && state.cart.size) { saveDraftNow(); scanGate(true); }
+    }).catch(() => {});
+  }
+  setInterval(touchPass, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTouch = 0; touchPass(); } });
+  ['click', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => touchPass(), { passive: true }));
 })();
