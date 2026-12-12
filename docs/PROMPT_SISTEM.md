@@ -181,6 +181,27 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   carian nombor/kerusi/nama, tapis status, ketik untuk butiran (item, masa setiap langkah, runner, pengutip bayaran,
   tukar kerusi, sebab batal). Lebih lama dari semalam: Admin sahaja.
 
+### Reka bentuk papan staff premium sinematik (Dis 2026)
+- Palet: latar #0D090B, kad #191216, burgundy #450D18, emas #FFCC33, oren #FF9633, hijau #32D66B, ungu lembut
+  untuk purata masa. Fon Plus Jakarta Sans. CSS di hujung `app.css`, dihadkan pada `body.staff-page`
+  (hanya `dapur.html`); halaman penonton & admin tak berubah. Titik semak git: tag tempatan `pra-redesign-staff`.
+- Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew-wave` (kolum Baru kosong), `popcorn-bucket`
+  (Sedang sedia kosong / ikon), `crew-tray` (Hantar kosong), `bell`, `check`, `stopwatch.svg`,
+  `cinema-hall` (latar landskap) dan `bg-portrait` (latar telefon).
+- Header: JustScan.my + TGV TAIPING, label Staff, titik Live berdenyut, jam digital besar + tarikh (setiap
+  saat), BM|EN, Bunyi (hijau hidup / merah mati / emas perlu ketik — keadaan dalam `data-state` sebab
+  `SP.alerter` tukar class butang), Suara, Sejarah, **Admin** (`/admin`, masih perlu PIN admin), Log keluar.
+- 4 kad statistik (nilai live dari `/api/staff/orders`): Pesanan baru, Dalam proses, Sampai (30 minit),
+  Purata masa sampai.
+- Kolum: kepala gradien emas/oren/hijau dengan ikon & kiraan; ilustrasi kosong hilang sendiri bila ada pesanan.
+- Kad pesanan: kerusi, Cinema, #nombor, pil status, nama, item bergambar, nota, cara bayar + jumlah, butang
+  sedia ada. Masa menunggu (visual sahaja): `w-ok` hijau < 5 min, `w-mid` oren 5–10, `w-hot` merah > 10.
+  Pesanan status baru ada sempadan emas berdenyut halus; yang baru masuk menyala lebih kuat.
+- "Selesai 30 minit terakhir": panel boleh lipat (`#doneList`, kiraan `#doneCnt`), baris hijau ✓ / merah ✕,
+  butang sejarah kekal.
+- Responsif: 3 kolum ≥ 761 px (padat 761–1023 untuk iPad potret), 1 kolum di telefon; header 2 baris ≤ 1560 px;
+  paparan TV ≥ 1700 px lebih besar. Animasi dimatikan untuk "kurangkan gerakan".
+
 ## 9. Admin (`/admin`, PIN admin)
 
 - **Hari ini / Laporan**: jualan, QR vs tunai, tunai ikut runner, item terlaris, purata masa, rating, trend

@@ -35,6 +35,12 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 - Kad dewan ilustrasi pawagam 3D, penunjuk 4 langkah, bar bawah emas, kad menu, checkout dan jejak 4 peringkat.
 - CSS dihadkan pada `body.home` / `body.track`; skrin staff dan admin tidak berubah.
 
+## Rupa skrin staff (papan premium sinematik)
+
+- Tema gelap burgundy/emas, ilustrasi 3D dalam `public/img/staff/`, jam besar, kad statistik live,
+  kolum Baru / Sedang sedia / Hantar dengan warna masa menunggu (hijau < 5 min, oren 5–10, merah > 10).
+- Butang Admin di header (ke `/admin`, masih perlu PIN admin). CSS dihadkan pada `body.staff-page`.
+
 ## Gambar, poster dan animasi
 
 - **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, pizza, kentang goreng, air dan lain-lain), jadi item baru terus ada gambar.

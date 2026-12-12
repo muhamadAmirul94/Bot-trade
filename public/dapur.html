@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0b0c">
+<meta name="theme-color" content="#0d090b">
+<link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <title>Staff</title>
 <link rel="stylesheet" href="/css/app.css">
 </head>
@@ -14,16 +15,22 @@
   <div class="beam l"></div><div class="beam r"></div>
   <div class="pops" id="pops"></div>
 </div>
-<header class="topbar">
-  <div class="row"><div class="brand-mark" id="logo"></div><div class="tb-title"><h1>Staff</h1><b class="cinema-name" data-cinema hidden></b></div><span class="live" id="live"><i></i><span data-i18n>Langsung</span></span></div>
-  <div class="row">
-    <b class="tb-clock" id="clock" aria-live="off"></b>
-    <button class="btn small ghost lang" id="lang" type="button">EN</button>
-    <button class="btn small primary" id="sound">Hidupkan bunyi</button>
+<header class="topbar sd-head">
+  <div class="sd-brand">
+    <div class="brand-mark" id="logo"></div>
+    <div class="tb-title"><h1 class="sd-name">JustScan<em>.my</em></h1><b class="cinema-name" data-cinema hidden></b></div>
+    <span class="sd-role" data-i18n>Staff</span>
+    <span class="live" id="live"><i></i><span data-i18n>Langsung</span></span>
+  </div>
+  <div class="sd-clock" aria-hidden="true"><b class="tb-clock" id="clock" aria-live="off"></b><small id="clockDate"></small></div>
+  <div class="sd-tools">
+    <button class="btn small ghost lang lang-seg" id="lang" type="button">EN</button>
+    <button class="btn small primary sd-sound" id="sound">Hidupkan bunyi</button>
     <button class="btn small ghost" id="voice" type="button"></button>
-    <button class="btn small ghost" id="histBtn" type="button">📜 <span data-i18n>Sejarah</span></button>
-    <span class="small muted" id="me"></span>
-    <button class="btn small ghost" id="logout" data-i18n>Log keluar</button>
+    <button class="btn small ghost sd-ico-btn" id="histBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.2h4.2M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n>Sejarah</span></button>
+    <a class="btn small ghost sd-ico-btn" id="adminBtn" href="/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-i18n>Admin</span></a>
+    <span class="small muted sd-me" id="me"></span>
+    <button class="btn small sd-logout" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n>Log keluar</span></button>
   </div>
 </header>
 <p class="error" id="err" hidden style="margin:16px"></p>
@@ -31,10 +38,10 @@
 <section id="mine" class="mine"></section>
 <!-- Ringkasan: kerja sekarang dan prestasi 30 minit terakhir -->
 <div class="stats" id="stats">
-  <div class="stat s-new"><span class="ico" aria-hidden="true">🔔</span><div><b id="sNew">0</b><small data-i18n>Baru masuk</small></div></div>
-  <div class="stat s-prep"><span class="ico" aria-hidden="true">🍿</span><div><b id="sPrep">0</b><small id="summary" data-i18n>Dalam proses</small></div></div>
-  <div class="stat s-done"><span class="ico" aria-hidden="true">✅</span><div><b id="sDone">0</b><small data-i18n>Sampai (30 minit)</small></div></div>
-  <div class="stat s-avg"><span class="ico" aria-hidden="true">⏱️</span><div><b id="sAvg">–</b><small data-i18n>Purata masa sampai</small></div></div>
+  <div class="stat s-new"><div class="st-txt"><small data-i18n>Pesanan baru</small><b id="sNew">0</b></div><img class="ico3d" src="/img/staff/bell.webp" alt="" width="194" height="236"></div>
+  <div class="stat s-prep"><div class="st-txt"><small id="summary" data-i18n>Dalam proses</small><b id="sPrep">0</b></div><img class="ico3d" src="/img/staff/popcorn-bucket.webp" alt="" width="250" height="336"></div>
+  <div class="stat s-done"><div class="st-txt"><small data-i18n>Sampai (30 minit)</small><b id="sDone">0</b></div><img class="ico3d" src="/img/staff/check.webp" alt="" width="107" height="93"></div>
+  <div class="stat s-avg"><div class="st-txt"><small data-i18n>Purata masa sampai</small><b id="sAvg">–</b></div><img class="ico3d" src="/img/staff/stopwatch.svg" alt="" width="120" height="132"></div>
 </div>
 <!-- Amaran: pesanan masih di kolum Baru melebihi had minit -->
 <section class="picking" id="picking" hidden aria-live="polite">
@@ -44,14 +51,16 @@
 </section>
 <div class="od-bar" id="overdue" role="alert" hidden></div>
 <div class="cols">
-  <section class="col col-new"><h2><span class="col-ico" aria-hidden="true">🔔</span><span data-i18n>Baru</span><b class="cnt" id="h-new">0</b></h2><div id="c-new"></div></section>
-  <section class="col col-prep"><h2><span class="col-ico" aria-hidden="true">🍿</span><span data-i18n>Sedang sedia</span><b class="cnt" id="h-prep">0</b></h2><div id="c-prep"></div></section>
-  <section class="col col-out"><h2><span class="col-ico" aria-hidden="true">🏃</span><span data-i18n>Hantar</span><b class="cnt" id="h-out">0</b></h2><div id="c-out"></div></section>
+  <section class="col col-new"><h2><span class="col-ico" aria-hidden="true"><img src="/img/staff/bell.webp" alt=""></span><span data-i18n>Baru</span><b class="cnt" id="h-new">0</b></h2><div id="c-new"></div></section>
+  <section class="col col-prep"><h2><span class="col-ico" aria-hidden="true"><img src="/img/staff/popcorn-bucket.webp" alt=""></span><span data-i18n>Sedang sedia</span><b class="cnt" id="h-prep">0</b></h2><div id="c-prep"></div></section>
+  <section class="col col-out"><h2><span class="col-ico" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 21h24" stroke="#32d66b" stroke-width="2.6" stroke-linecap="round"/><path d="M6.5 19.5a9.5 9.5 0 0 1 19 0z" fill="#e9fff1" stroke="#32d66b" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="8.2" r="1.8" fill="#32d66b"/><path d="M10.5 16a6 6 0 0 1 3.5-4" stroke="#32d66b" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span data-i18n>Hantar</span><b class="cnt" id="h-out">0</b></h2><div id="c-out"></div></section>
 </div>
-<details class="done-list">
-  <summary class="muted" data-i18n>Selesai 30 minit terakhir</summary>
-  <div id="done" class="stack" style="margin-top:10px"></div>
-  <button class="btn ghost small" id="histMore" type="button" style="margin-top:10px">📜 <span data-i18n>Lihat semua sejarah pesanan hari ini</span></button>
+<details class="done-list" id="doneList">
+  <summary><img class="dl-ico" src="/img/staff/check.webp" alt=""><span class="dl-title" data-i18n>Selesai 30 minit terakhir</span><b class="dl-cnt" id="doneCnt">0</b><svg class="dl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="dl-body">
+    <div id="done" class="dl-grid"></div>
+    <button class="btn ghost small" id="histMore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.2h4.2M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <span data-i18n>Lihat semua sejarah pesanan hari ini</span></button>
+  </div>
 </details>
 
 <!-- Sejarah pesanan (hari ini / semalam): cari, tapis, ketik untuk butiran -->
@@ -166,17 +175,28 @@
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
   SP.popcornSky($('pops'));
-  const tick = () => { $('clock').textContent = clock(Date.now()); };
-  tick(); setInterval(tick, 10000);
+  // Jam digital besar + tarikh (bahasa ikut BM/EN).
+  const tick = () => {
+    const d = new Date();
+    $('clock').textContent = clock(d.getTime());
+    $('clockDate').textContent = d.toLocaleDateString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { weekday: 'short', day: 'numeric', month: 'short' });
+  };
+  tick(); setInterval(tick, 1000);
+  // Butang bunyi: warna ikut keadaan (teks diurus oleh SP.alerter).
+  // SP.alerter menukar teks & class butang; keadaan disimpan dalam data-state (tidak diganggu alerter).
+  const soundState = () => { const b = $('sound'); const x = b.textContent.trim(); b.dataset.state = x === t('Bunyi: mati') ? 'off' : x === t('Bunyi: hidup') ? 'on' : 'lock'; };
+  new MutationObserver(soundState).observe($('sound'), { childList: true, characterData: true, subtree: true });
+  soundState();
   // Gambar item sebenar dari menu (jika admin muat naik), selain itu ilustrasi.
   let menu = new Map();
   api('/api/public/menu').then((m) => { menu = new Map((m.items || []).map((x) => [x.code, x])); if (board) board.refresh(); }).catch(() => {});
   const pic = (i) => { const m = menu.get(i.code); return m && m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m || { name: i.name }, { rounded: 10 }); };
   // Kartun bila kolum kosong.
+  // Ilustrasi 3D bila kolum kosong (hilang sendiri bila ada pesanan).
   const EMPTY = {
-    new: () => `<div class="col-empty"><svg viewBox="-30 -46 60 50" class="e-crew">${SP.art.crew(false)}<g class="e-wave"><path d="M6 -17 Q12 -24 11 -32" stroke="#c21a3a" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="11" cy="-33" r="2" fill="#f6c9a0"/></g></svg><b>${t('Tiada pesanan baru')}</b><small>${t('Menunggu pesanan seterusnya…')}</small></div>`,
-    prep: () => `<div class="col-empty"><div class="e-bucket">${SP.art.part('bucket', ['classic', true])}</div><b>${t('Kosong')}</b><small>${t('Tiada yang sedang disedia')}</small></div>`,
-    out: () => `<div class="col-empty"><svg viewBox="-30 -46 60 50" class="e-crew e-idle">${SP.art.crew(true)}</svg><b>${t('Kosong')}</b><small>${t('Belum ada yang perlu dihantar')}</small></div>`,
+    new: () => `<div class="col-empty e-new"><img class="e-img e-wave3d" src="/img/staff/crew-wave.webp" alt="" width="248" height="397"><b>${t('Tiada pesanan baru')}</b><small>${t('Menunggu pesanan seterusnya…')}</small></div>`,
+    prep: () => `<div class="col-empty e-prep"><img class="e-img e-bob3d" src="/img/staff/popcorn-bucket.webp" alt="" width="250" height="336"><b>${t('Tiada yang sedang disedia')}</b><small>${t('Pesanan akan muncul di sini bila dimula')}</small></div>`,
+    out: () => `<div class="col-empty e-out"><img class="e-img e-sway3d" src="/img/staff/crew-tray.webp" alt="" width="237" height="419"><b>${t('Belum ada yang perlu dihantar')}</b><small>${t('Pesanan siap akan muncul di sini')}</small></div>`,
   };
   let me = null;
   // QR bayaran berfungsi macam tunai: penonton imbas QR staff sendiri. Butang tunjuk QR hanya jika admin muat naik satu.
@@ -564,20 +584,23 @@
     if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
     if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
+    // Penunjuk masa menunggu (visual sahaja): hijau < 5 min, oren 5–10 min, merah > 10 min.
+    const wcls = m > 10 ? 'w-hot' : m >= 5 ? 'w-mid' : 'w-ok';
+    const ST_LBL = { new: 'Baru', preparing: 'Sedang sedia', ready: 'Siap', on_the_way: 'Dalam perjalanan' };
     const sosTag = isSos(o) ? `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>` : '';
     const od = isOverdue(o) ? `<div class="od-tag">⏰ ${t('Belum dimula')} · ${m} min</div>` : '';
     const addTag = o.add_count && ['new', 'preparing'].includes(o.status) ? `<div class="od-tag add-tag-staff">➕ ${t('Item ditambah')}${o.add_count > 1 ? ` ×${o.add_count}` : ''} · ${esc(clock(o.added_at))}</div>` : '';
     const mvTag = mvTagOf(o);
     const grpTag = o.group_no > 1 ? `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>` : '';
     const big = isBig(o) ? `<div class="big-tag">📦 ${t('Pesanan besar')} · ${t('{n} item', { n: qtyOf(o) })}</div>` : '';
-    return `<article class="ticket ${cls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${mvTag}${addTag}${grpTag}${od}${big}
-      <div class="t-head"><span class="t-seat${multi(o)}">${esc(SL(o))}</span><div class="grow"><b>${esc(o.hall_name)}</b><div class="small muted">#${esc(o.number)}</div></div><span class="t-time ${o.late ? 'late' : ''}">${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
+    return `<article class="ticket ${cls} ${wcls}${big ? ' big' : ''}${od ? ' overdue' : ''}" data-st="${o.status}" data-id="${o.id}">${sosTag}${mvTag}${addTag}${grpTag}${od}${big}
+      <div class="t-head"><span class="t-seat${multi(o)}"><small>${t('Kerusi')}</small>${esc(SL(o))}</span><div class="grow t-where"><b>${esc(o.hall_name)}</b><div class="t-no">#${esc(o.number)}<span class="t-st">${esc(t(ST_LBL[o.status] || o.status))}</span></div></div><span class="t-time ${wcls}${o.late ? ' late' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 13.5V10M10 3.5h4M18 6.5l1.5-1.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>${o.late ? `${t('Lewat')} · ` : ''}${m} min</span></div>
       ${timer}
-      ${o.customer_name ? `<div class="cust-name">${esc(o.customer_name)}</div>` : ''}
+      ${o.customer_name ? `<div class="cust-name"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20a8 8 0 0 1 16 0z" fill="currentColor"/></svg>${esc(o.customer_name)}</div>` : ''}
       ${itemList(o)}
-      ${o.note ? `<div class="small" style="color:#ffd77a">${t('Nota')}: ${esc(o.note)}</div>` : ''}
+      ${o.note ? `<div class="t-note">📝 ${t('Nota')}: ${esc(o.note)}</div>` : ''}
       ${o.extra_minutes ? `<div class="small delay-tag"><span class="tag">+${o.extra_minutes} min</span> ${esc(t(o.delay_note || ''))}</div>` : ''}
-      <div class="row between"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])} ${rm(o.total_cents)}</span></div>
+      <div class="t-pay"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])}</span><b class="t-total">${rm(o.total_cents)}</b></div>
       <div class="acts">${acts}</div></article>`;
   }
 
@@ -678,9 +701,15 @@
     checkOverdue();
     checkSos();
     const done = orders.filter((o) => o.status === 'delivered' || o.status === 'cancelled').reverse();
-    $('done').innerHTML = done.map((o) => `<div class="card small"><b>#${esc(o.number)}</b> ${esc(o.hall_name)}, ${esc(SL(o))}:
-        ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${o.cancelled_by_customer ? `${t('dibatalkan penonton')} (${esc(cxReason(o.cancel_reason))})` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}`}</div>`).join('') ||
-      `<div class="muted small">${t('Tiada.')}</div>`;
+    $('doneCnt').textContent = done.length;
+    $('done').innerHTML = done.map((o) => {
+      const ok = o.status === 'delivered';
+      const why = ok ? `${t('Sampai')} ${esc(clock(o.delivered_at))}${o.delivered_at ? ` · ${Math.max(1, Math.round((o.delivered_at - o.created_at) / 60000))} min` : ''}`
+        : o.cancelled_by_customer ? `${t('dibatalkan penonton')} (${esc(cxReason(o.cancel_reason))})` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`;
+      return `<div class="dn-row ${ok ? 'ok' : 'cx'}"><span class="dn-ico" aria-hidden="true">${ok ? '✓' : '✕'}</span>
+        <div class="dn-main"><b>#${esc(o.number)}</b><span>${esc(o.hall_name)} · <em>${esc(SL(o))}</em>${o.customer_name ? ` · ${esc(o.customer_name)}` : ''}</span></div>
+        <div class="dn-meta"><span class="dn-st">${why}</span>${ok ? `<span class="dn-amt">${esc(PAY_LABEL[o.paid_method] || '')} <b>${rm(o.total_cents)}</b></span>` : ''}</div></div>`;
+    }).join('') || `<div class="muted small dn-empty">${t('Tiada.')}</div>`;
     markAdding();
     hsRefresh();
   }
