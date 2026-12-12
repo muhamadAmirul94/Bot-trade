@@ -439,7 +439,27 @@ function createApp(config) {
     }
     res.json({ date: d, sum, more: r.more, orders: r.orders.map(({ device, ...o }) => o) });
   }));
-  api.get('/staff/config', requireRole('kitchen', 'runner'), (req, res) => { const s = getSettings(db); res.json({ voice: !!s.staff_voice, big: s.big_order_items, overdue: s.unstarted_alert_minutes }); });
+  // Jam undur di skrin staff: mod tanpa jadual = tutup/buka pesanan; mod jadual = tayangan seterusnya bermula.
+  function staffCountdown(s) {
+    const t = now();
+    if (!s.use_schedule) return L.serviceCountdown(t, s);
+    const today = L.localDateString(t);
+    const tomorrow = L.localDateString(new Date(t.getTime() + 86400000));
+    const rows = db.prepare(
+      `SELECT s.*, h.name AS hall_name FROM showings s JOIN halls h ON h.code = s.hall_code
+       WHERE s.date IN (?, ?) AND h.status = 'Aktif' AND s.film != ''`
+    ).all(today, tomorrow);
+    let best = null;
+    for (const r of rows) {
+      const at = L.showingTimes(r, s).start.getTime();
+      if (at > t.getTime() && (!best || at < best.at)) best = { kind: 'show', at, from: at - 3600000, hall: r.hall_name, film: r.film };
+    }
+    return best;
+  }
+  api.get('/staff/config', requireRole('kitchen', 'runner'), (req, res) => {
+    const s = getSettings(db);
+    res.json({ voice: !!s.staff_voice, big: s.big_order_items, overdue: s.unstarted_alert_minutes, next: staffCountdown(s), now: now().getTime() });
+  });
   api.get('/staff/duitnow/status', requireRole('kitchen', 'runner'), (req, res) => res.json({ uploaded: fs.existsSync(duitnowFile) }));
   api.get('/staff/duitnow', requireRole('kitchen', 'runner'), (req, res) => {
     if (!fs.existsSync(duitnowFile)) return res.status(404).json({ error: 'QR DuitNow belum dimuat naik.' });

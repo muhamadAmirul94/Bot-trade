@@ -193,6 +193,11 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 - Palet: latar #0D090B, kad #191216, burgundy #450D18, emas #FFCC33, oren #FF9633, hijau #32D66B, ungu lembut
   untuk purata masa. Fon Plus Jakarta Sans. CSS di hujung `app.css`, dihadkan pada `body.staff-page`
   (hanya `dapur.html`); halaman penonton & admin tak berubah. Titik semak git: tag tempatan `pra-redesign-staff`.
+- Jam header: saat berdetik (digit emas "flip" setiap saat, titik bertindih berkelip). Di bawahnya pil **jam undur**
+  (`#cd`) dari `GET /api/staff/config` → `next {kind, at, from, hall?, film?}` + `now` (beza jam server dibetulkan):
+  mod tanpa jadual = "Pesanan tutup dalam" (semasa buka) / "Pesanan dibuka dalam" (semasa tutup); mod jadual =
+  "Tayangan seterusnya · dewan". Tiada pil jika buka 24 jam. Warna: hijau > 60 min, oren ≤ 60, merah berdenyut ≤ 15,
+  biru = belum buka. Bar kemajuan ikut tempoh. Config dimuat semula setiap 5 min dan bila undur sampai 0.
 - Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew-wave` (kolum Baru kosong), `popcorn-bucket`
   (Sedang sedia kosong / ikon), `crew-runner.svg` (Hantar kosong: runner kartun dengan dulang popcorn + air, gaya sama dengan bellhop), `bell`, `check`, `stopwatch.svg`,
   `cinema-hall` (latar landskap) dan `bg-portrait` (latar telefon).
@@ -271,7 +276,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   - `GET /api/staff/orders` (dikira sekali dan dikongsi semua skrin, cache 1 s, dibuang setiap perubahan);
   - `POST /api/staff/orders/:id/{advance,deliver,delay,ack-nudge,cancel}`;
   - `GET /api/staff/history?day=today|yesterday&status=active|delivered|cancelled&q=`;
-  - `GET /api/staff/config`, `/duitnow`.
+  - `GET /api/staff/config` (voice, big, overdue, `next` jam undur, `now`), `/duitnow`.
 - Admin: `/api/admin/{overview,report,trend,import,orders,orders.csv,menu...,halls,staff,settings,poster,
   duitnow,promo,promo/image,backup.db,clear-test-data,scan-key/rotate,qr.svg}`.
 - Ralat peraturan dipulangkan dengan `code` (cth. busy, duplicate, cash_limit, closed).

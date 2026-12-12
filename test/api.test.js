@@ -418,6 +418,17 @@ test('gambar asal menu dipasang sekali sahaja', async () => {
   assert.equal((await start()).CB01, null);
 });
 
+test('staff config: jam undur tutup/buka pesanan', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const k = env.client();
+  await k('POST', '/api/auth/login', { role: 'kitchen', name: 'Amir', pin: '1111' });
+  const c = (await k('GET', '/api/staff/config')).body;
+  assert.equal(typeof c.now, 'number');
+  assert.ok(c.next && ['open', 'close'].includes(c.next.kind));
+  assert.ok(c.next.at > c.now && c.next.from < c.next.at);
+});
+
 test('admin urus promosi: tambah, susun, sorok, teks, padam', async (t) => {
   const env = await setup();
   t.after(env.close);

@@ -150,6 +150,28 @@ function serviceWindow(now, settings) {
   return null;
 }
 
+/**
+ * Untuk jam undur di skrin staff (mod tanpa jadual): bila pesanan tutup (jika sedang buka)
+ * atau bila dibuka semula. Pulangkan { kind: 'close'|'open', at: ms, from: ms } atau null.
+ */
+function serviceCountdown(now, settings) {
+  if (settings.open_minutes % 1440 === settings.close_minutes % 1440) return null; // buka 24 jam
+  const w = serviceWindow(now, settings);
+  let close = settings.close_minutes;
+  if (close <= settings.open_minutes) close += 1440;
+  const span = (close - settings.open_minutes) * 60000;
+  if (w) return { kind: 'close', at: w.endsAt.getTime(), from: w.endsAt.getTime() - span };
+  for (const ahead of [0, 1]) {
+    const date = localDateString(new Date(now.getTime() + ahead * 86400000));
+    const at = localDate(date, settings.open_minutes).getTime();
+    if (at > now.getTime()) {
+      // Tempoh tutup = dari waktu tutup terakhir hingga buka seterusnya.
+      return { kind: 'open', at, from: at - (1440 * 60000 - span) };
+    }
+  }
+  return null;
+}
+
 /** Boleh terima pesanan untuk tayangan ini sekarang? Tayangan tanpa filem = mod tanpa jadual. */
 function isOrderable(showing, now, settings) {
   if (!showing.film) {
@@ -255,6 +277,7 @@ function entrySide(door, seatLabel, maxSeat) {
 module.exports = {
   entrySide,
   serviceWindow,
+  serviceCountdown,
   parseOptions,
   STATUS,
   STATUS_LABEL,

@@ -22,7 +22,8 @@
     <span class="sd-role" data-i18n>Staff</span>
     <span class="live" id="live"><i></i><span data-i18n>Langsung</span></span>
   </div>
-  <div class="sd-clock" aria-hidden="true"><b class="tb-clock" id="clock" aria-live="off"></b><small id="clockDate"></small></div>
+  <div class="sd-clock"><b class="tb-clock" id="clock" aria-hidden="true"></b><small id="clockDate" aria-hidden="true"></small>
+    <div class="cd" id="cd" hidden><i class="cd-ico" aria-hidden="true"></i><span class="cd-lbl" id="cdLbl"></span><b class="cd-t" id="cdT"></b><span class="cd-bar" aria-hidden="true"><i id="cdBar"></i></span></div></div>
   <div class="sd-tools">
     <button class="btn small ghost lang lang-seg" id="lang" type="button">EN</button>
     <button class="btn small primary sd-sound" id="sound">Hidupkan bunyi</button>
@@ -175,12 +176,43 @@
   const $ = (id) => document.getElementById(id);
   $('logo').innerHTML = SP.LOGO;
   SP.popcornSky($('pops'));
-  // Jam digital besar + tarikh (bahasa ikut BM/EN).
+  // Jam digital besar (saat berdetik, digit beranimasi) + tarikh + jam undur tutup/buka pesanan.
+  const ckFmt = new Intl.DateTimeFormat(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+  let ckLast = {};
+  let cdNext = null;  // { kind: 'close'|'open'|'show', at, from, hall, film } dari /api/staff/config
+  let cdSkew = 0;     // beza jam server - peranti (ms)
+  let cdFetching = false;
+  const pad = (n) => String(n).padStart(2, '0');
+  const span = (cls, v, key) => `<span class="${cls}${ckLast[key] !== undefined && ckLast[key] !== v ? ' flip' : ''}">${v}</span>`;
   const tick = () => {
     const d = new Date();
-    $('clock').textContent = clock(d.getTime());
+    const parts = Object.fromEntries(ckFmt.formatToParts(d).map((p) => [p.type, p.value]));
+    const hm = `${parts.hour}:${parts.minute}`;
+    const sec = parts.second;
+    const ap = (parts.dayPeriod || '').toUpperCase();
+    $('clock').innerHTML = `${span('ck-hm', hm, 'hm')}<i class="ck-colon">:</i>${span('ck-s', sec, 's')}<span class="ck-ap">${ap}</span>`;
+    ckLast = { hm, s: sec };
     $('clockDate').textContent = d.toLocaleDateString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { weekday: 'short', day: 'numeric', month: 'short' });
+    paintCountdown();
   };
+  function paintCountdown() {
+    const box = $('cd');
+    if (!cdNext) { box.hidden = true; return; }
+    const nowMs = Date.now() + cdSkew;
+    let left = Math.max(0, cdNext.at - nowMs);
+    if (left <= 0 && !cdFetching) { cdFetching = true; setTimeout(() => loadConfig().finally(() => { cdFetching = false; }), 1500); }
+    const h = Math.floor(left / 3600000); left %= 3600000;
+    const m = Math.floor(left / 60000); const s = Math.floor((left % 60000) / 1000);
+    const mins = (cdNext.at - nowMs) / 60000;
+    const lbl = cdNext.kind === 'close' ? t('Pesanan tutup dalam') : cdNext.kind === 'open' ? t('Pesanan dibuka dalam') : `${t('Tayangan seterusnya')} · ${cdNext.hall}`;
+    box.hidden = false;
+    box.className = `cd cd-${cdNext.kind} ${cdNext.kind === 'open' ? '' : mins <= 15 ? 'cd-hot' : mins <= 60 ? 'cd-soon' : 'cd-ok'}`;
+    box.title = cdNext.film || '';
+    $('cdLbl').textContent = lbl;
+    $('cdT').textContent = h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    const total = Math.max(1, cdNext.at - cdNext.from);
+    $('cdBar').style.width = `${Math.min(100, Math.max(0, (1 - (cdNext.at - nowMs) / total) * 100)).toFixed(2)}%`;
+  }
   tick(); setInterval(tick, 1000);
   // Butang bunyi: warna ikut keadaan (teks diurus oleh SP.alerter).
   // SP.alerter menukar teks & class butang; keadaan disimpan dalam data-state (tidak diganggu alerter).
@@ -209,7 +241,7 @@
   let voiceAllowed = false; // admin hidupkan di Tetapan
   let bigMin = 5; // jumlah item untuk dikira "pesanan besar" (0 = tiada amaran)
   let overdueMin = 5; // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
-  const loadConfig = () => api('/api/staff/config').then((c) => { voiceAllowed = !!c.voice; bigMin = Number(c.big) || 0; overdueMin = c.overdue == null ? 5 : Number(c.overdue) || 0; if (board) board.refresh(); paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
+  const loadConfig = () => api('/api/staff/config').then((c) => { cdNext = c.next || null; if (c.now) cdSkew = c.now - Date.now(); paintCountdown(); voiceAllowed = !!c.voice; bigMin = Number(c.big) || 0; overdueMin = c.overdue == null ? 5 : Number(c.overdue) || 0; if (board) board.refresh(); paintVoice(); if (!voiceAllowed) try { speechSynthesis.cancel(); } catch { /* tiada */ } }).catch(() => {});
   window.addEventListener('sp:config', loadConfig);
   const paintVoice = () => {
     $('voice').hidden = !voiceAllowed;
@@ -218,6 +250,7 @@
   };
   paintVoice();
   loadConfig();
+  setInterval(() => { if (!document.hidden) loadConfig(); }, 5 * 60000); // tetapan waktu/jadual mungkin berubah
   const seatSay = (seat) => String(seat || '').replace(/^([A-Z]+)(\d+)$/i, '$1 $2');
   const sayOrder = (o) => {
     const items = o.items.slice(0, 3).map((i) => `${i.qty} ${i.name}`).join(', ') + (o.items.length > 3 ? `, ${t('dan lain-lain')}` : '');

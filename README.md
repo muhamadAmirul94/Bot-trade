@@ -38,7 +38,7 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Rupa skrin staff (papan premium sinematik)
 
-- Tema gelap burgundy/emas, ilustrasi 3D dalam `public/img/staff/`, jam besar, kad statistik live,
+- Tema gelap burgundy/emas, ilustrasi 3D dalam `public/img/staff/`, jam besar dengan saat berdetik dan jam undur (pesanan tutup / dibuka dalam, atau tayangan seterusnya), kad statistik live,
   kolum Baru / Sedang sedia / Hantar dengan warna masa menunggu (hijau < 5 min, oren 5–10, merah > 10).
 - Butang Admin di header (ke `/admin`, masih perlu PIN admin). CSS dihadkan pada `body.staff-page`.
 
