@@ -389,7 +389,8 @@
   // ---------- penyunting menu ----------
   // Auto saiz gambar menu: semua jadi segi empat 800 x 800 JPEG walau apa pun saiz asal.
   // 1. Buang tepi kosong (putih/warna rata) supaya makanan penuhkan bingkai.
-  // 2. Hampir segi empat (4:5 hingga 5:4): potong tengah sedikit.
+  // 2. Latar rata: gambar penuh di tengah atas warna latar yang sama (tiada potongan).
+  //    Hampir segi empat (±8%): potong tengah sedikit.
   //    Lain (poster tinggi, gambar lebar): gambar penuh di tengah, ruang kosong diisi versi kabur gambar sama.
   function trimBox(img) {
     const S = 160;
@@ -411,10 +412,10 @@
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       if (diff(px(i, j), bg) > 48) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
     }
-    if (x1 < 0 || (x1 - x0) < w * 0.2 || (y1 - y0) < h * 0.2) return full;
+    if (x1 < 0 || (x1 - x0) < w * 0.2 || (y1 - y0) < h * 0.2) return { ...full, bg };
     const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04);
     x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
-    return { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
+    return { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k, bg };
   }
   async function squareJpeg(file) {
     const img = await createImageBitmap(file);
@@ -425,7 +426,14 @@
     const x = c.getContext('2d');
     x.imageSmoothingQuality = 'high';
     const r = b.w / b.h;
-    if (r >= 0.8 && r <= 1.25) {
+    if (b.bg) {
+      // Latar rata (cth. gambar produk atas putih): isi dengan warna latar itu, gambar penuh di tengah, tiada yang terpotong.
+      x.fillStyle = `rgb(${b.bg[0]},${b.bg[1]},${b.bg[2]})`;
+      x.fillRect(0, 0, OUT, OUT);
+      const s = (OUT * 0.9) / Math.max(b.w, b.h);
+      const dw = b.w * s, dh = b.h * s;
+      x.drawImage(img, b.x, b.y, b.w, b.h, (OUT - dw) / 2, (OUT - dh) / 2, dw, dh);
+    } else if (r >= 0.92 && r <= 1.08) {
       const side = Math.min(b.w, b.h);
       x.drawImage(img, b.x + (b.w - side) / 2, b.y + (b.h - side) / 2, side, side, 0, 0, OUT, OUT);
     } else {

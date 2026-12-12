@@ -125,7 +125,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 
 - Pilihan menu disimpan sebagai teks `Kumpulan: A / B; Kumpulan 2: C / D` (`L.parseOptions`). Admin edit dengan pembina `#optBuilder` (admin.js `paintOpts`/`obWrite`, segerak ke textarea `options`; kumpulan tanpa pilihan tidak disimpan). Nama `X 1`/`X 2` dipapar sebagai satu jenis dalam kad menu. `groupLabel` EN: Perisa→Flavour, Air→Drink, Air panas→Hot drink, Roti→Bun.
 - Migrasi `mig_buns` (db.js `migrateBuns`, sekali): CB10 dapat `Roti: Cranberry / Sausage / Chicken Slice`, BD03 dapat `Roti 1` + `Roti 2`; penerangan asal dikemas kini. Setup_Wayang.xlsx juga dikemas kini.
-- Muat naik gambar menu (admin.js `squareJpeg` + `trimBox`, di pelayar): buang tepi warna rata, nisbah 0.8–1.25 potong tengah, lain = contain atas latar kabur (24px dibesarkan, tanpa ctx.filter), keluaran JPEG 800×800 0.86.
+- Muat naik gambar menu (admin.js `squareJpeg` + `trimBox`, di pelayar): latar rata = contain 90% atas warna latar itu; tanpa latar rata: nisbah 0.92–1.08 potong tengah, lain = contain atas latar kabur (24px dibesarkan, tanpa ctx.filter), keluaran JPEG 800×800 0.86.
 - Ketik gambar item (`[data-thumb]`, menu dan add-on) → `openZoom(code)` dalam customer.js: lapisan `.zoom` dengan gambar besar (atau ilustrasi), nama, harga, butang `+ Tambah` (klik butang `data-inc` asal, jadi item berpilihan buka sheet pilihan), ketik gambar = zoom 2x (`.z2`), ✕/luar/Esc tutup. Ikon `.zoom-hint`.
 - Bawah grid menu: nota `.illus-note` "Gambar hanya untuk tujuan ilustrasi." (EN dalam SP_EN). Gambar menu kekal gambar sebenar jika dimuat naik.
 
