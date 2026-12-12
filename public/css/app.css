@@ -2363,3 +2363,66 @@ body.staff-page .tb-clock { display: inline-flex; align-items: baseline; gap: 0;
 .ob-raw summary { cursor: pointer; }
 .ob-raw textarea { margin-top: 8px; }
 .promo-fix { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* ---------- Skrin staff: paparan besar satu pesanan ---------- */
+body.staff-page .ticket[data-id], body.staff-page .mine-card[data-id] { cursor: zoom-in; }
+html.ov-lock, html.ov-lock body { overflow: hidden; }
+.ov-bg { position: fixed; inset: 0; z-index: 28; background: rgba(6, 4, 8, .82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: flex-start; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 14px 16px; overflow-y: auto; overscroll-behavior: contain; animation: fade .18s ease-out; }
+.ov-bg[hidden] { display: none; }
+.ov-card { position: relative; width: min(760px, 100%); margin: auto 0; background: linear-gradient(170deg, #241b22, #16121a 60%); border: 2px solid rgba(255, 204, 51, .55); border-radius: 26px; padding: 22px 22px 20px; box-shadow: 0 30px 90px rgba(0, 0, 0, .65); display: grid; gap: 14px; animation: ovIn .22s cubic-bezier(.2, .9, .3, 1.2); color: #fff; }
+@keyframes ovIn { from { transform: scale(.94) translateY(14px); opacity: 0; } }
+.ov-x { position: absolute; top: 12px; right: 12px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); color: #fff; font-size: 22px; cursor: pointer; z-index: 1; }
+.ov-card .od-tag { margin: 0 56px 0 0; font-size: 17px; }
+.ov-head { display: flex; gap: 18px; align-items: center; padding-right: 56px; }
+.ov-seat { flex: none; min-width: 130px; padding: 10px 16px; border-radius: 20px; background: linear-gradient(160deg, #ffe27a, #ffc21c); color: #1c1206; text-align: center; box-shadow: 0 10px 26px rgba(255, 194, 28, .3); }
+.ov-seat small { display: block; font-size: 14px; font-weight: 800; letter-spacing: .14em; opacity: .7; }
+.ov-seat b { display: block; font-size: 56px; line-height: 1.05; font-weight: 900; letter-spacing: -.02em; }
+.ov-seat.multi b { font-size: 38px; }
+.ov-where { display: grid; gap: 4px; min-width: 0; }
+.ov-where > b { font-size: 34px; line-height: 1.1; }
+.ov-where > span { font-size: 20px; color: rgba(255, 255, 255, .75); font-weight: 700; }
+.ov-st { font-style: normal; color: #ffcc33; }
+.ov-st.st-preparing { color: #ffad5c; } .ov-st.st-ready, .ov-st.st-on_the_way { color: #6ff0a4; }
+.ov-time { width: max-content; padding: 4px 12px; border-radius: 99px; font-size: 18px !important; font-weight: 800; background: rgba(49, 214, 123, .14); color: #7ff0b0 !important; }
+.ov-time.w-mid { background: rgba(255, 160, 60, .16); color: #ffc078 !important; }
+.ov-time.w-hot { background: rgba(255, 70, 90, .18); color: #ff8a9a !important; }
+.ov-cust { font-size: 26px; font-weight: 800; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .06); }
+.ov-sub { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 800; color: rgba(255, 255, 255, .7); }
+.ov-prog { padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.ov-prog.all { background: rgba(49, 214, 123, .2); color: #7ff0b0; }
+.ov-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ov-items li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .05); border: 2px solid rgba(255, 255, 255, .1); cursor: pointer; user-select: none; -webkit-user-select: none; transition: background .15s, border-color .15s; }
+.ov-items li.added { border-color: rgba(255, 204, 51, .6); background: rgba(255, 204, 51, .1); }
+.ov-items li.on { background: rgba(49, 214, 123, .14); border-color: rgba(49, 214, 123, .6); }
+.ov-items li.on .ov-name b { text-decoration: line-through; text-decoration-color: rgba(127, 240, 176, .8); opacity: .75; }
+.ov-q { flex: none; min-width: 64px; font-size: 38px; font-weight: 900; color: #ffcc33; text-align: center; }
+.ov-img { flex: none; width: 76px; height: 76px; border-radius: 14px; overflow: hidden; background: #2a2a31; }
+.ov-img img, .ov-img svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ov-name { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.ov-name b { font-size: 24px; line-height: 1.2; }
+.ov-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ov-opts i { font-style: normal; font-size: 19px; font-weight: 800; padding: 4px 12px; border-radius: 10px; background: rgba(165, 139, 255, .2); color: #ddd2ff; border: 1px solid rgba(165, 139, 255, .45); }
+.ov-tick { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 900; color: transparent; border: 3px solid rgba(255, 255, 255, .25); }
+.ov-items li.on .ov-tick { background: #2ecc71; border-color: #2ecc71; color: #08210f; }
+.ov-note { font-size: 22px; font-weight: 700; padding: 12px 14px; border-radius: 14px; background: rgba(255, 204, 51, .12); border: 1px solid rgba(255, 204, 51, .4); color: #ffe08a; }
+.ov-pay { display: flex; justify-content: space-between; align-items: center; font-size: 18px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .15); }
+.ov-pay b { font-size: 32px; }
+.ov-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.ov-acts .btn { font-size: 20px; padding: 16px 22px; border-radius: 16px; flex: 1 1 auto; }
+.ov-acts .btn.danger.small { flex: 0 0 auto; font-size: 16px; padding: 12px 16px; }
+.ov-acts .mc-collect { flex: 1 1 100%; }
+@media (max-width: 600px) {
+  .ov-card { padding: 16px; border-radius: 22px; }
+  .ov-head { gap: 12px; padding-right: 48px; }
+  .ov-seat { min-width: 96px; padding: 8px 10px; }
+  .ov-seat b { font-size: 40px; }
+  .ov-where > b { font-size: 24px; }
+  .ov-where > span { font-size: 16px; }
+  .ov-q { min-width: 44px; font-size: 28px; }
+  .ov-img { width: 54px; height: 54px; }
+  .ov-name b { font-size: 19px; }
+  .ov-opts i { font-size: 16px; }
+  .ov-tick { width: 38px; height: 38px; font-size: 20px; }
+  .ov-acts .btn { font-size: 17px; padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .ov-bg, .ov-card { animation: none; } }

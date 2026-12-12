@@ -173,6 +173,9 @@ window.SP_EN = {
   'Kata laluan baru tidak sama.': 'The new passwords do not match.',
   'Gambar hanya untuk tujuan ilustrasi.': 'Pictures are for illustration purposes only.',
   'Besarkan gambar': 'Enlarge picture',
+  'Pesanan #{n} dibatalkan.': 'Order #{n} was cancelled.',
+  'Pesanan #{n} sudah sampai.': 'Order #{n} has been delivered.',
+  Ditanda: 'Checked',
   'PIN admin': 'Admin PIN',
   'PIN staff': 'Staff PIN',
 

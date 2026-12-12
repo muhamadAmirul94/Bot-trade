@@ -196,6 +196,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   carian nombor/kerusi/nama, tapis status, ketik untuk butiran (item, masa setiap langkah, runner, pengutip bayaran,
   tukar kerusi, sebab batal). Lebih lama dari semalam: Admin sahaja.
 
+- Paparan besar pesanan (dapur.html `ovOpen`/`ovPaint`, `#ovPanel` z-index 28, di bawah QR 30 dan sheet 40): ketik `.ticket`/`.mine-card` (bukan butang). Dilukis semula setiap `render`; tutup bila pesanan sampai/batal. Tanda item ✓ dalam `ovChecks` (memori sahaja). Tindakan guna `actsOf(o)` (sama dengan tiket) atau butang kutip bayaran untuk pesanan saya.
+
 ### Reka bentuk papan staff premium sinematik (Dis 2026)
 - Palet: latar #0D090B, kad #191216, burgundy #450D18, emas #FFCC33, oren #FF9633, hijau #32D66B, ungu lembut
   untuk purata masa. Fon Plus Jakarta Sans. CSS di hujung `app.css`, dihadkan pada `body.staff-page`

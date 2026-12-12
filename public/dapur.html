@@ -144,6 +144,10 @@
   </div>
 </div>
 <!-- Tambah masa: berapa minit lagi dan sebab yang penonton nampak -->
+<!-- Paparan besar satu pesanan (ketik tiket): teks besar, item boleh ditanda siap, butang tindakan sama. -->
+<div id="ovPanel" class="ov-bg" hidden role="dialog" aria-modal="true" aria-label="Pesanan">
+  <div class="ov-card" id="ovCard"></div>
+</div>
 <div id="delayPanel" class="sheet-bg" hidden role="dialog" aria-modal="true" aria-labelledby="dlTitle">
   <form class="sheet" id="dlForm">
     <h3 id="dlTitle" style="margin:0 0 4px"></h3>
@@ -605,17 +609,103 @@
     requestAnimationFrame(step);
   }
 
+  function actsOf(o) {
+    const more = `<button class="btn small more-time" data-delay="${o.id}">${t('+ Masa')}</button>`;
+    if (o.status === 'new') return `<button class="btn primary small" data-adv="${o.id}">${t('Mula sedia')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
+    if (o.status === 'preparing') return `<button class="btn go small" data-go="${o.id}">${t('Siap, hantar sekarang')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
+    if (o.status === 'ready') return `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
+    if (o.status === 'on_the_way') return `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
+    return '';
+  }
+
+  // ---------- paparan besar pesanan (ketik tiket) ----------
+  // Item boleh ditanda ✓ satu demi satu supaya tiada yang tertinggal (disimpan dalam peranti ini sahaja).
+  const ovChecks = new Map();
+  let ovId = null;
+  const ovKey = (o, k) => `${k}:${o.items[k].code}:${o.items[k].options || ''}`;
+  function ovPaint() {
+    const o = board && board.orders.find((x) => String(x.id) === String(ovId));
+    if (!o || o.status === 'delivered' || o.status === 'cancelled') {
+      if (ovId != null && o) toast(o.status === 'cancelled' ? t('Pesanan #{n} dibatalkan.', { n: o.number }) : t('Pesanan #{n} sudah sampai.', { n: o.number }));
+      return ovClose();
+    }
+    const ck = ovChecks.get(o.id) || new Set();
+    const total = o.items.length;
+    const done = o.items.filter((_, k) => ck.has(ovKey(o, k))).length;
+    const m = mins(o.created_at);
+    const ST = { new: 'Baru', preparing: 'Sedang sedia', ready: 'Siap', on_the_way: 'Dalam perjalanan' };
+    const mine = isMine(o);
+    const qr = o.payment_method === 'qr';
+    const acts = mine
+      ? `${qr && hasQr ? `<button class="btn primary" data-qr="${o.id}">${t('Tunjuk DuitNow QR')}</button>` : ''}<button class="btn mc-collect" data-pay="${qr ? 'qr' : 'cash'}" data-id="${o.id}"><span class="mcc-ico" aria-hidden="true">💰</span><b class="mcc-txt">${t('Kutip bayaran')}</b><b class="mcc-amt">${rm(o.total_cents)}</b></button><button class="btn danger small" data-noone="${o.id}">${t('Tiada orang di kerusi')}</button>`
+      : actsOf(o);
+    const tags = [isSos(o) && `<div class="od-tag sos-tag">🚨 ${t('Penonton memanggil!')}</div>`, mvTagOf(o),
+      o.add_count && `<div class="od-tag add-tag-staff">➕ ${t('Item ditambah')}${o.add_count > 1 ? ` ×${o.add_count}` : ''}</div>`,
+      o.group_no > 1 && `<div class="od-tag grp-tag">🔁 ${t('Pesanan ke-{n} penonton ini', { n: o.group_no })} · ${t('pertama')} #${esc(o.group_first)}</div>`].filter(Boolean).join('');
+    $('ovCard').innerHTML = `<button class="ov-x" type="button" data-ovclose aria-label="${esc(t('Tutup'))}">✕</button>
+      ${tags}
+      <div class="ov-head">
+        <div class="ov-seat${multi(o)}"><small>${t('Kerusi')}</small><b>${esc(SL(o))}</b></div>
+        <div class="ov-where"><b>${esc(o.hall_name)}</b><span>#${esc(o.number)} · <em class="ov-st st-${o.status}">${esc(t(ST[o.status] || o.status))}</em></span>
+          <span class="ov-time ${m > 10 ? 'w-hot' : m >= 5 ? 'w-mid' : 'w-ok'}">⏱ ${m} min${o.late ? ` · ${t('Lewat')}` : ''}</span></div>
+      </div>
+      ${o.customer_name ? `<div class="ov-cust">👤 ${esc(o.customer_name)}</div>` : ''}
+      <div class="ov-sub"><span>${t('{n} item', { n: qtyOf(o) })}</span><span class="ov-prog${done === total ? ' all' : ''}">${t('Ditanda')} ${done}/${total}</span></div>
+      <ul class="ov-items">${o.items.map((i, k) => {
+        const on = ck.has(ovKey(o, k));
+        return `<li class="${on ? 'on' : ''}${i.added ? ' added' : ''}" data-ovk="${k}" role="checkbox" aria-checked="${on}" tabindex="0">
+          <span class="ov-q">${i.qty}×</span><span class="ov-img">${pic(i)}</span>
+          <span class="ov-name">${i.added ? `<em class="add-new">+ ${t('Tambahan')}</em>` : ''}<b>${esc(i.name)}${i.size ? ` ${esc(i.size)}` : ''}</b>
+          ${i.options ? `<span class="ov-opts">${String(i.options).split(/,\s*/).map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : ''}</span>
+          <span class="ov-tick" aria-hidden="true">✓</span></li>`;
+      }).join('')}</ul>
+      ${o.note ? `<div class="ov-note">📝 ${t('Nota')}: ${esc(o.note)}</div>` : ''}
+      ${o.extra_minutes ? `<div class="small delay-tag"><span class="tag">+${o.extra_minutes} min</span> ${esc(t(o.delay_note || ''))}</div>` : ''}
+      <div class="ov-pay"><span class="tag ${o.payment_method}">${esc(PAY_LABEL[o.payment_method])}</span><b>${rm(o.total_cents)}</b></div>
+      <div class="ov-acts">${acts}</div>`;
+  }
+  function ovOpen(id) {
+    ovId = id;
+    $('ovPanel').hidden = false;
+    document.documentElement.classList.add('ov-lock');
+    ovPaint();
+  }
+  function ovClose() {
+    ovId = null;
+    $('ovPanel').hidden = true;
+    document.documentElement.classList.remove('ov-lock');
+  }
+  $('ovPanel').addEventListener('click', (e) => {
+    if (e.target === $('ovPanel') || e.target.closest('[data-ovclose]')) return ovClose();
+    const li = e.target.closest('[data-ovk]');
+    if (li) {
+      const o = board.orders.find((x) => String(x.id) === String(ovId));
+      if (!o) return;
+      const set = ovChecks.get(o.id) || new Set();
+      const key = ovKey(o, Number(li.dataset.ovk));
+      if (set.has(key)) set.delete(key); else set.add(key);
+      ovChecks.set(o.id, set);
+      ovPaint();
+      return;
+    }
+    // Butang tindakan: dikendalikan oleh pengendali utama; tutup paparan selepas tindakan yang mengubah status.
+    if (e.target.closest('[data-adv],[data-go],[data-pay],[data-noone]')) setTimeout(ovClose, 50);
+  });
+  $('ovPanel').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-ovk]')) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ovPanel').hidden) ovClose(); });
+  // Ketik mana-mana bahagian tiket / kad hantar (bukan butang) untuk buka paparan besar.
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button, a, input, select, textarea, label')) return;
+    const card = e.target.closest('.ticket[data-id], .mine-card[data-id]');
+    if (card && !card.closest('#ovPanel')) ovOpen(card.dataset.id);
+  });
+
   function ticket(o, isNew) {
     const m = mins(o.created_at);
     const target = o.target_minutes || 15;
     const pct = Math.min(100, Math.round((Date.now() - o.created_at) / (target * 600)));
     const timer = ['new', 'preparing'].includes(o.status) ? `<div class="t-bar ${pct >= 100 ? 'over' : pct >= 70 ? 'warn' : ''}"><i style="width:${pct}%"></i></div>` : '';
-    let acts = '';
-    const more = `<button class="btn small more-time" data-delay="${o.id}">${t('+ Masa')}</button>`;
-    if (o.status === 'new') acts = `<button class="btn primary small" data-adv="${o.id}">${t('Mula sedia')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
-    if (o.status === 'preparing') acts = `<button class="btn go small" data-go="${o.id}">${t('Siap, hantar sekarang')}</button>${more}<button class="btn danger small" data-cancel="${o.id}">${t('Batal')}</button>`;
-    if (o.status === 'ready') acts = `<button class="btn go small" data-adv="${o.id}">${t('Ambil & hantar')}</button>${more}`;
-    if (o.status === 'on_the_way') acts = `<span class="muted small">${t('Dibawa oleh {name}', { name: esc(o.runner_name || 'staff') })}</span>`;
+    const acts = actsOf(o);
     const cls = o.status === 'ready' || o.status === 'on_the_way' ? 'ready' : o.late ? 'late' : isNew ? 'new' : '';
     // Penunjuk masa menunggu (visual sahaja): hijau < 5 min, oren 5–10 min, merah > 10 min.
     const wcls = m > 10 ? 'w-hot' : m >= 5 ? 'w-mid' : 'w-ok';
@@ -746,6 +836,7 @@
     }).join('') || `<div class="muted small dn-empty">${t('Tiada.')}</div>`;
     markAdding();
     hsRefresh();
+    if (ovId != null) ovPaint();
   }
 
   // ---------- Sejarah pesanan ----------
