@@ -143,6 +143,27 @@ function migrateHotDrinks(db) {
   })();
 }
 
+const BUNS = 'Cranberry / Sausage / Chicken Slice';
+/**
+ * Sekali sahaja (Dis 2026): roti dalam Bites Combo (1 roti) dan Cafe Bundle (2 roti) jadi pilihan penonton.
+ * Item yang sudah ada pilihan roti (admin ubah sendiri) tidak disentuh.
+ */
+function migrateBuns(db) {
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'mig_buns'").get()) return;
+  db.transaction(() => {
+    const upd = db.prepare('UPDATE menu SET options = ? WHERE code = ?');
+    for (const r of db.prepare("SELECT code, options FROM menu WHERE code IN ('CB10', 'BD03')").all()) {
+      if (/roti/i.test(r.options)) continue;
+      const buns = r.code === 'CB10' ? `Roti: ${BUNS}` : `Roti 1: ${BUNS}; Roti 2: ${BUNS}`;
+      upd.run(r.options.trim() ? `${buns}; ${r.options}` : buns, r.code);
+    }
+    // Penerangan asal sahaja dikemas kini (yang admin dah ubah dikekalkan).
+    db.prepare("UPDATE menu SET description = '1 bun (Cranberry / Sausage / Chicken Slice) + 1 hot drink' WHERE code = 'CB10' AND description = '1 assorted bun + 1 hot drink'").run();
+    db.prepare("UPDATE menu SET description = '2 buns (Cranberry / Sausage / Chicken Slice) + 1 soft drink + 1 hot drink' WHERE code = 'BD03' AND description = '2 assorted buns + 1 soft drink + 1 hot drink'").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('mig_buns', '1')").run();
+  })();
+}
+
 const newScanKey = () => require('crypto').randomBytes(6).toString('base64url');
 const getScanKey = (db) => db.prepare("SELECT value FROM settings WHERE key = 'scan_key'").get().value;
 const getCinemaName = (db) => (db.prepare("SELECT value FROM settings WHERE key = 'cinema_name'").get() || {}).value || '';
@@ -205,6 +226,7 @@ function openDb(file) {
     db.exec('ALTER TABLE blocked_devices ADD COLUMN blocked_at INTEGER NOT NULL DEFAULT 0');
   }
   migrateHotDrinks(db);
+  migrateBuns(db);
   // Sekali sahaja (Dis 2026): sekatan 'tiada orang' dipendekkan ke 2 minit (dulu 150 minit / sepanjang tayangan).
   if (!db.prepare("SELECT 1 FROM settings WHERE key = 'mig_block_2min'").get()) {
     db.prepare("INSERT INTO settings (key, value) VALUES ('seat_block_minutes', '2') ON CONFLICT(key) DO UPDATE SET value = '2'").run();

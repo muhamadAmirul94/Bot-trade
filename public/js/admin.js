@@ -446,6 +446,81 @@
   }
 
   const A = SP.art;
+
+  // ---------- pembina pilihan penonton (kumpulan + pilihan, disegerakkan ke textarea options) ----------
+  const OB_PRESET = {
+    Perisa: ['Caramel', 'Butter'],
+    Air: ['Coca-Cola', 'Coke Zero', 'Sprite', 'Fanta Grape', 'Fuze Tea Lemon', 'Minute Maid Oren'],
+    'Air panas': ['Americano', 'Milk Tea', 'Hot Chocolate', 'Latte'],
+    Roti: ['Cranberry', 'Sausage', 'Chicken Slice'],
+  };
+  const obClean = (s) => String(s || '').replace(/[;:/|\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  function obRead() {
+    return String($('edForm').elements.options.value || '').split(/[;\n]/).map((g) => g.trim()).filter(Boolean).map((g) => {
+      const i = g.indexOf(':');
+      return i < 1 ? null : { name: g.slice(0, i).trim(), choices: g.slice(i + 1).split(/[/|]/).map((c) => c.trim()).filter(Boolean) };
+    }).filter(Boolean);
+  }
+  function obWrite(groups) {
+    const ta = $('edForm').elements.options;
+    ta.value = groups.filter((g) => g.name && g.choices.length).map((g) => `${g.name}: ${g.choices.join(' / ')}`).join('; ');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  let obGroups = [];
+  function paintOpts(read = true) {
+    if (read) obGroups = obRead();
+    $('optBuilder').innerHTML = obGroups.map((g, gi) => `<div class="ob-g" data-g="${gi}">
+        <div class="ob-h"><input class="input ob-name" value="${esc(g.name)}" maxlength="30" aria-label="Nama kumpulan" placeholder="Nama kumpulan, cth. Roti">
+          <button type="button" class="ob-up" data-obup="${gi}" title="Naik" ${gi ? '' : 'disabled'}>↑</button>
+          <button type="button" class="ob-del" data-obdel="${gi}" title="Buang kumpulan">✕</button></div>
+        <div class="ob-chips">${g.choices.map((c, ci) => `<span class="ob-chip">${esc(c)}<button type="button" data-obrm="${gi}:${ci}" aria-label="Buang ${esc(c)}">×</button></span>`).join('')}
+          <span class="ob-new"><input class="input" data-obin="${gi}" maxlength="40" placeholder="Tambah pilihan…"><button type="button" class="btn small" data-obadd="${gi}">Tambah</button></span></div>
+        ${g.choices.length ? '' : '<small class="ob-warn">Tambah sekurang-kurangnya satu pilihan, jika tidak kumpulan ini tidak disimpan.</small>'}
+      </div>`).join('') || '<p class="small muted" style="margin:0">Tiada pilihan. Penonton terus tambah ke troli.</p>';
+  }
+  const obCommit = () => { obWrite(obGroups); };
+  const obAddChoice = (gi) => {
+    const inp = document.querySelector(`[data-obin="${gi}"]`);
+    const vals = String(inp.value).split(/[,/]/).map(obClean).filter(Boolean);
+    if (!vals.length) return;
+    const g = obGroups[gi];
+    for (const v of vals) if (!g.choices.some((c) => c.toLowerCase() === v.toLowerCase())) g.choices.push(v);
+    obCommit(); paintOpts(false);
+    const again = document.querySelector(`[data-obin="${gi}"]`); if (again) again.focus();
+  };
+  $('optBuilder').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.obadd != null) return obAddChoice(Number(b.dataset.obadd));
+    if (b.dataset.obrm) { const [gi, ci] = b.dataset.obrm.split(':').map(Number); obGroups[gi].choices.splice(ci, 1); }
+    else if (b.dataset.obdel != null) { if (!confirm(`Buang kumpulan "${obGroups[b.dataset.obdel].name}"?`)) return; obGroups.splice(Number(b.dataset.obdel), 1); }
+    else if (b.dataset.obup != null) { const i = Number(b.dataset.obup); [obGroups[i - 1], obGroups[i]] = [obGroups[i], obGroups[i - 1]]; }
+    else return;
+    obCommit(); paintOpts(false);
+  });
+  $('optBuilder').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.dataset.obin != null) { e.preventDefault(); obAddChoice(Number(e.target.dataset.obin)); }
+  });
+  $('optBuilder').addEventListener('change', (e) => {
+    const n = e.target.closest('.ob-name'); if (!n) return;
+    const gi = Number(n.closest('.ob-g').dataset.g);
+    obGroups[gi].name = obClean(n.value) || obGroups[gi].name;
+    obCommit(); paintOpts(false);
+  });
+  document.querySelector('.ob-add').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-obnew]'); if (!b) return;
+    let name = b.dataset.obnew;
+    if (!name) { name = obClean(prompt('Nama kumpulan pilihan (cth. Roti, Sos, Saiz):') || ''); if (!name) return; }
+    // Nama sama sudah ada (cth. dua air): jadikan "Air 1", "Air 2".
+    const same = obGroups.filter((g) => g.name.replace(/\s+\d+$/, '').toLowerCase() === name.toLowerCase());
+    if (same.length) {
+      if (same.length === 1 && !/\s\d+$/.test(same[0].name)) same[0].name = `${name} 1`;
+      name = `${name} ${same.length + 1}`;
+    }
+    obGroups.push({ name, choices: [...(OB_PRESET[b.dataset.obnew] || [])] });
+    obCommit(); paintOpts(false);
+    const inp = document.querySelector(`[data-obin="${obGroups.length - 1}"]`); if (inp) inp.focus();
+  });
+  document.querySelector('.ob-raw textarea').addEventListener('change', () => paintOpts());
   const ed = { code: null, mode: 'art', photoUrl: null, newPhoto: null, art: null };
   const opt = (ids, none) => (none ? '<option value="">Tiada</option>' : '') + ids.map((id) => `<option value="${id}">${esc(A.ITEMS[id].label)}</option>`).join('');
   $('edM1').innerHTML = opt(A.FOODS, false);
@@ -503,6 +578,7 @@
     f.description.value = m ? m.description : '';
     f.allergens.value = m ? m.allergens : '';
     f.options.value = m ? m.options : '';
+    paintOpts();
     f.available.checked = m ? !!m.available : true;
     $('edCats').innerHTML = [...new Set(data.menu.map((x) => x.category))].map((c) => `<option value="${esc(c)}">`).join('');
     setArtFields(A.spec({ ...formItem(), art: ed.art || '' }));

@@ -1272,3 +1272,27 @@ test('keselamatan admin: authenticator, tukar & lupa kata laluan, had cubaan', a
   clock = new Date(clock.getTime() + 16 * 60000);
   assert.equal((await x('POST', '/api/auth/login', { staffId: 'admin', pin: 'LupaTadi22' })).status, 200);
 });
+
+test('migrasi roti: Bites Combo dan Cafe Bundle dapat pilihan roti, sekali sahaja', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-bun-')), 'app.db');
+  let db = openDb(file);
+  const hotd = 'Air panas: Americano / Latte';
+  const ins = db.prepare("INSERT INTO menu (code, name, category, price_cents, sort, description, options) VALUES (?, ?, 'Combo', 1200, ?, ?, ?)");
+  ins.run('CB10', 'Bites Combo', 1, '1 assorted bun + 1 hot drink', hotd);
+  ins.run('BD03', 'Cafe Bundle', 2, 'Ubah admin', hotd);
+  db.prepare("DELETE FROM settings WHERE key = 'mig_buns'").run();
+  db.close();
+  db = openDb(file);
+  const row = (c) => db.prepare('SELECT description, options FROM menu WHERE code = ?').get(c);
+  assert.equal(row('CB10').options, `Roti: Cranberry / Sausage / Chicken Slice; ${hotd}`);
+  assert.match(row('CB10').description, /Cranberry/);
+  assert.equal(row('BD03').options, `Roti 1: Cranberry / Sausage / Chicken Slice; Roti 2: Cranberry / Sausage / Chicken Slice; ${hotd}`);
+  assert.equal(row('BD03').description, 'Ubah admin');
+  const { parseOptions } = require('../server/logic');
+  assert.deepEqual(parseOptions(row('CB10').options)[0], { name: 'Roti', choices: ['Cranberry', 'Sausage', 'Chicken Slice'] });
+  db.prepare("UPDATE menu SET options = 'Roti: Cranberry' WHERE code = 'CB10'").run();
+  db.close();
+  db = openDb(file);
+  assert.equal(row('CB10').options, 'Roti: Cranberry');
+  db.close();
+});

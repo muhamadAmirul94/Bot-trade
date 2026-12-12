@@ -25,7 +25,7 @@
     if (LANG !== 'en') return name;
     const m = /^perisa\s+(.+)$/i.exec(name);
     if (m) return `${m[1].charAt(0).toUpperCase()}${m[1].slice(1)} flavour`;
-    return name.replace(/^air panas\b/i, 'Hot drink').replace(/^perisa\b/i, 'Flavour').replace(/^air\b/i, 'Drink');
+    return name.replace(/^air panas\b/i, 'Hot drink').replace(/^roti\b/i, 'Bun').replace(/^perisa\b/i, 'Flavour').replace(/^air\b/i, 'Drink');
   };
   function applyI18n() {
     document.documentElement.lang = LANG === 'en' ? 'en' : 'ms';

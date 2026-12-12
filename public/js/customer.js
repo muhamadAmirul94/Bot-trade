@@ -442,7 +442,7 @@
       <div class="thumb" data-thumb="${esc(m.code)}" role="button" tabindex="0" aria-label="${esc(t('Besarkan gambar'))}: ${esc(m.name)}">${pic(m)}${badges ? `<div class="badges">${badges}</div>` : ''}${q ? `<span class="pc-q">${q}</span>` : ''}<span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></g></svg></span></div>
       <div class="pc-body"><b>${esc(m.name)}</b><small>${esc(desc)}</small>
       ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
-      ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}</div>
+      ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(.+?)\s+\d+$/, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}</div>
       <div class="pc-foot"><span class="price">${rm(m.price_cents)}</span>
       <div class="qty${q ? ' has' : ''}">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span class="n">${q}</span>` : ''}
       <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div></div>`;

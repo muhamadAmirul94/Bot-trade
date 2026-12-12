@@ -2342,3 +2342,23 @@ body.staff-page .tb-clock { display: inline-flex; align-items: baseline; gap: 0;
 .zoom-card .illus-note { margin: 8px 0 0; }
 .zoom-x { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(20, 16, 20, .8); color: #fff; font-size: 20px; cursor: pointer; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .zoom, .zoom-card, .zoom-img img { transition: none; } }
+
+/* ---------- Admin › Menu: pembina pilihan penonton ---------- */
+.opt-field { display: grid; gap: 8px; }
+.ob { display: grid; gap: 10px; }
+.ob-g { padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .09); display: grid; gap: 10px; }
+.ob-h { display: flex; gap: 8px; align-items: center; }
+.ob-h .ob-name { flex: 1; font-weight: 800; }
+.ob-h button { width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .05); color: inherit; cursor: pointer; font-size: 15px; }
+.ob-h button:disabled { opacity: .3; cursor: default; }
+.ob-h .ob-del:hover { background: rgba(226, 64, 92, .25); border-color: rgba(226, 64, 92, .6); }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ob-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; border-radius: 99px; background: rgba(255, 204, 51, .12); border: 1px solid rgba(255, 204, 51, .35); color: #ffe08a; font-weight: 700; font-size: 13px; }
+.ob-chip button { width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .3); color: #fff; cursor: pointer; font-size: 15px; line-height: 1; }
+.ob-chip button:hover { background: #e2405c; }
+.ob-new { display: inline-flex; gap: 6px; align-items: center; flex: 1 1 220px; }
+.ob-new .input { min-width: 0; flex: 1; padding-top: 8px; padding-bottom: 8px; }
+.ob-warn { color: #ffb86b; }
+.ob-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.ob-raw summary { cursor: pointer; }
+.ob-raw textarea { margin-top: 8px; }

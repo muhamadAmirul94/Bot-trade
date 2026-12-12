@@ -67,7 +67,7 @@ const STATIC = {
 const groupEn = (name) => {
   const m = /^perisa\s+(.+)$/i.exec(name);
   if (m) return `${m[1].toLowerCase()} flavour`;
-  return name.replace(/^perisa\b/i, 'flavour').replace(/^air\b/i, 'drink').toLowerCase();
+  return name.replace(/^perisa\b/i, 'flavour').replace(/^air panas\b/i, 'hot drink').replace(/^roti\b/i, 'bun').replace(/^air\b/i, 'drink').toLowerCase();
 };
 
 const DYNAMIC = {

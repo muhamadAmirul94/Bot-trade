@@ -50,6 +50,8 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Gambar, poster dan animasi
 
+- **Pilihan penonton (Admin › Menu › Sunting)**: kotak kumpulan pilihan, bukan lagi teks. Tukar nama kumpulan, tambah pilihan (taip + Enter, atau beberapa sekali dengan koma), buang pilihan (×), susun kumpulan (↑), buang kumpulan (✕). Butang cepat: **+ Perisa popcorn**, **+ Air**, **+ Air panas**, **+ Roti** (siap dengan pilihan biasa) atau **+ Kumpulan baru**. Tambah kumpulan sama dua kali jadi "Roti 1", "Roti 2". Mod teks lama masih ada di bawah (lanjutan).
+- **Roti**: Bites Combo (1 roti) dan Cafe Bundle (2 roti) ada pilihan **Cranberry / Sausage / Chicken Slice**. Server sedia ada dikemas kini sendiri sekali sahaja; item yang admin dah ubah tidak disentuh.
 - **Gambar menu auto saiz** (Admin › Menu › Sunting › Gambar): apa pun saiz yang dimuat naik, gambar diselaraskan jadi segi empat 800 × 800. Tepi kosong (putih/warna rata) dibuang dahulu. Gambar hampir segi empat dipotong tengah sedikit; poster tinggi atau gambar lebar dipapar penuh dengan latar kabur gambar yang sama. Pratonton dalam penyunting ialah hasil sebenar. Gambar lama tidak berubah; muat naik semula untuk guna cara baru.
 - **Ketik gambar menu untuk besarkan**: gambar dipapar penuh dengan nama, harga dan butang **+ Tambah**. Ketik gambar sekali lagi untuk zoom 2x di tempat diketik; ✕, ketik luar atau Esc untuk tutup. Ikon 🔍 kecil di bucu gambar sebagai petunjuk.
 - Bawah senarai menu penonton ada nota kecil **"Gambar hanya untuk tujuan ilustrasi."** (EN: "Pictures are for illustration purposes only."), sama seperti poster menu panggung.

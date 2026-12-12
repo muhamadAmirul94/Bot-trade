@@ -390,8 +390,11 @@
           <datalist id="edCats"></datalist>
           <label class="field"><span class="small muted">Penerangan (tulis "Best seller" atau "New" untuk lencana)</span><input class="input" name="description" maxlength="300"></label>
           <label class="field"><span class="small muted">Alahan</span><input class="input" name="allergens" maxlength="120" placeholder="cth. susu, kacang"></label>
-          <label class="field"><span class="small muted">Pilihan penonton (kosongkan jika tiada)</span>
-            <textarea class="input" name="options" rows="3" placeholder="Perisa: Caramel / Butter; Air: Coca-Cola / Sprite"></textarea></label>
+          <div class="field opt-field"><span class="small muted">Pilihan penonton (cth. perisa, air, roti). Penonton wajib pilih satu dari setiap kumpulan.</span>
+            <div class="ob" id="optBuilder"></div>
+            <div class="ob-add"><button type="button" class="btn small ghost" data-obnew="">+ Kumpulan baru</button><button type="button" class="btn small ghost" data-obnew="Perisa">+ Perisa popcorn</button><button type="button" class="btn small ghost" data-obnew="Air">+ Air</button><button type="button" class="btn small ghost" data-obnew="Air panas">+ Air panas</button><button type="button" class="btn small ghost" data-obnew="Roti">+ Roti</button></div>
+            <details class="ob-raw"><summary class="small muted">Mod teks (lanjutan)</summary>
+            <textarea class="input" name="options" rows="3" placeholder="Perisa: Caramel / Butter; Air: Coca-Cola / Sprite"></textarea></details></div>
           <label class="row"><input type="checkbox" name="available" style="width:20px;height:20px"> <span>Tersedia (papar kepada penonton)</span></label>
         </form>
       </div>
