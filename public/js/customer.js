@@ -64,9 +64,14 @@
       return;
     }
     if (!state.showings.length) {
-      $('halls').innerHTML = `<div class="empty">${t('Pesanan dari kerusi belum dibuka sekarang.')}<br>${t('Sila cuba semula nanti atau ke kaunter.')}</div>`;
+      // Belum dibuka: sorok label dewan dan nota pas QR (mengelirukan), tunjuk waktu buka jika ada.
+      $('hallLabel').hidden = true; $('passNote').hidden = true; state.closed = true;
+      const opens = state.opens ? `<p class="cl-open">${t('Dibuka setiap hari jam {time}', { time: state.opens })}</p>` : '';
+      $('halls').innerHTML = `<div class="empty closed-card"><span class="cl-ico" aria-hidden="true">${SP.POPCORN}</span><b>${t('Pesanan dari kerusi belum dibuka sekarang.')}</b>${opens}<p>${t('Sila cuba semula nanti atau ke kaunter.')}</p></div>`;
+      $('halls').removeAttribute('aria-busy');
       return;
     }
+    if (state.closed) { state.closed = false; $('hallLabel').hidden = false; $('passNote').hidden = !$('passNote').textContent; }
     // Tanpa jadual: tiada nama filem, jadi dewan disusun 2 lajur supaya kotak kerusi kelihatan.
     const noFilm = state.showings.every((s) => !s.film);
     $('halls').classList.toggle('grid2', noFilm);
@@ -194,7 +199,7 @@
   }
 
   // ---------- kumpulan: beberapa kerusi bersebelahan (Dari ... Hingga) ----------
-  api('/api/public/info').then((d) => { state.groupMax = Math.max(1, Number(d.group_max) || 1); $('seatToBox').hidden = state.groupMax < 2; drawPlan(); }).catch(() => {});
+  api('/api/public/info').then((d) => { state.opens = d.opens || null; if (state.closed && state.opens && !document.querySelector('.cl-open')) document.querySelector('.closed-card b')?.insertAdjacentHTML('afterend', `<p class="cl-open">${t('Dibuka setiap hari jam {time}', { time: state.opens })}</p>`); state.groupMax = Math.max(1, Number(d.group_max) || 1); $('seatToBox').hidden = state.groupMax < 2; drawPlan(); }).catch(() => {});
   const missOf = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
   const curRow = () => state.showing && state.showing.rows.find((x) => x.row === $('seatRow').value);
   /** Semua kerusi dalam julat Dari–Hingga (kerusi yang tiada dilangkau). Kerusi utama (Dari) dahulu. */
@@ -962,7 +967,7 @@
     if (p.expires_at) {
       const hm = new Date(p.expires_at).toLocaleTimeString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit' });
       $('passNote').textContent = t('Boleh pesan sehingga {time}. Selepas itu, imbas QR sekali lagi.', { time: hm });
-      $('passNote').hidden = false;
+      $('passNote').hidden = !!state.closed;
     }
     go('seat');
   }).catch(() => go('seat'));

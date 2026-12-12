@@ -196,7 +196,13 @@ function createApp(config) {
     try { files = fs.readdirSync(path.join(PUBLIC_DIR, 'img', 'promo')).filter((f) => /^[\w-]+\.(jpe?g|png|webp)$/i.test(f)).sort(); } catch { /* tiada folder */ }
     res.set('Cache-Control', 'public, max-age=300').json(files.slice(0, 8).map((f) => `/img/promo/${f}`));
   });
-  api.get('/public/info', (req, res) => res.json({ cinema: getCinemaName(db), group_max: Math.max(1, getSettings(db).group_max_seats || 1) }));
+  api.get('/public/info', (req, res) => {
+    const s = getSettings(db);
+    // Waktu buka pesanan (mod tanpa jadual) supaya penonton tahu bila boleh pesan bila belum dibuka.
+    const hm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const opens = s.use_schedule ? null : hm(s.open_minutes);
+    res.json({ cinema: getCinemaName(db), group_max: Math.max(1, s.group_max_seats || 1), opens });
+  });
 
   api.post('/public/orders', wrap((req, res) => {
     const b = req.body || {};

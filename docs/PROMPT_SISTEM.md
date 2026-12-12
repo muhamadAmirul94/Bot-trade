@@ -140,6 +140,11 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 - Jejak: 4 peringkat `#trk` (Diterima, Sedang disediakan, Sedia dihantar, Sampai); `on_the_way` = peringkat 3
   dengan sub-label "Runner dalam perjalanan".
 - Rangka (skeleton) semasa memuat, loader popcorn, semua animasi ikut "kurangkan gerakan".
+- Bila pesanan belum dibuka (luar waktu operasi / tiada tayangan): kad "belum dibuka" penuh lebar dengan
+  "Dibuka setiap hari jam HH:MM" (`opens` dari `GET /api/public/info`, mod tanpa jadual); label dewan dan nota
+  pas QR disorok supaya tak mengelirukan.
+- Nota "Boleh pesan sehingga {masa}" = tamat pas imbas QR (`scan_pass_minutes`, Admin → Tetapan, lalai 180).
+  Ia BUKAN masa menunggu. Nilai terlalu kecil (cth. 2) buat penonton kena imbas QR berulang kali.
 - Titik semak git sebelum reka bentuk ini: tag tempatan `pra-redesign-ui` (commit df75755).
 
 ## 8. Skrin staff (`/dapur`, tablet atau telefon)

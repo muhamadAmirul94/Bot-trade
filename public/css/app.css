@@ -1630,3 +1630,11 @@ body.home .item.pcard .qty.has button { width: 36px; height: 32px; }
 /* Ruang untuk maskot popcorn atas bar progres supaya tak bertindih dengan anggaran masa */
 body.track .prog-wrap { margin-top: 38px; }
 @media (min-width: 720px) { body.home .ps { aspect-ratio: auto; height: 240px; } }
+/* Pesanan belum dibuka: kad penuh lebar, bukan teks sempit dalam satu lajur */
+body.home #halls > .empty, body.home #halls > .error { grid-column: 1 / -1; }
+body.home .closed-card { display: grid; justify-items: center; gap: 8px; padding: 28px 20px; border-radius: 20px; background: linear-gradient(180deg, #202026, #17171c); border: 1px solid rgba(255, 255, 255, .07); box-shadow: var(--shadow); color: var(--mute); text-wrap: balance; }
+body.home .closed-card b { color: #fff; font-size: 17px; font-weight: 700; }
+body.home .closed-card p { margin: 0; font-size: 14px; }
+body.home .closed-card .cl-open { color: var(--pop); font-weight: 700; font-size: 15px; }
+body.home .closed-card .cl-ico { width: 54px; height: 54px; opacity: .9; }
+body.home .closed-card .cl-ico svg { width: 100%; height: 100%; }
