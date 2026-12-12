@@ -234,6 +234,22 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 
 - **Backup**: muat turun .db, **Padam data test** (PIN + taip PADAM, backup automatik dahulu).
 
+### Reka bentuk panel admin premium sinematik (Dis 2026)
+
+- CSS dihadkan pada `body.adm-page` dan dibalut `@media screen` (laporan cetak A4 tidak berubah).
+  Palet: latar #0D090B, kad #1D1820, burgundy #4A1220, emas #FFCC33, oren #FF9E2C, hijau #31D67B; fon Plus Jakarta Sans.
+- Header + tab navigasi melekit (`.ad-shell`): logo, "Panel Admin", nama panggung, butang Skrin staff dan Log keluar.
+  Tab ada ikon SVG; tab aktif berwarna emas. Di telefon, tab boleh diskrol ke tepi.
+- Komponen boleh guna semula: `.pg-head` (kicker, tajuk, `.pg-cnt` kiraan, `.pg-tools`), `.panel` + `.panel-h`,
+  `.kpi` (nada gold/purple/green/orange, `.kpi-ico`, `.hero` lebar 2), `.callout` (.info/.warn), `.code-pill`, `.role-pill`,
+  `.pay-pill`, `.st-badge st-<status>`, `.av` (avatar huruf), `.switch`, butang primary/ghost/danger, `.drop` dropzone.
+- Baris jadual dengan suis dimatikan dimalapkan (`tr.off`) serta-merta selepas suis ditekan.
+- Tetapan dikumpul dalam 6 kad (`fieldset.set-card`: Umum, Masa pesanan, Peraturan, Kerusi & dewan, Penghantaran,
+  Amaran & bunyi) dengan teks bantuan `.f-h`; butang Simpan melekit di bawah (`.set-save`). Nama medan tidak berubah.
+- Responsif: KPI 4 kolum → 2 kolum ≤ 820 px; Tetapan/Import 1 kolum ≤ 1000 px; QR 3 → 2 → 1 kolum;
+  jadual sejarah skrol mendatar dalam kad di iPad potret, jadi kad di telefon. Tiada skrol mendatar halaman.
+- Tag git sebelum reka bentuk: `pra-redesign-admin`.
+
 ## 10. API utama
 
 - Awam:

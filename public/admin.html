@@ -3,37 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d0b0c">
+<meta name="theme-color" content="#0d090b">
 <title>Admin</title>
+<link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-<header class="topbar">
-  <div class="row"><div class="brand-mark" id="logo"></div><h1>Admin</h1></div>
-  <div class="row">
-    <a class="btn small ghost" href="/dapur">Staff</a>
-    <button class="btn small ghost" id="logout">Log keluar</button>
+<body class="adm-page">
+<div class="ad-shell">
+<header class="topbar ad-head">
+  <div class="ad-brand">
+    <div class="brand-mark" id="logo"></div>
+    <div class="ad-title"><h1>JustScan<em>.my</em></h1><span><b class="ad-role">Panel Admin</b><i class="cinema-name" data-cinema hidden></i></span></div>
+  </div>
+  <div class="ad-actions">
+    <a class="btn small ghost ad-btn" href="/dapur"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></g></svg><span>Skrin staff</span></a>
+    <button class="btn small ad-btn ad-out" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log keluar</span></button>
   </div>
 </header>
-<nav class="adm-nav" id="nav">
-  <button data-tab="report" class="on">Hari ini</button>
-  <button data-tab="history">Sejarah pesanan</button>
-  <button data-tab="import">Import Excel</button>
-  <button data-tab="menu">Menu</button>
-  <button data-tab="halls">Dewan &amp; jadual</button>
-  <button data-tab="staff">Staff</button>
-  <button data-tab="settings">Tetapan</button>
-  <button data-tab="qr">QR &amp; DuitNow</button>
+<nav class="adm-nav" id="nav" aria-label="Bahagian admin">
+  <button data-tab="report" class="on"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></g></svg><span>Hari ini</span></button>
+  <button data-tab="history"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.2h4.2M12 7.5V12l3 2" /></g></svg><span>Sejarah pesanan</span></button>
+  <button data-tab="import"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" /></g></svg><span>Import Excel</span></button>
+  <button data-tab="menu"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.5 12h-11zM8 8a4 4 0 0 1 8 0" /></g></svg><span>Menu</span></button>
+  <button data-tab="halls"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v9H3zM6 18h2M11 18h2M16 18h2M3 21h18" /></g></svg><span>Dewan &amp; jadual</span></button>
+  <button data-tab="staff"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6" /></g></svg><span>Staff</span></button>
+  <button data-tab="settings"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" /></g></svg><span>Tetapan</span></button>
+  <button data-tab="qr"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2" /></g></svg><span>QR &amp; DuitNow</span></button>
 </nav>
+</div>
 
 <main class="wide" style="margin:0 auto">
   <!-- Laporan -->
   <section class="adm" data-pane="report">
-    <div class="row between" style="flex-wrap:wrap">
-      <h2>Laporan</h2>
-      <div class="row" style="gap:8px">
-        <input class="input" type="date" id="repDate" style="width:auto">
-        <button class="btn primary" id="repPrint" type="button">🖨️ Cetak laporan</button>
+    <div class="pg-head">
+      <div><p class="pg-kick">Laporan harian</p><h2>Prestasi hari ini</h2><p class="pg-sub">Jualan, pesanan dan rating penonton. Pilih tarikh untuk lihat hari lain.</p></div>
+      <div class="pg-tools">
+        <label class="ad-date"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></svg><input class="input" type="date" id="repDate" aria-label="Tarikh laporan"></label>
+        <button class="btn primary" id="repPrint" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/></g></svg> Cetak laporan</button>
       </div>
     </div>
     <div class="kpis" id="kpis"></div>
@@ -56,25 +62,24 @@
         <div class="table-wrap"><table><thead><tr><th>Tarikh</th><th class="num">Pesanan selesai</th><th class="num">Batal</th><th class="num">Jualan</th></tr></thead><tbody id="trTbl"></tbody></table></div>
       </details>
     </div>
-    <div class="form-grid">
-      <div><h3 style="margin-bottom:8px">Tunai dikutip setiap staff</h3><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
-      <div><h3 style="margin-bottom:8px">Item paling laris</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>
+    <div class="form-grid ad-two">
+      <div class="panel"><div class="panel-h"><h3>Tunai dikutip setiap staff</h3><span class="panel-tag">Tunai</span></div><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
+      <div class="panel"><div class="panel-h"><h3>Item paling laris</h3><span class="panel-tag gold">Top</span></div><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>
     </div>
-    <div class="rate-card">
-      <h3 style="margin-bottom:8px">⭐ Rating penonton</h3>
+    <div class="rate-card panel">
+      <div class="panel-h"><h3>⭐ Rating penonton</h3></div>
       <div class="rate-sum" id="rateSum"></div>
       <div class="form-grid" style="margin-top:12px">
-        <div><h4 style="margin:0 0 6px">Ikut runner</h4><div class="table-wrap"><table><thead><tr><th>Runner</th><th class="num">Rating</th><th class="num">Purata</th></tr></thead><tbody id="rateRunner"></tbody></table></div></div>
-        <div><h4 style="margin:0 0 6px">Komen terkini</h4><div class="rate-comments" id="rateComments"></div></div>
+        <div><h4 class="sub-h">Ikut runner</h4><div class="table-wrap"><table><thead><tr><th>Runner</th><th class="num">Rating</th><th class="num">Purata</th></tr></thead><tbody id="rateRunner"></tbody></table></div></div>
+        <div><h4 class="sub-h">Komen terkini</h4><div class="rate-comments" id="rateComments"></div></div>
       </div>
     </div>
   </section>
 
   <!-- Sejarah pesanan -->
   <section class="adm" data-pane="history" hidden>
-    <h2>Sejarah pesanan</h2>
-    <p class="muted" style="margin:0">Cari pesanan lama untuk semak aduan: masa pesan, kerusi, item, bayaran, siapa hantar dan siapa batal. Tekan satu baris untuk lihat butiran penuh.</p>
-    <form id="hisForm" class="his-filter">
+    <div class="pg-head"><div><p class="pg-kick">Laporan &amp; aduan</p><h2>Sejarah pesanan</h2><p class="pg-sub">Cari pesanan lama untuk semak aduan: masa pesan, kerusi, item, bayaran, siapa hantar dan siapa batal. Tekan satu baris untuk lihat butiran penuh.</p></div></div>
+    <form id="hisForm" class="his-filter panel">
       <label class="field"><span class="small muted">Dari</span><input class="input" type="date" name="from"></label>
       <label class="field"><span class="small muted">Hingga</span><input class="input" type="date" name="to"></label>
       <label class="field"><span class="small muted">No. pesanan, kerusi atau nama</span><input class="input" name="q" placeholder="cth. A012, E17 atau nama" autocomplete="off"></label>
@@ -83,84 +88,130 @@
         <option value="">Semua</option><option value="delivered">Sampai</option><option value="cancelled">Batal</option><option value="active">Sedang diproses</option></select></label>
       <label class="field"><span class="small muted">Bayaran</span><select class="input" name="payment">
         <option value="">Semua</option><option value="qr">DuitNow QR</option><option value="cash">Tunai</option></select></label>
-      <div class="row his-act"><button class="btn primary" type="submit">Cari</button><a class="btn ghost" id="hisCsv" href="#">Muat turun CSV</a></div>
+      <div class="row his-act"><button class="btn primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></g></svg> Cari</button><a class="btn ghost" id="hisCsv" href="#"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></g></svg> Muat turun CSV</a></div>
     </form>
-    <p class="small muted" id="hisSum" style="margin:0"></p>
+    <div class="panel ad-tbl">
+    <div class="panel-h"><h3>Keputusan</h3><p class="his-sum" id="hisSum"></p></div>
     <div class="table-wrap"><table class="his"><thead><tr><th>Masa</th><th>No.</th><th>Dewan, kerusi</th><th>Item</th><th class="num">Jumlah</th><th>Bayaran</th><th>Status</th><th>Staff</th></tr></thead><tbody id="hisTbl"></tbody></table></div>
+    </div>
   </section>
 
   <!-- Import -->
   <section class="adm" data-pane="import" hidden>
-    <h2>Import template Excel</h2>
-    <p class="muted" style="margin:0">Isi <a href="/api/admin/template">Template_Setup_Wayang.xlsx</a>, kemudian upload di sini. Dewan, menu dan staff dikemas kini ikut kod/nama; susun atur kerusi diganti untuk dewan dalam fail; jadual tayangan ditambah atau dikemas kini.</p>
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept=".xlsx" hidden>
-      <b>Pilih fail .xlsx</b><div class="muted small">atau seret fail ke sini</div>
-    </label>
+    <div class="pg-head"><div><p class="pg-kick">Persediaan</p><h2>Import template Excel</h2><p class="pg-sub">Kemas kini dewan, kerusi, menu, staff dan jadual tayangan sekali gus daripada satu fail.</p></div></div>
+    <div class="imp-grid">
+      <div class="panel imp-steps">
+        <ol class="steps">
+          <li><b>Muat turun template</b><span>Fail Excel dengan semua tab yang diperlukan.</span></li>
+          <li><b>Isi atau kemas kini</b><span>Dewan, menu dan staff dikemas kini ikut kod/nama; susun atur kerusi diganti untuk dewan dalam fail; jadual tayangan ditambah atau dikemas kini.</span></li>
+          <li><b>Upload di sebelah</b><span>Keputusan dan baris bermasalah dipapar di bawah.</span></li>
+        </ol>
+        <a class="tpl-call" href="/api/admin/template"><span class="tpl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13l3 4M11 13l-3 4M14 13h3M14 17h3"/></g></svg></span><span><b>Template_Setup_Wayang.xlsx</b><small>Muat turun template</small></span><svg class="tpl-dl" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></g></svg></a>
+      </div>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".xlsx" hidden>
+        <span class="drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18"/><path d="M12 12v8M9 15l3-3 3 3"/></g></svg></span>
+        <b>Pilih fail .xlsx</b><div class="muted small">atau seret fail ke sini</div>
+        <span class="drop-file" id="dropFile" hidden></span>
+      </label>
+    </div>
     <div id="importOut"></div>
   </section>
 
   <!-- Menu -->
   <section class="adm" data-pane="menu" hidden>
-    <div class="row between" style="flex-wrap:wrap">
-      <h2>Menu</h2>
-      <button class="btn primary small" id="menuAdd">+ Tambah item</button>
+    <div class="pg-head">
+      <div><p class="pg-kick">Katalog</p><h2>Menu <b class="pg-cnt" id="menuCnt"></b></h2></div>
+      <div class="pg-tools"><button class="btn primary" id="menuAdd">+ Tambah item</button></div>
     </div>
-    <p class="muted" style="margin:0">Tekan <b>Sunting</b> untuk ubah nama, harga, pilihan dan gambar. Setiap item sudah ada ilustrasi automatik; boleh tukar ilustrasi atau upload gambar sebenar. Suis <b>Tersedia</b> untuk sorok item yang habis. Suis <b>Add-on</b> memilih item yang dicadangkan di halaman "Nak tambah apa-apa lagi?" sebelum penonton sahkan pesanan (jika tiada yang dihidupkan, sistem pilih minuman dan item murah secara automatik).</p>
+    <p class="callout">Tekan <b>Sunting</b> untuk ubah nama, harga, pilihan dan gambar. Setiap item sudah ada ilustrasi automatik; boleh tukar ilustrasi atau upload gambar sebenar. Suis <b>Tersedia</b> untuk sorok item yang habis. Suis <b>Add-on</b> memilih item yang dicadangkan di halaman "Nak tambah apa-apa lagi?" sebelum penonton sahkan pesanan (jika tiada yang dihidupkan, sistem pilih minuman dan item murah secara automatik).</p>
     <p class="small muted" style="margin:0">Import Excel akan menimpa nama, harga dan pilihan item yang ada dalam fail, tetapi gambar tidak berubah.</p>
-    <div class="table-wrap"><table><thead><tr><th>Gambar</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th><th title="Dicadangkan di halaman tambahan sebelum sahkan">Add-on</th><th></th></tr></thead><tbody id="menuTbl"></tbody></table></div>
+    <div class="table-wrap panel ad-tbl sticky-h"><table class="menu-tbl"><thead><tr><th>Gambar</th><th>Item</th><th>Kategori</th><th class="num">Harga</th><th>Tersedia</th><th title="Dicadangkan di halaman tambahan sebelum sahkan">Add-on</th><th></th></tr></thead><tbody id="menuTbl"></tbody></table></div>
   </section>
 
   <!-- Dewan -->
   <section class="adm" data-pane="halls" hidden>
-    <h2>Dewan</h2>
+    <div class="pg-head"><div><p class="pg-kick">Operasi</p><h2>Dewan &amp; jadual</h2><p class="pg-sub">Matikan "Aktif" untuk tutup pesanan bagi dewan itu.</p></div></div>
+    <div class="panel ad-tbl">
+    <div class="panel-h"><h3>Dewan <b class="pg-cnt" id="hallCnt"></b></h3></div>
     <div class="table-wrap"><table><thead><tr><th>Kod</th><th>Nama</th><th>Pintu</th><th class="num">Baris</th><th class="num">Kerusi</th><th>Aktif</th></tr></thead><tbody id="hallTbl"></tbody></table></div>
-    <h2>Jadual tayangan (hari ini dan akan datang)</h2>
+    </div>
+    <div class="panel ad-tbl">
+    <div class="panel-h"><h3>Jadual tayangan <small>(hari ini dan akan datang)</small> <b class="pg-cnt" id="showCnt"></b></h3></div>
     <div class="table-wrap"><table><thead><tr><th>Tarikh</th><th>Dewan</th><th>Filem</th><th>Mula</th><th>Tamat</th><th>Terima order sekarang</th></tr></thead><tbody id="showTbl"></tbody></table></div>
+    </div>
   </section>
 
   <!-- Staff -->
   <section class="adm" data-pane="staff" hidden>
-    <h2>Staff</h2>
-    <p class="muted" style="margin:0">Staff tidak perlu didaftar. Mereka pilih Staff, taip nama sendiri dan PIN staff semasa log masuk, dan nama itu akan muncul di sini. Matikan "Aktif" untuk menyekat sesuatu nama.</p>
-    <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Peranan</th><th>Telefon</th><th>Syif</th><th>Aktif</th></tr></thead><tbody id="staffTbl"></tbody></table></div>
+    <div class="pg-head"><div><p class="pg-kick">Pasukan</p><h2>Staff <b class="pg-cnt" id="staffCnt"></b></h2></div></div>
+    <p class="callout info">Staff tidak perlu didaftar. Mereka pilih Staff, taip nama sendiri dan PIN staff semasa log masuk, dan nama itu akan muncul di sini. Matikan "Aktif" untuk menyekat sesuatu nama.</p>
+    <div class="table-wrap panel ad-tbl"><table><thead><tr><th>Nama</th><th>Peranan</th><th>Telefon</th><th>Syif</th><th>Aktif</th></tr></thead><tbody id="staffTbl"></tbody></table></div>
   </section>
 
   <!-- Tetapan -->
   <section class="adm" data-pane="settings" hidden>
-    <h2>Tetapan</h2>
-    <form id="setForm" class="form-grid">
-      <label class="field"><span class="small muted">Nama panggung (dipapar kepada penonton dan pada poster)</span><input class="input" name="cinema_name" maxlength="40" placeholder="cth. TGV TAIPING"></label>
-      <label class="field"><span class="small muted">Tutup order sebelum tayangan tamat (minit)</span><input class="input" type="number" min="0" name="cutoff_minutes"></label>
-      <label class="field"><span class="small muted">Dewan muncul sebelum tayangan mula (minit)</span><input class="input" type="number" min="0" name="preshow_minutes"></label>
-      <label class="field"><span class="small muted">Had nilai pesanan tunai (RM, 0 = tiada had)</span><input class="input" type="number" min="0" name="cash_limit_rm"></label>
-      <label class="field"><span class="small muted">Had pesanan serentak di dapur</span><input class="input" type="number" min="1" name="max_active_orders"></label>
-      <label class="field"><span class="small muted">Sasaran masa hantar (minit)</span><input class="input" type="number" min="1" name="target_minutes"></label>
-      <label class="field"><span class="small muted">Guna jadual tayangan</span>
-        <select class="input" name="use_schedule"><option value="0">Tidak (ikut waktu operasi)</option><option value="1">Ya (ikut jadual diimport)</option></select></label>
-      <label class="field"><span class="small muted">Waktu buka pesanan (tanpa jadual)</span><input class="input" type="time" name="open_time"></label>
-      <label class="field"><span class="small muted">Waktu tutup pesanan (tanpa jadual)</span><input class="input" type="time" name="close_time"></label>
-      <label class="field"><span class="small muted">Sekat kerusi dan telefon selepas "tiada orang" (minit, 0 = tidak)</span><input class="input" type="number" min="0" name="seat_block_minutes"></label>
-      <label class="field"><span class="small muted">Boleh pesan selepas imbas QR (minit, minimum 30, 0 = tiada had; dilanjutkan selagi penonton aktif)</span><input class="input" type="number" min="0" name="scan_pass_minutes"></label>
-      <label class="field"><span class="small muted">Had pesanan aktif setiap telefon (0 = tiada had)</span><input class="input" type="number" min="0" name="device_active_limit"></label>
-      <label class="field"><span class="small muted">Satu pesanan aktif setiap kerusi</span>
-        <select class="input" name="one_order_per_seat"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
-      <label class="field"><span class="small muted">Butang "panggil candy bar" untuk penonton bila pesanan belum dimula selepas (minit, 0 = tiada butang). Staff dengar siren sehingga tekan terima.</span><input class="input" type="number" min="0" name="nudge_minutes"></label>
-      <label class="field"><span class="small muted">Maksimum kerusi dalam satu pesanan (penonton datang ramai pilih Dari–Hingga; 1 = satu kerusi sahaja)</span><input class="input" type="number" min="1" max="20" name="group_max_seats"></label>
-      <label class="field"><span class="small muted">Penonton boleh tukar dewan/kerusi sendiri (berapa kali sebelum pesanan sampai; 0 = tidak). Candy bar dapat alarm kuat.</span><input class="input" type="number" min="0" max="5" name="customer_move_limit"></label>
-      <label class="field"><span class="small muted">Penonton boleh batal sendiri dalam (minit selepas pesan, sebelum candy bar mula sedia; 0 = tidak)</span><input class="input" type="number" min="0" max="30" name="customer_cancel_minutes"></label>
-      <label class="field"><span class="small muted">Bunyi amaran bila pesanan belum dimula selepas (minit, 0 = tidak)</span><input class="input" type="number" min="0" name="unstarted_alert_minutes"></label>
-      <label class="field"><span class="small muted">Amaran "pesanan besar" di skrin staff bila jumlah item sekurang-kurangnya (0 = tidak)</span><input class="input" type="number" min="0" name="big_order_items"></label>
-      <label class="field"><span class="small muted">Suara di skrin staff (sebut pesanan baru selepas loceng)</span>
-        <select class="input" name="staff_voice"><option value="0">Tidak</option><option value="1">Ya</option></select></label>
-      <div><button class="btn primary" type="submit">Simpan tetapan</button></div>
+    <div class="pg-head"><div><p class="pg-kick">Konfigurasi</p><h2>Tetapan</h2><p class="pg-sub">Semua perubahan berkesan serta-merta selepas tekan <b>Simpan tetapan</b>.</p></div></div>
+    <form id="setForm" class="set-form">
+      <fieldset class="set-card">
+        <legend class="set-h"><span class="set-ico" aria-hidden="true">🎬</span><span><b>Umum</b><small>Nama panggung dan waktu operasi</small></span></legend>
+        <div class="set-fields">
+          <label class="field"><span class="f-l">Nama panggung</span><input class="input" name="cinema_name" maxlength="40" placeholder="cth. TGV TAIPING"><small class="f-h">Dipapar kepada penonton dan pada poster.</small></label>
+          <label class="field"><span class="f-l">Guna jadual tayangan</span><select class="input" name="use_schedule"><option value="0">Tidak (ikut waktu operasi)</option><option value="1">Ya (ikut jadual diimport)</option></select><small class="f-h">Tanpa jadual, semua dewan aktif dibuka dalam waktu operasi.</small></label>
+          <label class="field"><span class="f-l">Waktu buka pesanan</span><input class="input" type="time" name="open_time"><small class="f-h">Untuk mod tanpa jadual.</small></label>
+          <label class="field"><span class="f-l">Waktu tutup pesanan</span><input class="input" type="time" name="close_time"><small class="f-h">Untuk mod tanpa jadual.</small></label>
+        </div>
+      </fieldset>
+      <fieldset class="set-card">
+        <legend class="set-h"><span class="set-ico" aria-hidden="true">⏱️</span><span><b>Masa pesanan</b><small>Bila penonton boleh mula dan berhenti pesan</small></span></legend>
+        <div class="set-fields">
+          <label class="field"><span class="f-l">Dewan muncul sebelum tayangan mula</span><input class="input" type="number" min="0" name="preshow_minutes"><small class="f-h">Minit.</small></label>
+          <label class="field"><span class="f-l">Tutup order sebelum tayangan tamat</span><input class="input" type="number" min="0" name="cutoff_minutes"><small class="f-h">Minit.</small></label>
+          <label class="field"><span class="f-l">Boleh pesan selepas imbas QR</span><input class="input" type="number" min="0" name="scan_pass_minutes"><small class="f-h">Minit, minimum 30, 0 = tiada had. Dilanjutkan selagi penonton aktif.</small></label>
+          <label class="field"><span class="f-l">Penonton boleh batal sendiri dalam</span><input class="input" type="number" min="0" max="30" name="customer_cancel_minutes"><small class="f-h">Minit selepas pesan, sebelum candy bar mula sedia. 0 = tidak.</small></label>
+        </div>
+      </fieldset>
+      <fieldset class="set-card">
+        <legend class="set-h"><span class="set-ico" aria-hidden="true">🍿</span><span><b>Peraturan pesanan penonton</b><small>Had untuk elak pesanan palsu atau berlebihan</small></span></legend>
+        <div class="set-fields">
+          <label class="field"><span class="f-l">Had nilai pesanan tunai</span><input class="input" type="number" min="0" name="cash_limit_rm"><small class="f-h">RM. 0 = tiada had.</small></label>
+          <label class="field"><span class="f-l">Had pesanan aktif setiap telefon</span><input class="input" type="number" min="0" name="device_active_limit"><small class="f-h">0 = tiada had.</small></label>
+        </div>
+      </fieldset>
+      <fieldset class="set-card">
+        <legend class="set-h"><span class="set-ico" aria-hidden="true">💺</span><span><b>Kerusi &amp; dewan</b><small>Kumpulan, tukar kerusi dan sekatan</small></span></legend>
+        <div class="set-fields">
+          <label class="field"><span class="f-l">Satu pesanan aktif setiap kerusi</span><select class="input" name="one_order_per_seat"><option value="1">Ya</option><option value="0">Tidak</option></select></label>
+          <label class="field"><span class="f-l">Maksimum kerusi dalam satu pesanan</span><input class="input" type="number" min="1" max="20" name="group_max_seats"><small class="f-h">Penonton datang ramai pilih Dari–Hingga. 1 = satu kerusi sahaja.</small></label>
+          <label class="field"><span class="f-l">Penonton boleh tukar dewan/kerusi sendiri</span><input class="input" type="number" min="0" max="5" name="customer_move_limit"><small class="f-h">Berapa kali sebelum pesanan sampai. 0 = tidak. Candy bar dapat alarm kuat.</small></label>
+          <label class="field"><span class="f-l">Sekat kerusi dan telefon selepas "tiada orang"</span><input class="input" type="number" min="0" name="seat_block_minutes"><small class="f-h">Minit. 0 = tidak.</small></label>
+        </div>
+      </fieldset>
+      <fieldset class="set-card">
+        <legend class="set-h"><span class="set-ico" aria-hidden="true">🚀</span><span><b>Penghantaran &amp; prestasi</b><small>Kapasiti dapur dan sasaran masa</small></span></legend>
+        <div class="set-fields">
+          <label class="field"><span class="f-l">Had pesanan serentak di dapur</span><input class="input" type="number" min="1" name="max_active_orders"></label>
+          <label class="field"><span class="f-l">Sasaran masa hantar</span><input class="input" type="number" min="1" name="target_minutes"><small class="f-h">Minit. Digunakan untuk bar masa dan anggaran sampai.</small></label>
+        </div>
+      </fieldset>
+      <fieldset class="set-card">
+        <legend class="set-h"><span class="set-ico" aria-hidden="true">🔔</span><span><b>Amaran &amp; bunyi staff</b><small>Siren, amaran dan suara di skrin staff</small></span></legend>
+        <div class="set-fields">
+          <label class="field"><span class="f-l">Butang "panggil candy bar" untuk penonton</span><input class="input" type="number" min="0" name="nudge_minutes"><small class="f-h">Muncul bila pesanan belum dimula selepas N minit. 0 = tiada butang. Staff dengar siren sehingga tekan terima.</small></label>
+          <label class="field"><span class="f-l">Bunyi amaran bila pesanan belum dimula</span><input class="input" type="number" min="0" name="unstarted_alert_minutes"><small class="f-h">Selepas N minit. 0 = tidak.</small></label>
+          <label class="field"><span class="f-l">Amaran "pesanan besar"</span><input class="input" type="number" min="0" name="big_order_items"><small class="f-h">Bila jumlah item sekurang-kurangnya N. 0 = tidak.</small></label>
+          <label class="field"><span class="f-l">Suara di skrin staff</span><select class="input" name="staff_voice"><option value="0">Tidak</option><option value="1">Ya</option></select><small class="f-h">Sebut pesanan baru selepas loceng.</small></label>
+        </div>
+      </fieldset>
+      <div class="set-save"><span class="small muted">Semak semula sebelum simpan.</span><button class="btn primary" type="submit">Simpan tetapan</button></div>
     </form>
-    <div class="card stack" style="margin-top:20px;max-width:560px">
-      <h2>Backup data</h2>
+    <div class="set-extra">
+    <div class="card stack panel">
+      <h2>💾 Backup data</h2>
       <p class="muted" style="margin:0">Server simpan backup automatik setiap jam (14 hari terakhir). Muat turun salinan dan simpan di tempat lain sekali seminggu.</p>
       <a class="btn ghost" style="width:max-content" href="/api/admin/backup.db">Muat turun backup sekarang</a>
     </div>
-    <div class="card stack danger-zone" style="margin-top:20px;max-width:560px">
+    <div class="card stack danger-zone panel">
       <h2>🗑️ Padam data test</h2>
       <p class="muted" style="margin:0">Padam <b>semua pesanan</b> (termasuk rating, laporan jualan dan sekatan kerusi/telefon) supaya mula bersih untuk operasi sebenar. Nombor pesanan bermula semula dari <b>A001</b>.</p>
       <p class="muted" style="margin:0">Tidak dipadam: menu, gambar, dewan, susun atur kerusi, staff, tetapan dan QR. Backup penuh disimpan dahulu secara automatik.</p>
@@ -172,29 +223,31 @@
         <p class="ok-msg" id="clearOk" hidden></p>
       </form>
     </div>
+    </div>
   </section>
 
   <!-- QR -->
   <section class="adm" data-pane="qr" hidden>
-    <div class="form-grid">
-      <div class="card stack">
-        <h2>QR untuk penonton</h2>
+    <div class="pg-head"><div><p class="pg-kick">Pembayaran &amp; akses</p><h2>QR &amp; DuitNow</h2><p class="pg-sub">QR pesanan untuk penonton, perlindungan pesanan palsu dan QR bayaran pilihan.</p></div></div>
+    <div class="qr-grid">
+      <div class="card stack panel qr-main">
+        <div class="qr-h"><span class="qr-ico gold" aria-hidden="true">📱</span><h2>QR untuk penonton</h2></div>
         <p class="muted" style="margin:0">Satu QR untuk semua dewan. Cetak dan tampal di pintu dewan, lobi dan kaunter.</p>
-        <div style="background:#fff;border-radius:12px;padding:12px;max-width:220px"><img src="/api/admin/qr.svg" alt="QR pesanan" style="width:100%;display:block"></div>
+        <div class="qr-frame"><img src="/api/admin/qr.svg" alt="QR pesanan"></div>
         <p class="small muted" id="qrUrl" style="margin:0"></p>
         <a class="btn primary" href="/poster" target="_blank" rel="noopener">Buka poster untuk dicetak</a>
       </div>
-      <div class="card stack">
-        <h2>Elak pesanan palsu</h2>
+      <div class="card stack panel">
+        <div class="qr-h"><span class="qr-ico red" aria-hidden="true">🛡️</span><h2>Elak pesanan palsu</h2></div>
         <p class="muted" style="margin:0">QR ada kod rahsia. Penonton hanya boleh pesan untuk tempoh tertentu selepas imbas QR (tetapan "Boleh pesan selepas imbas QR"). Taip alamat sahaja atau buka semula dari rumah selepas tamat tempoh tidak boleh pesan.</p>
-        <p class="muted" style="margin:0">Jika gambar QR tersebar (cth. di media sosial), tukar kod. QR lama terus tidak berfungsi, jadi <b>semua poster perlu dicetak semula</b>.</p>
+        <p class="callout warn" style="margin:0">Jika gambar QR tersebar (cth. di media sosial), tukar kod. QR lama terus tidak berfungsi, jadi <b>semua poster perlu dicetak semula</b>.</p>
         <button class="btn danger" type="button" id="rotateKey" style="width:max-content">Tukar kod QR</button>
       </div>
-      <div class="card stack">
-        <h2>DuitNow QR (pilihan)</h2>
+      <div class="card stack panel">
+        <div class="qr-h"><span class="qr-ico green" aria-hidden="true">💳</span><h2>DuitNow QR <small>(pilihan)</small></h2></div>
         <p class="muted" style="margin:0">Tidak wajib. Biasanya penonton imbas QR DuitNow staff sendiri (stand QR atau app bank), kemudian staff tekan "Bayaran QR diterima", sama seperti tunai. Muat naik gambar di sini hanya jika mahu staff tunjuk satu QR yang sama pada telefon.</p>
         <p id="dnStatus" class="small"></p>
-        <label class="btn ghost" style="width:max-content">Muat naik gambar QR<input type="file" id="dnFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <label class="btn ghost up-btn">⬆️ Muat naik gambar QR<input type="file" id="dnFile" accept="image/png,image/jpeg,image/webp" hidden></label>
       </div>
     </div>
   </section>

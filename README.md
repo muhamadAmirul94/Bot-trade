@@ -41,6 +41,12 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
   kolum Baru / Sedang sedia / Hantar dengan warna masa menunggu (hijau < 5 min, oren 5–10, merah > 10).
 - Butang Admin di header (ke `/admin`, masih perlu PIN admin). CSS dihadkan pada `body.staff-page`.
 
+## Rupa panel admin (premium sinematik)
+
+- Tema gelap sama seperti skrin staff: header dan tab melekit dengan ikon, kad KPI berwarna, jadual bergaya,
+  lencana status/bayaran, dropzone import, tetapan dikumpul dalam kad bertema dengan teks bantuan dan butang Simpan melekit.
+- Semua fungsi, nama medan, laluan API dan laporan cetak A4 kekal sama. CSS dihadkan pada `body.adm-page`.
+
 ## Gambar, poster dan animasi
 
 - **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, pizza, kentang goreng, air dan lain-lain), jadi item baru terus ada gambar.

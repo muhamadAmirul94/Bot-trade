@@ -258,16 +258,17 @@
     if (withTrend) loadTrend();
     try {
       const r = await api(`/api/admin/report?date=${$('repDate').value || today()}`);
+      // [label, nilai, warna, ikon] — nilai sentiasa dari laporan pelayan.
       const k = [
-        ['Jualan (selesai)', rm(r.sales_cents)],
-        ['DuitNow QR', rm(r.qr_cents)],
-        ['Tunai', rm(r.cash_cents)],
-        ['Pesanan', `${r.orders}`],
-        ['Selesai / batal', `${r.delivered} / ${r.cancelled}`],
-        ['Sedang diproses', `${r.active}`],
-        ['Purata masa hantar', r.avg_delivery_minutes == null ? '–' : `${r.avg_delivery_minutes} min`],
+        ['Jualan (selesai)', rm(r.sales_cents), 'gold hero', '💰'],
+        ['DuitNow QR', rm(r.qr_cents), 'purple', '📲'],
+        ['Tunai', rm(r.cash_cents), 'green', '💵'],
+        ['Pesanan', `${r.orders}`, 'orange', '🧾'],
+        ['Selesai / batal', `${r.delivered} / ${r.cancelled}`, 'green', '✅'],
+        ['Sedang diproses', `${r.active}`, 'orange', '🍿'],
+        ['Purata masa hantar', r.avg_delivery_minutes == null ? '–' : `${r.avg_delivery_minutes} min`, 'purple', '⏱️'],
       ];
-      $('kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><span class="small muted">${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+      $('kpis').innerHTML = k.map(([l, v, tone, ico]) => `<div class="kpi ${tone}"><span class="kpi-ico" aria-hidden="true">${ico}</span><span class="small muted">${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
       $('cashTbl').innerHTML = r.cash_by_runner.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${rm(c.cents)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">Tiada kutipan tunai.</td></tr>';
       paintRating(r.rating);
       $('itemTbl').innerHTML = r.top_items.map((i) => `<tr><td>${esc(i.name)}</td><td class="num">${i.qty}</td><td class="num">${rm(i.cents)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Tiada jualan.</td></tr>';
@@ -277,7 +278,9 @@
   // ---------- data utama ----------
   async function loadOverview() {
     try { data = await api('/api/admin/overview'); } catch (e) { toast(e.message); return; }
-    $('menuTbl').innerHTML = data.menu.map((m) => `<tr>
+    const cnt = (id, n) => { const el = $(id); if (el) el.textContent = n; };
+    cnt('menuCnt', data.menu.length); cnt('hallCnt', data.halls.length); cnt('showCnt', data.showings.length); cnt('staffCnt', data.staff.length);
+    $('menuTbl').innerHTML = data.menu.map((m) => `<tr class="${m.available ? '' : 'off'}">
       <td><div class="thumb sm">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : SP.art.food(m)}</div></td>
       <td class="menu-name"><b>${esc(m.name)}${m.size ? ` (${esc(m.size)})` : ''}</b><small>${esc(m.code)}${m.photo ? ' · gambar sebenar' : m.art ? ' · ilustrasi pilihan' : ''}</small></td>
       <td>${esc(m.category)}</td><td class="num">${rm(m.price_cents)}</td>
@@ -285,14 +288,14 @@
       <td>${sw(!!m.addon, `data-addon="${esc(m.code)}" aria-label="Add-on: ${esc(m.name)}"`)}</td>
       <td><button class="btn small ghost" data-edit="${esc(m.code)}">Sunting</button></td></tr>`).join('') ||
       '<tr><td colspan="7" class="muted">Belum ada menu. Tekan "Tambah item" atau import template Excel.</td></tr>';
-    $('hallTbl').innerHTML = data.halls.map((h) => `<tr><td>${esc(h.code)}</td><td>${esc(h.name)}</td><td>${esc(h.door)}</td><td class="num">${h.rows}</td>
+    $('hallTbl').innerHTML = data.halls.map((h) => `<tr class="${h.status === 'Aktif' ? '' : 'off'}"><td><span class="code-pill">${esc(h.code)}</span></td><td>${esc(h.name)}</td><td>${esc(h.door)}</td><td class="num">${h.rows}</td>
       <td class="num">${h.seats}${h.rows ? '' : ' <span class="tag late">Tiada susun atur</span>'}</td><td>${sw(h.status === 'Aktif', `data-hall="${esc(h.code)}" aria-label="Aktif: ${esc(h.name)}"`)}</td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">Belum ada dewan. Import template Excel.</td></tr>';
     const open = new Set(data.orderable);
     $('showTbl').innerHTML = data.showings.map((s) => `<tr><td class="nowrap">${esc(s.date)}</td><td>${esc(s.hall_code)}</td><td>${esc(s.film)}</td><td>${esc(s.start)}</td><td>${esc(s.end)}</td>
       <td>${open.has(s.id) ? '<span class="tag qr">Ya</span>' : '<span class="muted small">Tidak</span>'}</td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">Tiada jadual akan datang. Import tab Jadual_Tayangan.</td></tr>';
-    $('staffTbl').innerHTML = data.staff.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(ROLE[s.role])}</td><td>${esc(s.phone)}</td><td>${esc(s.shift)}</td>
+    $('staffTbl').innerHTML = data.staff.map((s) => `<tr class="${s.active ? '' : 'off'}"><td><span class="av" aria-hidden="true">${esc((s.name || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(s.name)}</b></td><td><span class="role-pill ${esc(s.role)}">${esc(ROLE[s.role])}</span></td><td>${esc(s.phone)}</td><td>${esc(s.shift)}</td>
       <td>${sw(!!s.active, `data-staff="${s.id}" aria-label="Aktif: ${esc(s.name)}"`)}</td></tr>`).join('') ||
       '<tr><td colspan="5" class="muted">Belum ada staff.</td></tr>';
     const f = $('setForm');
@@ -466,13 +469,17 @@
       if (s.dataset.hall) await api(`/api/admin/halls/${encodeURIComponent(s.dataset.hall)}/status`, { method: 'POST', body: { status: on ? 'Aktif' : 'Tutup' } });
       if (s.dataset.staff) await api(`/api/admin/staff/${s.dataset.staff}/active`, { method: 'POST', body: { active: on } });
       s.setAttribute('aria-checked', on);
+      // Baris dimalapkan bila item/dewan/staff dimatikan (suis add-on tidak memalapkan).
+      if (!s.dataset.addon) { const tr = s.closest('tr'); if (tr) tr.classList.toggle('off', !on); }
     } catch (err) { toast(err.message); }
   });
 
   // ---------- import ----------
   async function upload(file) {
     if (!file) return;
-    $('importOut').innerHTML = '<p class="muted">Mengimport…</p>';
+    $('dropFile').hidden = false;
+    $('dropFile').textContent = `📄 ${file.name}`;
+    $('importOut').innerHTML = '<p class="muted imp-busy">Mengimport…</p>';
     try {
       const buf = await file.arrayBuffer();
       const r = await api('/api/admin/import', { method: 'POST', body: buf, raw: true }).catch((e) => e.data || { ok: false, errors: [e.message], counts: {} });
@@ -537,8 +544,8 @@
           <td class="nowrap">${esc(when(o.created_at, true))}</td><td><b>${esc(o.number)}</b></td>
           <td class="nowrap">${esc(o.hall_name)}, <b>${esc(o.seat)}</b>${o.moves && o.moves.length ? ` <span class="tag" title="Kerusi ditukar">🔄${o.moves.length}</span>` : ''}${o.customer_name ? `<div class="small muted">${esc(o.customer_name)}</div>` : ''}</td>
           <td>${o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
-          <td class="num">${rm(o.total_cents)}</td><td>${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}</td>
-          <td><span class="tag ${cls}">${label}</span></td><td>${esc(o.collector_name || o.runner_name || o.canceller_name || '')}</td></tr>`;
+          <td class="num amt">${rm(o.total_cents)}</td><td><span class="pay-pill ${o.payment_method}">${o.payment_method === 'qr' ? 'DuitNow QR' : 'Tunai'}</span></td>
+          <td><span class="tag st-badge st-${esc(o.status)} ${cls}">${label}</span></td><td>${esc(o.collector_name || o.runner_name || o.canceller_name || '')}</td></tr>`;
       }).join('') || '<tr><td colspan="8" class="muted">Tiada pesanan untuk carian ini.</td></tr>';
     } catch (e) { $('hisTbl').innerHTML = `<tr><td colspan="8" class="error">${esc(e.message)}</td></tr>`; }
   }
