@@ -46,6 +46,11 @@ const STATIC = {
   'Masukkan nama anda (2 hingga 30 huruf).': 'Enter your name (2 to 30 characters).',
   'PIN salah.': 'Wrong PIN.',
   'PIN admin salah.': 'Wrong admin PIN.',
+  'Kata laluan salah.': 'Wrong password.',
+  'Kata laluan / PIN admin salah.': 'Wrong admin password / PIN.',
+  'Kod OTP atau kod pemulihan salah.': 'Wrong OTP or recovery code.',
+  'Kata laluan baru mesti sekurang-kurangnya 8 aksara.': 'The new password must be at least 8 characters.',
+  'Aplikasi authenticator belum disediakan. Log masuk dengan PIN admin dari config.env, atau minta pemilik server jalankan reset-admin.sh.': 'The authenticator app has not been set up. Log in with the admin PIN from config.env, or ask the server owner to run reset-admin.sh.',
   'Taip PADAM untuk sahkan.': 'Type PADAM to confirm.',
   'Staff tidak dijumpai.': 'Staff not found.',
   'Nama ini telah dinyahaktifkan oleh admin.': 'This name has been deactivated by the admin.',
@@ -73,6 +78,7 @@ const DYNAMIC = {
   group_max: (p) => `Maximum ${p.max} seats per order.`,
   duplicate_seat: (p) => `Seat ${p.seat} already has an order in progress.`,
   cancel_late: (p) => `The ${p.minutes}-minute window to cancel has passed.`,
+  limit: (p) => `Too many wrong attempts. Try again in ${p.m} minutes.`,
   cash_limit: (p) => `Cash orders are limited to RM${p.limit}. Please choose DuitNow QR.`,
 };
 

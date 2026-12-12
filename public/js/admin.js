@@ -18,6 +18,7 @@
     else loadOverview();
     if (tab === 'history') loadHistory();
     if (tab === 'promo') loadPromo();
+    if (tab === 'security') window.SP_loadSecurity && window.SP_loadSecurity();
     if (/^[a-z]+$/.test(tab)) history.replaceState(null, '', `#${tab}`);
   }
   $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab); });
@@ -721,4 +722,100 @@
     }
     ready();
   });
+})();
+
+// ---------- keselamatan admin ----------
+(() => {
+  const $ = (id) => document.getElementById(id);
+  if (!$('secStat')) return;
+  let st = null;
+  const err = (id, m) => { const e = $(id); e.textContent = m || ''; e.hidden = !m; };
+  const pill = (ok, a, b) => `<span class="sec-pill ${ok ? 'ok' : 'no'}">${ok ? '✔' : '!'} ${ok ? a : b}</span>`;
+
+  async function load() {
+    try { st = await SP.api('/api/admin/security'); } catch { return; }
+    $('secStat').innerHTML = `
+      <div class="sec-tile"><small>Kata laluan</small>${pill(st.password, 'Ditetapkan', 'Masih guna PIN config.env')}</div>
+      <div class="sec-tile"><small>Authenticator (OTP)</small>${pill(st.totp, 'Aktif', 'Belum disediakan')}</div>
+      <div class="sec-tile"><small>Kod pemulihan</small>${pill(st.recovery_left > 2, `${st.recovery_left} tinggal`, st.totp ? `${st.recovery_left} tinggal` : 'Tiada')}</div>`;
+    $('secTotpTag').textContent = st.totp ? 'Aktif' : 'Belum';
+    $('secTotpTag').classList.toggle('gold', !st.totp);
+    $('secStartOtp').hidden = !st.totp;
+    $('secStartF').code.required = st.totp;
+    $('secStartBtn').textContent = st.totp ? 'Tukar ke telefon baru' : 'Sediakan authenticator';
+    $('secPassLock').hidden = st.totp;
+    $('secPassF').querySelectorAll('input,button').forEach((x) => { x.disabled = !st.totp; });
+    $('secRecF').hidden = !st.totp;
+    $('secRecTag').textContent = `${st.recovery_left} tinggal`;
+  }
+  window.SP_loadSecurity = load;
+  if (location.hash === '#security') load();
+
+  function showCodes(codes) {
+    $('secList').innerHTML = codes.map((c) => `<li><code>${c}</code></li>`).join('');
+    $('secCodes').hidden = false;
+    $('secCodes').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  $('secCopy').addEventListener('click', async () => {
+    const txt = [...$('secList').querySelectorAll('code')].map((c) => c.textContent).join('\n');
+    try { await navigator.clipboard.writeText(txt); SP.toast('Kod pemulihan disalin'); } catch { SP.toast('Tidak dapat salin. Tulis secara manual.'); }
+  });
+  $('secPrint').addEventListener('click', () => {
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const codes = [...$('secList').querySelectorAll('code')].map((c) => `<li>${c.textContent}</li>`).join('');
+    w.document.write(`<title>Kod pemulihan admin</title><body style="font:16px monospace;padding:24px"><h2>JustScan: kod pemulihan admin</h2><p>Setiap kod boleh diguna sekali.</p><ol>${codes}</ol></body>`);
+    w.document.close(); w.print();
+  });
+  $('secDone').addEventListener('click', () => {
+    if (!confirm('Pasti kod pemulihan sudah disimpan? Ia tidak akan dipapar lagi.')) return;
+    $('secCodes').hidden = true; $('secList').innerHTML = '';
+  });
+
+  $('secStartF').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target; err('secStartErr');
+    try {
+      const r = await SP.api('/api/admin/security/totp/start', { method: 'POST', body: { current: f.current.value, code: f.code.value } });
+      $('secQr').innerHTML = r.svg;
+      $('secKey').textContent = r.secret;
+      $('secSetup').hidden = false;
+      f.hidden = true; f.reset();
+      $('secConfF').code.focus();
+    } catch (ex) { err('secStartErr', ex.message); }
+  });
+  $('secConfF').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target; err('secConfErr');
+    try {
+      const r = await SP.api('/api/admin/security/totp/confirm', { method: 'POST', body: { code: f.code.value } });
+      f.reset();
+      $('secSetup').hidden = true; $('secQr').innerHTML = ''; $('secKey').textContent = '';
+      $('secStartF').hidden = false;
+      SP.toast('Authenticator aktif ✔');
+      showCodes(r.recovery);
+      load();
+    } catch (ex) { err('secConfErr', ex.message); f.code.select(); }
+  });
+  $('secPassF').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target; err('secPassErr');
+    if (f.password.value !== f.password2.value) return err('secPassErr', 'Kata laluan baru tidak sama.');
+    try {
+      await SP.api('/api/admin/security/password', { method: 'POST', body: { current: f.current.value, password: f.password.value, code: f.code.value } });
+      f.reset();
+      SP.toast('Kata laluan admin ditukar ✔');
+      load();
+    } catch (ex) { err('secPassErr', ex.message); }
+  });
+  $('secRecF').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target; err('secRecErr');
+    if (!confirm('Jana set kod pemulihan baru? Kod lama tidak sah lagi.')) return;
+    try {
+      const r = await SP.api('/api/admin/security/recovery', { method: 'POST', body: { code: f.code.value } });
+      f.reset(); showCodes(r.recovery); load();
+    } catch (ex) { err('secRecErr', ex.message); }
+  });
+  document.querySelectorAll('.sec-otp').forEach((i) => i.addEventListener('input', () => { if (/^\d+$/.test(i.value.replace(/\s/g, ''))) i.value = i.value.replace(/\D/g, '').slice(0, 6); }));
 })();

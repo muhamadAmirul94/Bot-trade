@@ -50,6 +50,7 @@ server/
   db.js           skema, tetapan lalai, migrasi sekali-jalan
   importExcel.js  import Dewan, Susun_Atur_Kerusi, Jadual_Tayangan, Menu, Staff, Tetapan
   backup.js       backup harian dalam server (14 hari)
+  security.js     kata laluan admin (scrypt), OTP TOTP, kod pemulihan, had cubaan
   qr.js, i18n.js
 public/
   index.html + js/customer.js   aliran pesan penonton (kerusi → menu → tambahan → sahkan)
@@ -63,7 +64,7 @@ public/
   js/i18n.js      teks EN
   js/art.js       ilustrasi menu automatik
 scripts/stress.js  ujian beban
-pasang/linux/      pasang.sh, pulih.sh, backup-luar.sh
+pasang/linux/      pasang.sh, pulih.sh, backup-luar.sh, reset-admin.sh
 ```
 
 ## 5. Model data (SQLite)
@@ -246,7 +247,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 | big_order_items | 5 | amaran pesanan besar |
 | staff_voice | 0 | suara sebut pesanan baru |
 
-- **Backup**: muat turun .db, **Padam data test** (PIN + taip PADAM, backup automatik dahulu).
+- **Backup**: muat turun .db, **Padam data test** (kata laluan/PIN admin + taip PADAM, backup automatik dahulu).
+- **Keselamatan** (tab sendiri, Dis 2026): kata laluan admin + OTP aplikasi authenticator (TOTP). Lihat bahagian 12.
 
 ### Reka bentuk panel admin premium sinematik (Dis 2026)
 
@@ -271,7 +273,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   - `POST /api/public/orders`, `/my-orders`;
   - `GET /api/public/orders/:id?t=token`;
   - `POST /api/public/orders/:id/{add,cancel,move,rate,nudge}`.
-- Auth: `GET /api/auth/staff`, `POST /api/auth/login` `{role,name,pin}`, `/logout`, `GET /api/auth/me`.
+- Auth: `GET /api/auth/staff`, `POST /api/auth/login` `{role,name,pin}` (admin: `{staffId:'admin', pin}` = kata laluan atau PIN),
+  `/logout`, `GET /api/auth/me`, `POST /api/auth/forgot` `{code, password}` (OTP atau kod pemulihan).
 - Staff:
   - `GET /api/staff/orders` (dikira sekali dan dikongsi semua skrin, cache 1 s, dibuang setiap perubahan);
   - `POST /api/staff/orders/:id/{advance,deliver,delay,ack-nudge,cancel}`;
@@ -279,6 +282,9 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   - `GET /api/staff/config` (voice, big, overdue, `next` jam undur, `now`), `/duitnow`.
 - Admin: `/api/admin/{overview,report,trend,import,orders,orders.csv,menu...,halls,staff,settings,poster,
   duitnow,promo,promo/image,backup.db,clear-test-data,scan-key/rotate,qr.svg}`.
+- Admin keselamatan: `GET /api/admin/security` → `{password, totp, recovery_left}`;
+  `POST /api/admin/security/totp/start` `{current, code?}` → `{secret, uri, svg}`; `/totp/confirm` `{code}` → `{recovery[8]}`;
+  `/password` `{current, password, code}`; `/recovery` `{code}` → set kod pemulihan baru.
 - Ralat peraturan dipulangkan dengan `code` (cth. busy, duplicate, cash_limit, closed).
 
 ## 11. Socket.io (masa nyata)
@@ -299,6 +305,17 @@ dibuktikan dengan token pesanan (`safeEqual`).
 - Kod QR rahsia + pas masa terhad; had pesanan aktif setiap telefon; sekatan kerusi/telefon selepas tiada orang.
 - Token pesanan rawak untuk akses penonton; perbandingan masa-tetap.
 - Sesi cookie dengan rahsia dalam `data/session-secret`. PIN dalam `config.env` (chmod 600).
+- **Akaun admin** (`server/security.js`, tiada pakej tambahan), disimpan dalam jadual `settings` (tidak keluar melalui
+  `getSettings`): `admin_pass_hash` (scrypt + salt), `admin_totp_secret` (base32), `admin_totp_pending`,
+  `admin_totp_last` (langkah OTP terakhir, elak guna semula), `admin_recovery` (8 kod sha256, sekali guna), `admin_ver`.
+  - Sebelum kata laluan ditetapkan, admin log masuk dengan `ADMIN_PIN`. Selepas ditetapkan, PIN itu tidak diterima lagi.
+  - Sedia authenticator perlu kata laluan/PIN semasa (+ OTP lama jika tukar telefon). QR `otpauth://` (SHA1, 6 digit, 30 s, ±1 langkah).
+  - Tukar kata laluan perlu kata laluan semasa + OTP/kod pemulihan, dan authenticator mesti aktif dahulu. Tujuan:
+    staff yang tahu PIN atau terjumpa iPad yang sudah log masuk tidak boleh tukar kata laluan tanpa telefon pemilik.
+  - Lupa kata laluan di `/login`: OTP/kod pemulihan + kata laluan baru (min 8 aksara), terus log masuk.
+  - Setiap tukar/reset naikkan `admin_ver`; `requireRole` tolak sesi admin yang `ver` lain (peranti lain dilog keluar).
+  - Had cubaan: 5 salah setiap IP dalam 15 minit → 429 `code:'limit'` (log masuk admin, lupa, semua endpoint keselamatan, padam data test).
+  - Jalan terakhir: `sudo bash pasang/linux/reset-admin.sh` (taip RESET) padam kata laluan + authenticator; admin kembali guna `ADMIN_PIN`.
 - `move_log` kekal: setiap tukar kerusi direkod dan dipapar kepada penonton dan staff.
 - Input dihadkan dan dibersihkan (panjang nama, bilangan opsyen, format kerusi `^[A-Z]{1,2}\d{1,3}$`).
 

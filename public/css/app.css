@@ -2291,3 +2291,31 @@ body.staff-page .tb-clock { display: inline-flex; align-items: baseline; gap: 0;
 .cd.cd-show:not(.cd-soon):not(.cd-hot) { --cd: #c9a8ff; background: rgba(165, 139, 255, .1); border-color: rgba(165, 139, 255, .4); }
 @media (max-width: 760px) { .cd { min-width: 0; padding: 5px 10px 6px; margin-top: 6px; } .cd-t { font-size: 17px; } .cd-lbl { font-size: 9.5px; max-width: 150px; } .cd-ico { width: 20px; height: 20px; } .cd-ico::before { height: 6px; margin-top: -6px; } }
 @media (prefers-reduced-motion: reduce) { .tb-clock .flip, .ck-colon, .cd-ico::before, .cd.cd-hot { animation: none; } }
+
+/* ---------- Admin › Keselamatan ---------- */
+@media screen {
+  .sec-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .sec-tile { padding: 14px 16px; border-radius: 16px; background: linear-gradient(170deg, #211a23, #18131a); border: 1px solid var(--a-line, rgba(255,255,255,.08)); display: flex; flex-direction: column; gap: 8px; }
+  .sec-tile small { color: var(--a-mute2, #a99); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .sec-pill { display: inline-flex; align-items: center; gap: 6px; width: max-content; padding: 5px 12px; border-radius: 99px; font-weight: 800; font-size: 14px; }
+  .sec-pill.ok { color: #7ff0b0; background: rgba(49, 214, 123, .12); border: 1px solid rgba(49, 214, 123, .32); }
+  .sec-pill.no { color: #ffcf6a; background: rgba(255, 190, 60, .1); border: 1px solid rgba(255, 190, 60, .32); }
+  .sec-card { margin-bottom: 16px; }
+  .sec-p { margin: 0 0 12px; line-height: 1.5; }
+  .sec-form { display: grid; gap: 12px; max-width: 420px; }
+  .sec-form .btn { width: max-content; }
+  .sec-otp { font: 800 22px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .3em; max-width: 220px; }
+  .sec-steps { margin: 0 0 14px; padding-left: 20px; line-height: 1.6; color: var(--a-mute2, #cbb); }
+  .sec-qr-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .sec-qr { width: 220px; max-width: 100%; aspect-ratio: 1; background: #fff; border-radius: 16px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .sec-qr svg { width: 100%; height: 100%; display: block; }
+  .sec-key { flex: 1 1 240px; display: grid; gap: 10px; align-content: start; }
+  .sec-key code { font: 700 15px/1.5 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.18); user-select: all; }
+  .sec-codes { margin-top: 16px; }
+  .sec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 18px; margin: 12px 0 16px; padding-left: 22px; }
+  .sec-list code { font: 800 17px/1.6 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: var(--a-gold, #ffcc33); }
+  .sec-inline { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .sec-help code { font-size: 13px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.07); }
+  #secPassF input:disabled, #secPassF button:disabled { opacity: .45; }
+}
+.login-forgot { background: none; border: 0; color: #c9b6ff; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px 0; justify-self: start; font-size: 14px; }

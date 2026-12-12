@@ -29,6 +29,7 @@
   <button data-tab="halls"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v9H3zM6 18h2M11 18h2M16 18h2M3 21h18" /></g></svg><span>Dewan &amp; jadual</span></button>
   <button data-tab="staff"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6" /></g></svg><span>Staff</span></button>
   <button data-tab="settings"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" /></g></svg><span>Tetapan</span></button>
+  <button data-tab="security"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.8 8 10 4.6-1.2 8-5 8-10v-6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5" /></g></svg><span>Keselamatan</span></button>
   <button data-tab="qr"><svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2" /></g></svg><span>QR &amp; DuitNow</span></button>
 </nav>
 </div>
@@ -242,13 +243,79 @@
       <p class="muted" style="margin:0">Padam <b>semua pesanan</b> (termasuk rating, laporan jualan dan sekatan kerusi/telefon) supaya mula bersih untuk operasi sebenar. Nombor pesanan bermula semula dari <b>A001</b>.</p>
       <p class="muted" style="margin:0">Tidak dipadam: menu, gambar, dewan, susun atur kerusi, staff, tetapan dan QR. Backup penuh disimpan dahulu secara automatik.</p>
       <form id="clearForm" class="stack" autocomplete="off">
-        <label class="field"><span class="small muted">PIN admin</span><input class="input" type="password" inputmode="numeric" name="pin" required></label>
+        <label class="field"><span class="small muted">Kata laluan / PIN admin</span><input class="input" type="password" name="pin" autocomplete="current-password" required></label>
         <label class="field"><span class="small muted">Taip <b>PADAM</b> untuk sahkan</span><input class="input" name="confirm" required placeholder="PADAM" autocapitalize="characters"></label>
         <button class="btn danger" type="submit" id="clearBtn" disabled>Padam semua data test</button>
         <p class="error" id="clearErr" hidden></p>
         <p class="ok-msg" id="clearOk" hidden></p>
       </form>
     </div>
+    </div>
+  </section>
+
+  <!-- Keselamatan -->
+  <section class="adm" data-pane="security" hidden>
+    <div class="pg-head"><div><p class="pg-kick">Akaun admin</p><h2>Keselamatan</h2><p class="pg-sub">Kata laluan admin dilindungi dengan kod OTP dari aplikasi authenticator di telefon pemilik. Staff yang tahu PIN atau terjumpa iPad yang sudah log masuk <b>tidak boleh</b> tukar kata laluan tanpa telefon itu.</p></div></div>
+    <div class="sec-stat" id="secStat"></div>
+
+    <div class="panel sec-card" id="secTotp">
+      <div class="panel-h"><h3>📱 Aplikasi authenticator</h3><span class="panel-tag" id="secTotpTag"></span></div>
+      <p class="muted sec-p">Pasang <b>Google Authenticator</b>, <b>Microsoft Authenticator</b> atau <b>Authy</b> di telefon pemilik (percuma). Aplikasi itu beri kod 6 digit baru setiap 30 saat, tanpa SMS atau internet.</p>
+      <form id="secStartF" class="sec-form" autocomplete="off">
+        <label class="field"><span class="f-l">Kata laluan / PIN admin semasa</span><input class="input" type="password" name="current" autocomplete="current-password" required></label>
+        <label class="field" id="secStartOtp" hidden><span class="f-l">Kod OTP dari telefon lama (atau kod pemulihan)</span><input class="input sec-otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="123456"></label>
+        <button class="btn primary" type="submit" id="secStartBtn">Sediakan authenticator</button>
+        <p class="error" id="secStartErr" hidden></p>
+      </form>
+      <div class="sec-setup" id="secSetup" hidden>
+        <ol class="sec-steps">
+          <li>Buka aplikasi authenticator, tekan <b>+</b> dan pilih <b>Imbas kod QR</b>.</li>
+          <li>Imbas QR ini. Jika tidak boleh imbas, pilih <b>Masukkan kunci</b> dan taip kunci di bawah.</li>
+          <li>Masukkan kod 6 digit yang dipapar untuk sahkan.</li>
+        </ol>
+        <div class="sec-qr-row">
+          <div class="sec-qr" id="secQr"></div>
+          <div class="sec-key"><span class="f-l">Kunci</span><code id="secKey"></code>
+            <form id="secConfF" class="sec-form" autocomplete="off">
+              <label class="field"><span class="f-l">Kod 6 digit</span><input class="input sec-otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required></label>
+              <button class="btn primary" type="submit">Sahkan</button>
+              <p class="error" id="secConfErr" hidden></p>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="sec-codes" id="secCodes" hidden>
+        <p class="callout warn"><b>Simpan kod pemulihan ini sekarang.</b> Ia hanya dipapar sekali. Setiap kod boleh diguna sekali jika telefon hilang. Tulis atau cetak dan simpan di tempat selamat (bukan di kaunter).</p>
+        <ol class="sec-list" id="secList"></ol>
+        <div class="row"><button class="btn ghost" type="button" id="secCopy">Salin semua</button><button class="btn ghost" type="button" id="secPrint">Cetak</button><button class="btn primary" type="button" id="secDone">Saya dah simpan</button></div>
+      </div>
+    </div>
+
+    <form class="panel sec-card" id="secPassF" autocomplete="off">
+      <div class="panel-h"><h3>🔑 Tukar kata laluan admin</h3></div>
+      <p class="callout info" id="secPassLock" hidden>Sediakan aplikasi authenticator di atas dahulu. Selepas itu kata laluan hanya boleh ditukar dengan kod OTP dari telefon pemilik.</p>
+      <div class="set-fields">
+        <label class="field"><span class="f-l">Kata laluan / PIN semasa</span><input class="input" type="password" name="current" autocomplete="current-password" required></label>
+        <label class="field"><span class="f-l">Kata laluan baru</span><input class="input" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required><small class="f-h">Sekurang-kurangnya 8 aksara. Campur huruf dan nombor.</small></label>
+        <label class="field"><span class="f-l">Ulang kata laluan baru</span><input class="input" type="password" name="password2" autocomplete="new-password" required></label>
+        <label class="field"><span class="f-l">Kod OTP (atau kod pemulihan)</span><input class="input sec-otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="123456" required></label>
+      </div>
+      <p class="error" id="secPassErr" hidden></p>
+      <div class="row" style="justify-content:flex-end"><button class="btn primary" type="submit">Tukar kata laluan</button></div>
+      <p class="small muted sec-p">Selepas ditukar, semua peranti lain yang log masuk sebagai admin akan dilog keluar. PIN admin dalam config.env tidak lagi diterima.</p>
+    </form>
+
+    <form class="panel sec-card" id="secRecF" autocomplete="off">
+      <div class="panel-h"><h3>🧾 Kod pemulihan</h3><span class="panel-tag gold" id="secRecTag"></span></div>
+      <p class="muted sec-p">Kod sekali guna untuk log masuk semula jika telefon authenticator hilang. Jana set baru jika kod lama hampir habis atau mungkin dilihat orang lain (set lama terus tidak sah).</p>
+      <div class="sec-inline"><label class="field"><span class="f-l">Kod OTP</span><input class="input sec-otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="123456" required></label><button class="btn ghost" type="submit">Jana kod baru</button></div>
+      <p class="error" id="secRecErr" hidden></p>
+    </form>
+
+    <div class="panel sec-card sec-help">
+      <div class="panel-h"><h3>❓ Lupa kata laluan</h3></div>
+      <p class="muted sec-p">Di skrin log masuk, pilih <b>Admin</b> dan tekan <b>Lupa kata laluan?</b>. Masukkan kod OTP (atau kod pemulihan) dan kata laluan baru.</p>
+      <p class="muted sec-p">Jika telefon <b>dan</b> kod pemulihan hilang: pemilik server jalankan <code>sudo bash pasang/linux/reset-admin.sh</code>. Admin kembali guna PIN dalam config.env dan authenticator perlu disediakan semula.</p>
     </div>
   </section>
 

@@ -1180,3 +1180,95 @@ test('pas QR: minimum 30 minit dan dilanjutkan selagi halaman aktif', async (t) 
   assert.equal(p.ok, false);
   assert.equal((await call('GET', '/api/public/pass')).ok, false);
 });
+
+test('keselamatan admin: authenticator, tukar & lupa kata laluan, had cubaan', async (t) => {
+  const { totpAt } = require('../server/security');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  let clock = new Date(2026, 11, 14, 20, 0);
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const client = () => {
+    let cookie = '';
+    return async (method, url, body) => {
+      const res = await fetch(base + url, { method, headers: { cookie, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      const set = res.headers.getSetCookie(); if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+      return { status: res.status, body: await res.json().catch(() => null) };
+    };
+  };
+  const tick = () => { clock = new Date(clock.getTime() + 30000); };
+  let secret;
+  const otp = () => totpAt(secret, Math.floor(clock.getTime() / 30000));
+
+  const a = client();
+  assert.equal((await a('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' })).status, 200);
+  let st = (await a('GET', '/api/admin/security')).body;
+  assert.deepEqual(st, { password: false, totp: false, recovery_left: 0 });
+  // Tukar kata laluan sebelum authenticator: ditolak.
+  assert.equal((await a('POST', '/api/admin/security/password', { current: '9999', password: 'BaruSangat1', code: '000000' })).body.code, 'no_totp');
+  // Lupa kata laluan tanpa authenticator: ditolak.
+  assert.equal((await client()('POST', '/api/auth/forgot', { code: '123456', password: 'BaruSangat1' })).body.code, 'no_totp');
+
+  // Sedia authenticator: perlu PIN semasa.
+  assert.equal((await a('POST', '/api/admin/security/totp/start', { current: 'salah' })).status, 403);
+  const s1 = await a('POST', '/api/admin/security/totp/start', { current: '9999' });
+  assert.equal(s1.status, 200);
+  assert.match(s1.body.svg, /<svg/);
+  assert.match(s1.body.uri, /^otpauth:\/\/totp\//);
+  secret = s1.body.secret;
+  assert.equal((await a('POST', '/api/admin/security/totp/confirm', { code: '000000' === otp() ? '111111' : '000000' })).status, 400);
+  const c1 = await a('POST', '/api/admin/security/totp/confirm', { code: otp() });
+  assert.equal(c1.status, 200);
+  assert.equal(c1.body.recovery.length, 8);
+  const recovery = c1.body.recovery;
+  st = (await a('GET', '/api/admin/security')).body;
+  assert.deepEqual(st, { password: false, totp: true, recovery_left: 8 });
+  // Rahsia tidak bocor melalui tetapan.
+  assert.ok(!JSON.stringify((await a('GET', '/api/admin/settings')).body).includes('admin_'));
+
+  // Peranti kedua (cth. iPad kaunter) log masuk dengan PIN.
+  const ipad = client();
+  assert.equal((await ipad('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' })).status, 200);
+  // Staff dengan sesi admin tapi tiada telefon: tidak boleh tukar kata laluan.
+  assert.equal((await ipad('POST', '/api/admin/security/password', { current: '9999', password: 'StaffJahat1', code: '123456' === otp() ? '654321' : '123456' })).body.code, 'otp');
+  // Kod OTP yang sama tidak boleh diguna semula (sudah diguna semasa sahkan).
+  assert.equal((await a('POST', '/api/admin/security/password', { current: '9999', password: 'BaruSangat1', code: otp() })).body.code, 'otp');
+  tick();
+  assert.equal((await a('POST', '/api/admin/security/password', { current: '9999', password: 'pendek', code: otp() })).body.code, 'weak');
+  const p1 = await a('POST', '/api/admin/security/password', { current: '9999', password: 'BaruSangat1', code: otp() });
+  assert.equal(p1.status, 200);
+  // Sesi ini kekal; sesi iPad dilog keluar; PIN lama tidak lagi diterima.
+  assert.equal((await a('GET', '/api/admin/security')).status, 200);
+  assert.equal((await ipad('GET', '/api/admin/security')).status, 401);
+  assert.equal((await ipad('POST', '/api/auth/login', { staffId: 'admin', pin: '9999' })).status, 401);
+  assert.equal((await ipad('POST', '/api/auth/login', { staffId: 'admin', pin: 'BaruSangat1' })).status, 200);
+  // Padam data test kini guna kata laluan baru.
+  assert.equal((await a('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'PADAM' })).status, 403);
+
+  // Lupa kata laluan: kod pemulihan, sekali guna sahaja.
+  const f = client();
+  const r1 = await f('POST', '/api/auth/forgot', { code: recovery[0].toLowerCase(), password: 'LupaTadi22' });
+  assert.equal(r1.status, 200);
+  assert.equal(r1.body.role, 'admin');
+  assert.equal((await f('GET', '/api/admin/security')).body.recovery_left, 7);
+  assert.equal((await client()('POST', '/api/auth/forgot', { code: recovery[0], password: 'LagiSekali3' })).status, 401);
+  assert.equal((await a('GET', '/api/admin/security')).status, 401, 'sesi lama tamat selepas reset');
+  assert.equal((await client()('POST', '/api/auth/login', { staffId: 'admin', pin: 'LupaTadi22' })).status, 200);
+
+  // Tukar telefon: perlu kata laluan + OTP lama.
+  assert.equal((await f('POST', '/api/admin/security/totp/start', { current: 'LupaTadi22' })).body.code, 'otp');
+  tick();
+  const s2 = await f('POST', '/api/admin/security/totp/start', { current: 'LupaTadi22', code: otp() });
+  assert.equal(s2.status, 200);
+
+  // Had cubaan: 5 salah, kemudian disekat walaupun betul.
+  const x = client();
+  for (let i = 0; i < 5; i++) assert.equal((await x('POST', '/api/auth/login', { staffId: 'admin', pin: 'teka' + i })).status, 401);
+  const lim = await x('POST', '/api/auth/login', { staffId: 'admin', pin: 'LupaTadi22' });
+  assert.equal(lim.status, 429);
+  assert.equal(lim.body.code, 'limit');
+  clock = new Date(clock.getTime() + 16 * 60000);
+  assert.equal((await x('POST', '/api/auth/login', { staffId: 'admin', pin: 'LupaTadi22' })).status, 200);
+});

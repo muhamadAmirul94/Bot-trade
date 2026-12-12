@@ -6,6 +6,7 @@ const express = require('express');
 const cookieSession = require('cookie-session');
 const { Server } = require('socket.io');
 const { brandedQrSvg } = require('./qr');
+const { adminSecurity, limiter } = require('./security');
 
 const { getSettings, saveSettings, getScanKey, rotateScanKey, getCinemaName, setCinemaName } = require('./db');
 const O = require('./orders');
@@ -68,9 +69,23 @@ function createApp(config) {
     }
   };
   const user = (req) => (req.session && req.session.user) || null;
+  const sec = adminSecurity(db, config.adminPin);
+  const secLimit = limiter(5, 15 * 60 * 1000);
+  const ipOf = (req) => req.ip || 'x';
+  const tooMany = (req, res) => {
+    const m = secLimit.blocked(ipOf(req), now().getTime());
+    if (m) res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
+    return !!m;
+  };
+  const failed = (req) => secLimit.fail(ipOf(req), now().getTime());
   const requireRole = (...roles) => (req, res, next) => {
     const u = user(req);
     if (!u) return res.status(401).json({ error: 'Sila log masuk.' });
+    // Sesi admin lama tamat bila kata laluan admin ditukar.
+    if (u.role === 'admin' && (u.ver || 0) !== sec.ver()) {
+      req.session = null;
+      return res.status(401).json({ error: 'Sila log masuk.' });
+    }
     if (u.role !== 'admin' && !roles.includes(u.role)) return res.status(403).json({ error: 'Akses tidak dibenarkan.' });
     next();
   };
@@ -363,15 +378,24 @@ function createApp(config) {
       return res.json(req.session.user);
     }
     if (staffId === 'admin') {
-      if (!safeEqual(pin || '', config.adminPin)) return res.status(401).json({ error: 'PIN salah.' });
-      req.session.user = { staffId: null, name: 'Admin', role: 'admin' };
+      if (tooMany(req, res)) return;
+      if (!sec.checkSecret(pin || '')) {
+        failed(req);
+        return res.status(401).json(sec.hasPassword() ? { error: 'Kata laluan salah.' } : { error: 'PIN salah.' });
+      }
+      secLimit.ok(ipOf(req));
+      req.session.user = { staffId: null, name: 'Admin', role: 'admin', ver: sec.ver() };
       return res.json(req.session.user);
     }
     const s = db.prepare('SELECT id, name, role FROM staff WHERE id = ? AND active = 1').get(Number(staffId));
     if (!s) return res.status(401).json({ error: 'Staff tidak dijumpai.' });
-    const expected = s.role === 'admin' ? config.adminPin : config.staffPin;
-    if (!safeEqual(pin || '', expected)) return res.status(401).json({ error: 'PIN salah.' });
+    if (s.role === 'admin') {
+      if (tooMany(req, res)) return;
+      if (!sec.checkSecret(pin || '')) { failed(req); return res.status(401).json({ error: 'PIN salah.' }); }
+      secLimit.ok(ipOf(req));
+    } else if (!safeEqual(pin || '', config.staffPin)) return res.status(401).json({ error: 'PIN salah.' });
     req.session.user = { staffId: s.id, name: s.name, role: s.role };
+    if (s.role === 'admin') req.session.user.ver = sec.ver();
     res.json(req.session.user);
   }));
 
@@ -381,6 +405,20 @@ function createApp(config) {
   });
 
   api.get('/auth/me', (req, res) => res.json(user(req)));
+
+  // Lupa kata laluan admin: OTP authenticator (atau kod pemulihan) + kata laluan baru.
+  api.post('/auth/forgot', wrap((req, res) => {
+    if (tooMany(req, res)) return;
+    const b = req.body || {};
+    if (!sec.hasTotp()) return res.status(400).json({ error: 'Aplikasi authenticator belum disediakan. Log masuk dengan PIN admin dari config.env, atau minta pemilik server jalankan reset-admin.sh.', code: 'no_totp' });
+    const pw = String(b.password || '');
+    if (pw.length < 8 || pw.length > 128) return res.status(400).json({ error: 'Kata laluan baru mesti sekurang-kurangnya 8 aksara.', code: 'weak' });
+    if (!sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(401).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    sec.setPassword(pw);
+    req.session.user = { staffId: null, name: 'Admin', role: 'admin', ver: sec.ver() };
+    res.json(req.session.user);
+  }));
 
   // ---------- staff (dapur + runner, satu peranan) ----------
   api.get('/staff/orders', requireRole('kitchen', 'runner'), wrap((req, res) => {
@@ -472,6 +510,45 @@ function createApp(config) {
   // ---------- admin ----------
   const admin = express.Router();
   admin.use(requireRole('admin'));
+
+  // ---------- keselamatan admin ----------
+  admin.get('/security', (req, res) => res.json(sec.status()));
+  // Sedia / tukar aplikasi authenticator. Perlu kata laluan semasa; jika sudah ada, perlu OTP lama juga.
+  admin.post('/security/totp/start', wrap(async (req, res) => {
+    if (tooMany(req, res)) return;
+    const b = req.body || {};
+    if (!sec.checkSecret(String(b.current || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'current' }); }
+    if (sec.hasTotp() && !sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    res.json(await sec.startTotp(getCinemaName(db) || 'Admin'));
+  }));
+  admin.post('/security/totp/confirm', wrap((req, res) => {
+    if (tooMany(req, res)) return;
+    const codes = sec.confirmTotp((req.body || {}).code, now().getTime());
+    if (!codes) { failed(req); return res.status(400).json({ error: 'Kod OTP salah. Pastikan jam telefon tepat dan cuba kod terbaru.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    res.json({ ok: true, recovery: codes });
+  }));
+  admin.post('/security/recovery', wrap((req, res) => {
+    if (tooMany(req, res)) return;
+    if (!sec.checkSecond((req.body || {}).code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    res.json({ ok: true, recovery: sec.newRecovery() });
+  }));
+  // Tukar kata laluan: kata laluan semasa + OTP. Staff yang tahu PIN tidak boleh tukar tanpa telefon pemilik.
+  admin.post('/security/password', wrap((req, res) => {
+    if (tooMany(req, res)) return;
+    const b = req.body || {};
+    if (!sec.hasTotp()) return res.status(400).json({ error: 'Sediakan aplikasi authenticator dahulu.', code: 'no_totp' });
+    const pw = String(b.password || '');
+    if (pw.length < 8 || pw.length > 128) return res.status(400).json({ error: 'Kata laluan baru mesti sekurang-kurangnya 8 aksara.', code: 'weak' });
+    if (!sec.checkSecret(String(b.current || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'current' }); }
+    if (!sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    sec.setPassword(pw);
+    req.session.user = { ...user(req), ver: sec.ver() }; // sesi ini kekal, sesi lain dilog keluar
+    res.json({ ok: true });
+  }));
 
   admin.get('/overview', wrap((req, res) => {
     const halls = db.prepare('SELECT * FROM halls ORDER BY code').all().map((h) => {
@@ -736,7 +813,8 @@ function createApp(config) {
   // Padam semua data ujian (pesanan, rating, sekatan). Perlu PIN admin + taip PADAM. Backup dibuat dahulu.
   admin.post('/clear-test-data', wrap(async (req, res) => {
     const b = req.body || {};
-    if (!safeEqual(String(b.pin || ''), config.adminPin)) return res.status(403).json({ error: 'PIN admin salah.', code: 'pin' });
+    if (tooMany(req, res)) return;
+    if (!sec.checkSecret(String(b.pin || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'pin' }); }
     if (String(b.confirm || '').trim().toUpperCase() !== 'PADAM') return res.status(400).json({ error: 'Taip PADAM untuk sahkan.', code: 'confirm' });
     const dir = config.backupDir || path.join(dataDir, 'backup');
     fs.mkdirSync(dir, { recursive: true });

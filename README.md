@@ -126,6 +126,20 @@ Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo ba
 | `BACKUP_KEEP_DAYS` | `14` | Bilangan hari backup disimpan |
 | `SESSION_SECRET` | auto | Dijana sendiri dan disimpan dalam `data/session-secret` |
 
+## Keselamatan admin (kata laluan + OTP)
+
+Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
+
+1. Pasang **Google Authenticator** / **Microsoft Authenticator** / **Authy** di telefon pemilik.
+2. Masukkan PIN admin semasa → **Sediakan authenticator** → imbas QR → masukkan kod 6 digit.
+3. **Simpan 8 kod pemulihan** yang dipapar (sekali sahaja). Tulis/cetak, simpan bukan di kaunter.
+4. **Tukar kata laluan admin** (min 8 aksara) dengan kod OTP. Selepas itu PIN `ADMIN_PIN` dalam config.env tidak diterima lagi, dan semua peranti lain yang log masuk admin dilog keluar.
+
+- Tukar kata laluan dan tukar telefon authenticator **wajib kod OTP** dari telefon pemilik. Staff yang tahu PIN atau terjumpa iPad yang masih log masuk admin tidak boleh menukarnya.
+- **Lupa kata laluan**: di `/login` pilih Admin → **Lupa kata laluan?** → kod OTP (atau satu kod pemulihan) + kata laluan baru.
+- Cubaan salah 5 kali dalam 15 minit dari satu IP akan disekat 15 minit.
+- Telefon **dan** kod pemulihan hilang: `cd ~/justscan && sudo bash pasang/linux/reset-admin.sh` (taip RESET). Admin kembali guna PIN dalam config.env (`sudo grep ADMIN_PIN /opt/scanpesan/config.env`) dan sediakan semula.
+
 ## Setup pertama kali
 
 1. Isi `Template_Setup_Wayang.xlsx`: Dewan, Susun_Atur_Kerusi, Jadual_Tayangan, Menu, Staff dan Tetapan. Baris kuning ialah contoh.
@@ -180,7 +194,7 @@ Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo ba
 - Kotak merah **🗑️ Padam data test** di bawah Backup data.
 - Padam semua pesanan (termasuk rating, laporan jualan, sejarah) dan sekatan kerusi/telefon. Nombor pesanan bermula semula dari **A001**.
 - Tidak dipadam: menu, gambar, dewan, susun atur kerusi, jadual, staff, tetapan, QR dan DuitNow.
-- Keselamatan: perlu PIN admin dan taip `PADAM`, kemudian sahkan sekali lagi. Backup penuh disimpan dahulu sebagai `data/backup/sebelum-padam-TARIKH_MASA.db`.
+- Keselamatan: perlu kata laluan/PIN admin dan taip `PADAM`, kemudian sahkan sekali lagi. Backup penuh disimpan dahulu sebagai `data/backup/sebelum-padam-TARIKH_MASA.db`.
 - Nak kembalikan data lama (jika tersilap padam):
   ```
   sudo systemctl stop scanpesan

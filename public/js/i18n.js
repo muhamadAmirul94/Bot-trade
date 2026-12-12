@@ -161,7 +161,16 @@ window.SP_EN = {
   'Nama anda': 'Your name',
   'cth. Aiman': 'e.g. Aiman',
   'Nama ini dipaparkan kepada penonton dan dalam laporan tunai. Guna nama yang sama setiap kali.':
-    'This name is shown to customers and in the cash report. Use the same name every time.',
+  'This name is shown to customers and in the cash report. Use the same name every time.',
+  'Kata laluan / PIN admin': 'Admin password / PIN',
+  'Lupa kata laluan?': 'Forgot password?',
+  'Kembali ke log masuk': 'Back to log in',
+  'Tukar kata laluan & log masuk': 'Change password & log in',
+  'Buka aplikasi authenticator di telefon pemilik dan masukkan kod 6 digit (atau satu kod pemulihan).': 'Open the authenticator app on the owner\'s phone and enter the 6-digit code (or one recovery code).',
+  'Kod OTP atau kod pemulihan': 'OTP or recovery code',
+  'Kata laluan baru': 'New password',
+  'Ulang kata laluan baru': 'Repeat new password',
+  'Kata laluan baru tidak sama.': 'The new passwords do not match.',
   'PIN admin': 'Admin PIN',
   'PIN staff': 'Staff PIN',
 
