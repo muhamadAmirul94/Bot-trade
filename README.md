@@ -50,6 +50,8 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Gambar, poster dan animasi
 
+- **Gambar promosi auto 16:9** (Admin › Promosi): setiap gambar yang dimuat naik diselaraskan ke 1600 × 900 (saiz slaid penonton). Hampir 16:9 dipotong tepi sedikit; poster tegak/segi empat dipapar penuh di tengah dengan latar kabur; gambar produk atas putih diisi putih. Gambar lama yang belum 16:9 → kotak amaran dengan butang **Selaraskan semua ke 16:9** (proses dalam pelayar, ganti gambar di tempat sama).
+
 - **Pilihan penonton (Admin › Menu › Sunting)**: kotak kumpulan pilihan, bukan lagi teks. Tukar nama kumpulan, tambah pilihan (taip + Enter, atau beberapa sekali dengan koma), buang pilihan (×), susun kumpulan (↑), buang kumpulan (✕). Butang cepat: **+ Perisa popcorn**, **+ Air**, **+ Air panas**, **+ Roti** (siap dengan pilihan biasa) atau **+ Kumpulan baru**. Tambah kumpulan sama dua kali jadi "Roti 1", "Roti 2". Mod teks lama masih ada di bawah (lanjutan).
 - **Roti**: Bites Combo (1 roti) dan Cafe Bundle (2 roti) ada pilihan **Cranberry / Sausage / Chicken Slice**. Server sedia ada dikemas kini sendiri sekali sahaja; item yang admin dah ubah tidak disentuh.
 - **Gambar menu auto saiz** (Admin › Menu › Sunting › Gambar): apa pun saiz yang dimuat naik, gambar diselaraskan jadi segi empat 800 × 800. Gambar berlatar rata (cth. produk atas putih) dipapar penuh di tengah atas warna latar yang sama, tiada yang terpotong. Gambar hampir segi empat (±8%) dipotong tengah sedikit; poster tinggi atau gambar lebar dipapar penuh dengan latar kabur gambar yang sama. Pratonton dalam penyunting ialah hasil sebenar. Gambar lama tidak berubah; muat naik semula untuk guna cara baru.

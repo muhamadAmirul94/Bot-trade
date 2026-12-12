@@ -229,6 +229,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 - **Sejarah pesanan** + CSV. **Import Excel** (ralat ikut tab/baris; import semula jadual tidak berganda).
 - **Menu**: tambah/sunting/padam, gambar, suis Tersedia dan Add-on. **Dewan**: aktif/tutup. **Staff**: aktif.
 - **QR & DuitNow**: muat naik QR DuitNow, poster, tukar kod QR (`scan_key`).
+- **Promosi**: gambar dimuat naik diselaraskan di pelayar ke 1600×900 (`wideJpeg`: 1.6–1.95 potong tengah; latar cerah rata = isi warna itu; lain = contain atas latar kabur). `PUT /api/admin/promo/image/:id` ganti kandungan (id/susunan kekal, `v` baru); butang `#promoFixBtn` selaraskan gambar lama yang bukan 16:9.
 - **Promosi**: gambar karusel penonton (tambah, susun, sorok, padam), suis slaid "Menu paling laris" dan slaid info, teks slaid info BM/EN.
 - **Tetapan** (lalai):
 

@@ -2362,3 +2362,4 @@ body.staff-page .tb-clock { display: inline-flex; align-items: baseline; gap: 0;
 .ob-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .ob-raw summary { cursor: pointer; }
 .ob-raw textarea { margin-top: 8px; }
+.promo-fix { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

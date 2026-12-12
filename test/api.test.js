@@ -464,6 +464,16 @@ test('admin urus promosi: tambah, susun, sorok, teks, padam', async (t) => {
   assert.equal(pub.hot, false);
   assert.equal(pub.info, true);
   assert.equal(pub.text.ms.title, 'Promo hujung minggu');
+  // Ganti kandungan (selaras 16:9): id dan susunan kekal, versi URL berubah.
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 7, 7]);
+  assert.equal((await anon('PUT', `/api/admin/promo/image/${added.id}`, jpg, 'image/jpeg')).status, 401);
+  assert.equal((await admin('PUT', '/api/admin/promo/image/tiadaid1', jpg, 'image/jpeg')).status, 404);
+  const rep = await admin('PUT', `/api/admin/promo/image/${added.id}`, jpg, 'image/jpeg');
+  assert.equal(rep.status, 200);
+  assert.equal(rep.body.images[0].id, added.id);
+  assert.notEqual(rep.body.images[0].url, added.url);
+  const img2 = await anon('GET', rep.body.images[0].url);
+  assert.equal(img2.headers.get('content-type'), 'image/jpeg');
   // Padam.
   assert.equal((await admin('DELETE', `/api/admin/promo/image/${added.id}`)).status, 200);
   assert.equal((await admin('DELETE', `/api/admin/promo/image/${added.id}`)).status, 404);

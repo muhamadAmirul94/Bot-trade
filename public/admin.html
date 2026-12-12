@@ -138,7 +138,8 @@
       <div><p class="pg-kick">Halaman penonton</p><h2>Promosi <b class="pg-cnt" id="promoCnt"></b></h2><p class="pg-sub">Slaid yang bergerak sendiri di atas halaman pesanan. Tambah gambar promosi, susun, sorok atau padam. Perubahan terus dipapar kepada penonton.</p></div>
       <div class="pg-tools"><label class="btn primary up-btn" id="promoAdd"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Tambah gambar<input type="file" id="promoFile" accept="image/png,image/jpeg,image/webp" multiple hidden></label></div>
     </div>
-    <p class="callout info">Saiz terbaik: <b>melintang 16:9</b> (cth. 1600 × 900). Gambar lain saiz pun boleh; ruang kosong diisi latar kabur. Gambar besar dari telefon dikecilkan sendiri. Maksimum <span id="promoMax">10</span> gambar.</p>
+    <p class="callout info">Saiz apa pun boleh: setiap gambar diselaraskan sendiri ke <b>16:9 (1600 × 900)</b>, saiz slaid penonton. Poster tegak atau segi empat dipapar penuh di tengah dengan latar kabur, tiada yang terpotong. Maksimum <span id="promoMax">10</span> gambar.</p>
+    <div class="callout warn promo-fix" id="promoFix" hidden><span><b><span id="promoFixN">0</span> gambar lama</b> belum 16:9. Selaraskan supaya semua slaid sama saiz.</span><button class="btn primary small" type="button" id="promoFixBtn">Selaraskan semua ke 16:9</button></div>
     <div class="panel">
       <div class="panel-h"><h3>Gambar promosi</h3><span class="panel-tag gold">Ikut susunan</span></div>
       <div class="promo-grid" id="promoList"></div>

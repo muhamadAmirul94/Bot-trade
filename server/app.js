@@ -766,6 +766,20 @@ function createApp(config) {
     writePromo(c);
     res.json(promoOut(c));
   }));
+  // Ganti kandungan gambar sedia ada (cth. selaras ke 16:9), kekal di tempat yang sama dalam susunan.
+  admin.put('/promo/image/:id', express.raw({ type: Object.keys(promoTypes), limit: '4mb' }), wrap((req, res) => {
+    const id = promoId(req.params.id);
+    const type = req.headers['content-type'];
+    if (!promoTypes[type] || !req.body || !req.body.length) return res.status(400).json({ error: 'Pilih gambar PNG, JPG atau WebP.' });
+    const c = readPromo();
+    const img = id && c.images.find((i) => i.id === id);
+    if (!img) return res.status(404).json({ error: 'Gambar tidak dijumpai.' });
+    fs.writeFileSync(path.join(promoDir, id), req.body);
+    img.type = type;
+    img.v = Date.now();
+    writePromo(c);
+    res.json(promoOut(c));
+  }));
   admin.delete('/promo/image/:id', wrap((req, res) => {
     const id = promoId(req.params.id);
     const c = readPromo();

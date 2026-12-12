@@ -311,6 +311,45 @@
   // ---------- promosi (karusel halaman penonton) ----------
   let promo = null;
   // Kecilkan gambar telefon (biasanya beberapa MB) ke lebar maksimum 1600px, nisbah asal dikekalkan.
+  // Auto saiz gambar promosi: sentiasa 1600 x 900 (16:9, saiz karusel penonton), tiada bahagian terpotong.
+  // Hampir 16:9: potong tepi sedikit. Latar rata: isi warna latar itu. Lain (poster tegak/segi empat):
+  // gambar penuh di tengah, kiri kanan diisi versi kabur gambar yang sama.
+  async function wideJpeg(file) {
+    const img = await createImageBitmap(file);
+    const W = 1600, H = 900;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    const r = img.width / img.height;
+    const b = trimBox(img);
+    // Isi warna rata hanya untuk latar cerah (gambar produk atas putih); latar gelap/berwarna guna kabur.
+    if (b.bg && (b.bg[0] + b.bg[1] + b.bg[2]) / 3 < 215) b.bg = null;
+    if (r >= 1.6 && r <= 1.95) {
+      const sw = Math.min(img.width, img.height * 16 / 9), sh = sw * 9 / 16;
+      x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+    } else {
+      if (b.bg) {
+        x.fillStyle = `rgb(${b.bg[0]},${b.bg[1]},${b.bg[2]})`;
+        x.fillRect(0, 0, W, H);
+      } else {
+        // Latar kabur: kecilkan ke 32 x 18 kemudian besarkan (tanpa ctx.filter, jalan di Safari lama).
+        const t = document.createElement('canvas');
+        t.width = 32; t.height = 18;
+        const sw = Math.min(img.width, img.height * 16 / 9), sh = sw * 9 / 16;
+        t.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, 32, 18);
+        x.drawImage(t, -60, -40, W + 120, H + 80);
+        x.fillStyle = 'rgba(0,0,0,.35)';
+        x.fillRect(0, 0, W, H);
+        x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 40;
+      }
+      const src = b.bg ? b : { x: 0, y: 0, w: img.width, h: img.height };
+      const s = Math.min((W * (b.bg ? 0.92 : 1)) / src.w, (H * (b.bg ? 0.92 : 1)) / src.h);
+      const dw = src.w * s, dh = src.h * s;
+      x.drawImage(img, src.x, src.y, src.w, src.h, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+    return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
+  }
   async function fitJpeg(file, max = 1600) {
     const img = await createImageBitmap(file);
     const k = Math.min(1, max / Math.max(img.width, img.height));
@@ -343,7 +382,43 @@
   }
   async function loadPromo() {
     try { promo = await api('/api/admin/promo'); paintPromo(); } catch (e) { toast(e.message); }
+    checkWide();
   }
+  // Gambar lama yang bukan 16:9: tunjuk butang "Selaraskan semua".
+  async function checkWide() {
+    const list = (promo && promo.images) || [];
+    const dims = await Promise.all(list.map((i) => new Promise((ok) => {
+      const im = new Image();
+      im.onload = () => ok(Math.abs(im.naturalWidth / im.naturalHeight - 16 / 9) > 0.02);
+      im.onerror = () => ok(false);
+      im.src = i.url;
+    })));
+    const n = dims.filter(Boolean).length;
+    $('promoFix').hidden = !n;
+    $('promoFixN').textContent = n;
+    promoOdd = list.filter((_, k) => dims[k]).map((i) => i.id);
+  }
+  let promoOdd = [];
+  $('promoFixBtn').addEventListener('click', async () => {
+    const btn = $('promoFixBtn');
+    btn.disabled = true;
+    let done = 0;
+    for (const id of promoOdd) {
+      const it = promo.images.find((i) => i.id === id);
+      if (!it) continue;
+      btn.textContent = `Menyelaras ${done + 1}/${promoOdd.length}…`;
+      try {
+        const blob = await wideJpeg(await (await fetch(it.url)).blob());
+        promo = await api(`/api/admin/promo/image/${encodeURIComponent(id)}`, { method: 'PUT', body: await blob.arrayBuffer(), raw: true, type: 'image/jpeg' });
+        done++;
+      } catch (err) { toast(err.message || 'Gagal selaraskan satu gambar.'); }
+    }
+    btn.disabled = false;
+    btn.textContent = 'Selaraskan semua ke 16:9';
+    paintPromo();
+    checkWide();
+    if (done) toast(`${done} gambar diselaraskan ke 16:9.`);
+  });
   const savePromo = async (body, msg) => {
     try { promo = await api('/api/admin/promo', { method: 'POST', body }); paintPromo(); if (msg) toast(msg); } catch (e) { toast(e.message); loadPromo(); }
   };
@@ -352,7 +427,7 @@
     e.target.value = '';
     for (const f of files) {
       try {
-        const blob = await fitJpeg(f);
+        const blob = await wideJpeg(f);
         promo = await api('/api/admin/promo/image', { method: 'POST', body: await blob.arrayBuffer(), raw: true, type: 'image/jpeg' });
         paintPromo();
       } catch (err) { toast(err.message || 'Gambar tidak dapat dibaca. Cuba JPG atau PNG.'); break; }
