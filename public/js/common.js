@@ -574,21 +574,28 @@
       g += `<text x="${side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
       g += `<text x="${W - side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
       if (isBean(r)) {
-        // Beanie: satu beanbag = dua nombor (1-2, 3-4, 5-6). Dilukis sebagai satu beanbag lebar
-        // dibahagi dua; setiap separuh menyala sendiri ikut nombor tiket.
+        // Beanie (ikut pelan tiket TGV): satu sofa ungu = dua nombor (1-2, 3-4, 5-6), tiga sofa sebaris
+        // rapat di tengah. Sofa menyala bila salah satu nombornya dipilih; kelabu bila sudah ada pesanan.
         for (let n = r.from; n <= r.to; n += 2) {
-          const pair = [n, n + 1].filter((k) => k <= r.to);
-          const bx = grid.x(n) + cw * 0.14;
-          const bw = cw * pair.length - cw * 0.28;
-          const hw = (bw - 0.6) / pair.length;
-          const by = y + 2, bh = rh - 4;
-          pair.forEach((k, j) => {
-            const x = bx + j * (hw + 0.6);
-            g += cell(r, k, miss, y, (id, cls) => `<g class="sp-seat bean${cls}" data-s="${esc(id)}">
-              <rect class="sb" x="${x.toFixed(1)}" y="${by.toFixed(1)}" width="${hw.toFixed(1)}" height="${(bh * 0.66).toFixed(1)}" rx="${(bh * 0.28).toFixed(1)}"/>
-              <rect class="sd" x="${x.toFixed(1)}" y="${(by + bh * 0.52).toFixed(1)}" width="${hw.toFixed(1)}" height="${(bh * 0.48).toFixed(1)}" rx="${(bh * 0.2).toFixed(1)}"/>
-              <text x="${(x + hw / 2).toFixed(1)}" y="${(by + bh * 0.32).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(9, bh * 0.36).toFixed(1)}">${k}</text></g>`);
-          });
+          const pair = [n, n + 1].filter((k) => k <= r.to && !miss.has(k));
+          if (!pair.length) continue;
+          const ids = pair.map((k) => `${r.row}${k}`);
+          const on = ids.some((id) => picked.has(id));
+          const isMain = ids.includes(main);
+          const busy = ids.some((id) => busySet.has(id));
+          const was = (set) => set && ids.some((id) => set.has(id));
+          const cls = `${on ? ' on' : ''}${isMain ? ' main' : ''}${busy ? ' busy' : ''}${on && prevOn && !was(prevOn) ? ' pop' : ''}${busy && prevBusy && !was(prevBusy) ? ' now-busy' : ''}`;
+          const span = cw * 2;
+          const bw = span * 0.62, bh = rh * 0.62;
+          const bx = grid.x(n) + (span - bw) / 2, by = y + (rh - bh) / 2;
+          const arm = bw * 0.07;
+          const f = (v) => v.toFixed(1);
+          g += `<g class="sp-seat bean${cls}" data-s="${esc(ids[0])}">
+            <rect class="sb" x="${f(bx + arm * 0.6)}" y="${f(by)}" width="${f(bw - arm * 1.2)}" height="${f(bh * 0.7)}" rx="${f(bh * 0.16)}"/>
+            <rect class="sd" x="${f(bx)}" y="${f(by + bh * 0.45)}" width="${f(arm)}" height="${f(bh * 0.55)}" rx="${f(arm / 2)}"/>
+            <rect class="sd" x="${f(bx + bw - arm)}" y="${f(by + bh * 0.45)}" width="${f(arm)}" height="${f(bh * 0.55)}" rx="${f(arm / 2)}"/>
+            <rect class="sd" x="${f(bx)}" y="${f(by + bh * 0.78)}" width="${f(bw)}" height="${f(bh * 0.22)}" rx="${f(bh * 0.08)}"/>
+            <text x="${f(bx + bw / 2)}" y="${f(by + bh * 0.35)}" dy=".35em" text-anchor="middle" font-size="${Math.min(8.5, bh * 0.36).toFixed(1)}">${pair.join('–')}</text></g>`;
         }
         return;
       }
