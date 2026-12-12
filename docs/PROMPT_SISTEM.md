@@ -146,6 +146,9 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 - Tag pada kad: oren "sedang tambah" + isi troli live; merah "tak jadi tambah" (90 s); "Pesanan ke-2 penonton ini".
 - Selepas bayaran: kad meluncur keluar dengan "+RM", kaunter beranimasi, skrin "Terima kasih!".
 - Skrin muat semula sendiri bila server dikemas kini (event `build`).
+- Butang **📜 Sejarah**: sejarah pesanan hari ini/semalam dengan ringkasan (pesanan, dibayar, QR, tunai, batal),
+  carian nombor/kerusi/nama, tapis status, ketik untuk butiran (item, masa setiap langkah, runner, pengutip bayaran,
+  tukar kerusi, sebab batal). Lebih lama dari semalam: Admin sahaja.
 
 ## 9. Admin (`/admin`, PIN admin)
 
@@ -190,6 +193,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 - Staff:
   - `GET /api/staff/orders` (dikira sekali dan dikongsi semua skrin, cache 1 s, dibuang setiap perubahan);
   - `POST /api/staff/orders/:id/{advance,deliver,delay,ack-nudge,cancel}`;
+  - `GET /api/staff/history?day=today|yesterday&status=active|delivered|cancelled&q=`;
   - `GET /api/staff/config`, `/duitnow`.
 - Admin: `/api/admin/{overview,report,trend,import,orders,orders.csv,menu...,halls,staff,settings,poster,
   duitnow,backup.db,clear-test-data,scan-key/rotate,qr.svg}`.

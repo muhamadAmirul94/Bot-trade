@@ -357,6 +357,21 @@ function createApp(config) {
   const duitnowFile = path.join(dataDir, 'duitnow');
   // QR bayaran tidak wajib: staff boleh guna QR sendiri. Skrin staff tanya sama ada admin ada muat naik satu.
   // Tetapan yang skrin staff perlukan.
+  // Sejarah pesanan untuk staff: hari ini atau semalam sahaja (tapis nombor/kerusi/nama, status).
+  api.get('/staff/history', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    const back = req.query.day === 'yesterday' ? 1 : 0;
+    const d = L.localDateString(new Date(now().getTime() - back * 86400000));
+    const st = ['active', 'delivered', 'cancelled'].includes(req.query.status) ? req.query.status : '';
+    const r = O.orderHistory(db, { from: d, to: d, q: String(req.query.q || '').slice(0, 40), status: st, limit: 500 });
+    const all = O.orderHistory(db, { from: d, to: d, limit: 5000 }).orders;
+    const sum = { orders: 0, cents: 0, qr: 0, cash: 0, cancelled: 0 };
+    for (const o of all) {
+      if (o.status === 'cancelled') { sum.cancelled++; continue; }
+      sum.orders++;
+      if (o.status === 'delivered' && o.paid) { sum.cents += o.total_cents; sum[o.paid_method === 'cash' ? 'cash' : 'qr'] += o.total_cents; }
+    }
+    res.json({ date: d, sum, more: r.more, orders: r.orders.map(({ device, ...o }) => o) });
+  }));
   api.get('/staff/config', requireRole('kitchen', 'runner'), (req, res) => { const s = getSettings(db); res.json({ voice: !!s.staff_voice, big: s.big_order_items, overdue: s.unstarted_alert_minutes }); });
   api.get('/staff/duitnow/status', requireRole('kitchen', 'runner'), (req, res) => res.json({ uploaded: fs.existsSync(duitnowFile) }));
   api.get('/staff/duitnow', requireRole('kitchen', 'runner'), (req, res) => {

@@ -195,6 +195,23 @@ test('tiada orang: batal dan sekat kerusi', async (t) => {
   assert.match(csv.text, /Tarikh & masa/);
   assert.match(csv.text, /Batal oleh/);
   assert.equal(csv.text.trim().split('\n').length, 3);
+
+  // Sejarah untuk staff (skrin /dapur): hari ini sahaja, tapis, ringkasan; tiada id telefon; perlu log masuk.
+  let sh = await runner('GET', '/api/staff/history');
+  assert.equal(sh.status, 200);
+  assert.equal(sh.body.date, '2026-12-14');
+  assert.equal(sh.body.orders.length, 2);
+  assert.equal(sh.body.sum.cancelled, 1);
+  assert.equal(sh.body.sum.orders, 1);
+  assert.ok(!('device' in sh.body.orders[0]));
+  sh = await runner('GET', '/api/staff/history?status=cancelled');
+  assert.deepEqual(sh.body.orders.map((x) => x.id), [id]);
+  sh = await runner('GET', '/api/staff/history?q=b2');
+  assert.deepEqual(sh.body.orders.map((x) => x.seat), ['B2']);
+  sh = await runner('GET', '/api/staff/history?day=yesterday');
+  assert.equal(sh.body.date, '2026-12-13');
+  assert.equal(sh.body.orders.length, 0);
+  assert.equal((await guest('GET', '/api/staff/history')).status, 401);
 });
 
 test('dapur penuh menolak pesanan baru', async (t) => {

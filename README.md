@@ -296,3 +296,11 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - **Dalam perjalanan** (`deliver`): berjalan sepanjang bar sambil bawa dulang (popcorn + air).
 - **Sampai** (`cheer`): angkat tangan dan melompat, popcorn meletup.
 - Semasa diterima / disediakan / siap, maskot berdiri di tengah langkah semasa (tidak berjalan). `SP.popMascot(mode, saiz)` dalam common.js; semua animasi SMIL (jalan di Safari iPhone) dan dimatikan bila "Kurangkan gerakan".
+
+## Sejarah pesanan di skrin staff
+
+- Butang **📜 Sejarah** di bar atas skrin staff (dan "Lihat semua sejarah pesanan hari ini" di bawah senarai Selesai 30 minit).
+- Hari ini / Semalam sahaja (sejarah lebih lama di Admin). Ringkasan: bilangan pesanan, jumlah dibayar, QR, tunai, dibatalkan.
+- Cari nombor pesanan (A012 / 12), kerusi (E13), baris (E) atau nama penonton. Tapis Semua / Aktif / Sampai / Dibatalkan.
+- Ketik satu pesanan untuk butiran: item dengan pilihan, nota, masa setiap langkah, runner dan siapa terima bayaran, masa tambahan, tukar kerusi, sebab batal.
+- Kemas kini sendiri semasa panel dibuka. Endpoint `GET /api/staff/history?day=today|yesterday&status=&q=` (log masuk staff, tanpa id telefon).

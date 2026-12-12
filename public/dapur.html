@@ -21,6 +21,7 @@
     <button class="btn small ghost lang" id="lang" type="button">EN</button>
     <button class="btn small primary" id="sound">Hidupkan bunyi</button>
     <button class="btn small ghost" id="voice" type="button"></button>
+    <button class="btn small ghost" id="histBtn" type="button">📜 <span data-i18n>Sejarah</span></button>
     <span class="small muted" id="me"></span>
     <button class="btn small ghost" id="logout" data-i18n>Log keluar</button>
   </div>
@@ -50,7 +51,27 @@
 <details class="done-list">
   <summary class="muted" data-i18n>Selesai 30 minit terakhir</summary>
   <div id="done" class="stack" style="margin-top:10px"></div>
+  <button class="btn ghost small" id="histMore" type="button" style="margin-top:10px">📜 <span data-i18n>Lihat semua sejarah pesanan hari ini</span></button>
 </details>
+
+<!-- Sejarah pesanan (hari ini / semalam): cari, tapis, ketik untuk butiran -->
+<div id="histPanel" class="sheet-bg hist-bg" hidden role="dialog" aria-modal="true" aria-labelledby="hsTitle">
+  <div class="sheet hist-sheet">
+    <div class="hs-head">
+      <h2 id="hsTitle" data-i18n>Sejarah pesanan</h2>
+      <button class="btn small ghost" id="hsClose" type="button" aria-label="Tutup">✕</button>
+    </div>
+    <div class="chips hs-day" id="hsDay">
+      <button type="button" data-day="today" class="on" data-i18n>Hari ini</button><button type="button" data-day="yesterday" data-i18n>Semalam</button>
+    </div>
+    <div class="hs-sum" id="hsSum"></div>
+    <input class="input" id="hsQ" type="search" maxlength="40" autocomplete="off" placeholder="Cari no. pesanan, kerusi atau nama" data-i18n-ph>
+    <div class="chips hs-st" id="hsSt">
+      <button type="button" data-st="" class="on" data-i18n>Semua</button><button type="button" data-st="active" data-i18n>Aktif</button><button type="button" data-st="delivered" data-i18n>Sampai</button><button type="button" data-st="cancelled" data-i18n>Dibatalkan</button>
+    </div>
+    <div id="hsList" class="hs-list"></div>
+  </div>
+</div>
 
 <!-- Paparan QR untuk penonton -->
 <div id="qrPanel" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;display:grid;place-items:center;padding:16px">
@@ -661,7 +682,75 @@
         ${o.status === 'delivered' ? `${t('sampai')} ${esc(clock(o.delivered_at))}, ${esc(PAY_LABEL[o.paid_method] || '')} ${rm(o.total_cents)}` : `${o.cancelled_by_customer ? `${t('dibatalkan penonton')} (${esc(cxReason(o.cancel_reason))})` : `${t('batal')} (${esc(t(o.cancel_reason || ''))})`}`}</div>`).join('') ||
       `<div class="muted small">${t('Tiada.')}</div>`;
     markAdding();
+    hsRefresh();
   }
+
+  // ---------- Sejarah pesanan ----------
+  const HS_STAT = { new: 'Baru', preparing: 'Sedang sedia', ready: 'Siap', on_the_way: 'Dalam perjalanan', delivered: 'Sampai', cancelled: 'Dibatalkan' };
+  const hs = { day: 'today', st: '', q: '', open: new Set(), timer: null, seq: 0 };
+  const hsTime = (ts) => (ts ? esc(clock(ts)) : '');
+  function hsRow(o) {
+    const open = hs.open.has(o.id);
+    const steps = [['Dibuat', o.times.created], ['Mula sedia', o.times.preparing], ['Siap', o.times.ready], ['Dibawa', o.times.on_the_way], ['Sampai', o.times.delivered], ['Dibatalkan', o.times.cancelled]].filter((x) => x[1]);
+    const who = [o.runner_name && `🏃 ${esc(o.runner_name)}`, o.collector_name && o.paid ? `💰 ${esc(o.collector_name)}` : ''].filter(Boolean).join(' · ');
+    return `<div class="hs-row st-${o.status}${open ? ' open' : ''}" data-hs="${o.id}">
+      <button type="button" class="hs-main" aria-expanded="${open}">
+        <b class="hs-no">#${esc(o.number)}</b>
+        <span class="hs-tm">${hsTime(o.created_at)}</span>
+        <span class="hs-where"><b>${esc(o.seat)}</b> <small>${esc(o.hall_name)}</small>${o.customer_name ? ` <small>· ${esc(o.customer_name)}</small>` : ''}</span>
+        <span class="hs-rm">${rm(o.total_cents)} <small>${o.payment_method === 'cash' ? t('Tunai') : 'QR'}</small></span>
+        <span class="hs-pill">${t(HS_STAT[o.status] || o.status)}</span>
+      </button>
+      ${open ? `<div class="hs-det">
+        ${itemList(o)}
+        ${o.note ? `<div class="small">📝 ${esc(o.note)}</div>` : ''}
+        <div class="hs-tl">${steps.map(([k, v]) => `<span><small>${t(k)}</small><b>${hsTime(v)}</b></span>`).join('')}</div>
+        ${who ? `<div class="small">${who}</div>` : ''}
+        ${o.extra_minutes ? `<div class="small">⏱️ +${o.extra_minutes} min ${esc(t(o.delay_note || ''))}</div>` : ''}
+        ${(o.moves || []).map((m) => `<div class="small">🔄 ${hsTime(m.at)} ${esc(m.from || '')} → ${esc(m.to || o.seat)}</div>`).join('')}
+        ${o.status === 'cancelled' ? `<div class="small hs-cx">❌ ${o.cancelled_by_customer ? `${t('dibatalkan penonton')}: ${esc(cxReason(o.cancel_reason))}` : `${esc(t(o.cancel_reason || ''))}${o.canceller_name ? ` (${esc(o.canceller_name)})` : ''}`}</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }
+  let hsData = null;
+  function hsPaint() {
+    if (!hsData) return;
+    const m = hsData.sum;
+    $('hsSum').innerHTML = `<span><b>${m.orders}</b> ${t('pesanan')}</span><span><b>${rm(m.cents)}</b> ${t('dibayar')}</span><span>QR <b>${rm(m.qr)}</b></span><span>${t('Tunai')} <b>${rm(m.cash)}</b></span>${m.cancelled ? `<span>${t('Dibatalkan')} <b>${m.cancelled}</b></span>` : ''}`;
+    $('hsList').innerHTML = hsData.orders.map(hsRow).join('') || `<div class="muted small hs-empty">${t('Tiada pesanan.')}</div>`;
+  }
+  async function hsLoad() {
+    const n = ++hs.seq;
+    try {
+      const d = await api(`/api/staff/history?day=${hs.day}&status=${hs.st}&q=${encodeURIComponent(hs.q)}`);
+      if (n === hs.seq) { hsData = d; hsPaint(); }
+    } catch (e) { if (n === hs.seq) $('hsList').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  }
+  function hsOpen() { $('histPanel').hidden = false; hsLoad(); }
+  $('histBtn').addEventListener('click', hsOpen);
+  $('histMore').addEventListener('click', hsOpen);
+  $('hsClose').addEventListener('click', () => { $('histPanel').hidden = true; });
+  $('histPanel').addEventListener('click', (e) => {
+    if (e.target === $('histPanel')) { $('histPanel').hidden = true; return; }
+    const d = e.target.closest('[data-day]');
+    const st = e.target.closest('[data-st]');
+    if (d || st) {
+      const b = d || st;
+      b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      if (d) hs.day = d.dataset.day; else hs.st = st.dataset.st;
+      hsLoad(); return;
+    }
+    const row = e.target.closest('.hs-main');
+    if (row) {
+      const id = Number(row.parentElement.dataset.hs);
+      if (hs.open.has(id)) hs.open.delete(id); else hs.open.add(id);
+      hsPaint();
+    }
+  });
+  $('hsQ').addEventListener('input', () => { clearTimeout(hs.timer); hs.timer = setTimeout(() => { hs.q = $('hsQ').value.trim(); hsLoad(); }, 250); });
+  // Pesanan berubah semasa panel terbuka: muat semula (digabung).
+  let hsLive = null;
+  const hsRefresh = () => { if ($('histPanel').hidden || hs.day !== 'today' || hsLive) return; hsLive = setTimeout(() => { hsLive = null; hsLoad(); }, 1500); };
 
   const board = SP.staffBoard({ render, onError: (m) => { $('err').textContent = m; $('err').hidden = !m; $('live').classList.toggle('off', !!m); } });
   board.me().then((u) => { me = u; $('me').textContent = u ? u.name : ''; board.refresh(); });
