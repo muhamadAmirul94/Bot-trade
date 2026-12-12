@@ -86,6 +86,8 @@ sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh sekarang   # hantar sekaran
 sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh status     # jadual + hantaran terakhir
 ```
 
+Setiap kali `pasang.sh` dijalankan dengan kod baru, `docs/PROMPT_SISTEM.md` (prompt penuh sistem untuk AI) dan senarai perubahan baru turut dihantar ke bot Telegram yang sama.
+
 Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo bash /opt/scanpesan/pasang/linux/pulih.sh justscan-backup-....tar.gz`. Pangkalan data, gambar menu dan QR DuitNow dipulihkan sekali.
 
 ## Tetapan (environment variables)

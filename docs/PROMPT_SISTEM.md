@@ -233,6 +233,9 @@ dibuktikan dengan token pesanan (`safeEqual`).
 - Backup luar server: `backup-luar.sh telegram|rclone|sekarang|status|buang`. Ia hantar `.tar.gz`
   (app.db + gambar + QR, tanpa PIN) setiap malam 03:30 waktu Malaysia ke bot Telegram pemilik (sudah aktif).
 - Pulih: `sudo bash pasang/linux/pulih.sh <fail.db | fail.tar.gz>`.
+- Setiap kali `pasang.sh` dijalankan dengan kod baru, fail prompt ini (`docs/PROMPT_SISTEM.md`) + senarai commit
+  baru dihantar ke bot Telegram yang sama (`backup-luar.sh kemaskini`). Versi terakhir dihantar disimpan dalam
+  `/var/lib/scanpesan-prompt-rev`; jalankan semula tanpa kod baru = tidak dihantar.
 
 ## 14. Prestasi (diuji 11 Dis 2026)
 
@@ -246,5 +249,6 @@ Jalankan `npm run stress` (atau `--kilat`) selepas sebarang perubahan pada lalua
 2. Setiap teks baru BM mesti ada terjemahan EN dalam `public/js/i18n.js` / `server/i18n.js`.
 3. Tambah/kemas kini ujian dalam `test/`; jalankan `npm test` (semua mesti lulus).
 4. Semak visual dengan Playwright (telefon iPhone + iPad landscape untuk staff), tiada `pageerror`.
-5. Kemas kini `README.md` untuk ciri baru.
+5. Kemas kini `README.md` **dan fail prompt ini** untuk setiap ciri baru (ia dihantar ke Telegram pemilik selepas
+   setiap kemas kini, jadi mesti sentiasa tepat).
 6. Commit ke branch kerja, push, beri arahan kemas kini server kepada pemilik.

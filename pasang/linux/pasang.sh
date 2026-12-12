@@ -204,3 +204,23 @@ echo "Arahan berguna:"
 echo "  Log sistem   : journalctl -u scanpesan -f"
 echo "  Mula semula  : sudo systemctl restart scanpesan"
 echo "  Pulih backup : sudo bash $APP/pasang/linux/pulih.sh fail-backup.db"
+
+# ---------- Hantar prompt sistem terkini ke bot Telegram (jika backup Telegram disediakan) ----------
+if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf && [ -f "$APP/docs/PROMPT_SISTEM.md" ]; then
+  g() { git -c safe.directory='*' -C "$SRC" "$@" 2>/dev/null; }
+  rev="$(g rev-parse --short HEAD || true)"
+  state=/var/lib/scanpesan-prompt-rev
+  last="$(cat "$state" 2>/dev/null || true)"
+  if [ -n "$rev" ] && [ "$rev" = "$last" ]; then
+    echo "Prompt sistem: tiada kemas kini baru sejak hantaran lepas ($rev)."
+  else
+    if [ -n "$last" ] && g cat-file -e "$last"; then log="$(g log --format='• %s' "$last..HEAD" | head -15)"; else log="$(g log --format='• %s' -5)"; fi
+    caption="📘 Prompt sistem JustScan · versi ${rev:-?} · $(TZ=Asia/Kuala_Lumpur date '+%d/%m/%Y %H:%M')"
+    [ -n "$log" ] && caption="$caption"$'\n\nKemas kini:\n'"$log"
+    if bash "$APP/pasang/linux/backup-luar.sh" kemaskini "$APP/docs/PROMPT_SISTEM.md" "$caption"; then
+      [ -n "$rev" ] && { mkdir -p /var/lib; echo "$rev" > "$state"; }
+    else
+      echo "(Tak dapat hantar prompt ke Telegram. Sistem tetap dikemas kini.)"
+    fi
+  fi
+fi
