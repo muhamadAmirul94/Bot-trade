@@ -148,6 +148,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   `.hc-far`/`.hc-near`), awan, matahari berdenyut, kilauan cahaya lalu di skrin (`.hc-sweep`), cahaya projektor
   berkelip (`.hc-beam`) + habuk terapung (`.hc-dust`, kad dipilih sahaja). Kad dipilih bergerak lebih laju dan terang.
   Setiap kad mula pada fasa berbeza (`--i`). Dimatikan untuk "kurangkan gerakan".
+- Pelan pilih kerusi (`SP.seatPlan`, juga tukar kerusi): baris jenis Beanie dilukis sebagai beanbag ungu, satu beanbag = dua nombor (1·2, 3·4, 5·6) dengan lorong antara beanbag; setiap separuh menyala sendiri ikut nombor tiket.
 - Bar bawah melekit: dewan/kerusi atau troli (bilangan, jumlah) + butang emas "Teruskan →"; mati sehingga sah;
   ikut safe-area. Butang hantar ada `.sending` (pusing) dan tidak boleh dihantar dua kali.
 - Menu: tab kategori melekit, kad produk 2 lajur (3 di tablet), lencana kuantiti, kawalan − n +.

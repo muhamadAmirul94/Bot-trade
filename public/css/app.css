@@ -1019,6 +1019,9 @@ body:not(.adding) .add-only, body.adding .new-only { display: none !important; }
 .sp-seat { pointer-events: none; }
 .sp-seat .sb { fill: #a3172f; }
 .sp-seat .sd { fill: #650f1f; }
+.sp-seat.bean .sb { fill: #c995c0; }
+.sp-seat.bean .sd { fill: #9c6a94; }
+.sp-seat.bean text { fill: #4a2a45; fill-opacity: 1; }
 .sp-seat text { fill: #ffd6dd; fill-opacity: .8; font-weight: 700; pointer-events: none; }
 .sp-seat.on .sb { fill: #ffcc33; }
 .sp-seat.on .sd { fill: #d9a400; }

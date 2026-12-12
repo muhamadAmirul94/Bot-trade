@@ -554,8 +554,18 @@
     const W = 340, side = 20, top = 22;
     const grid = seatGrid(rows, W, side);
     const cw = grid.cw;
-    const rh = Math.min(22, Math.max(14, cw * 1.15));
+    const isBean = (r) => /beanie|bean bag|beanbag/i.test(r.type || '');
+    const allBean = rows.length && rows.every(isBean);
+    const rh = allBean ? Math.min(34, Math.max(22, 200 / rows.length)) : Math.min(22, Math.max(14, cw * 1.15));
     const H = top + rows.length * rh + 6;
+    const cell = (r, n, miss, y, draw) => {
+      if (miss.has(n)) return '';
+      const id = `${r.row}${n}`;
+      const on = picked.has(id);
+      const busy = busySet.has(id);
+      const cls = `${on ? ' on' : ''}${id === main ? ' main' : ''}${busy ? ' busy' : ''}${on && prevOn && !prevOn.has(id) ? ' pop' : ''}${busy && prevBusy && !prevBusy.has(id) ? ' now-busy' : ''}`;
+      return draw(id, cls);
+    };
     let g = '';
     rows.forEach((r, i) => {
       const y = top + i * rh;
@@ -563,16 +573,32 @@
       const mine = r.row === row;
       g += `<text x="${side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
       g += `<text x="${W - side / 2}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800" fill="${mine ? '#ffcc33' : '#8c7d83'}">${esc(r.row)}</text>`;
+      if (isBean(r)) {
+        // Beanie: satu beanbag = dua nombor (1-2, 3-4, 5-6). Dilukis sebagai satu beanbag lebar
+        // dibahagi dua; setiap separuh menyala sendiri ikut nombor tiket.
+        for (let n = r.from; n <= r.to; n += 2) {
+          const pair = [n, n + 1].filter((k) => k <= r.to);
+          const bx = grid.x(n) + cw * 0.14;
+          const bw = cw * pair.length - cw * 0.28;
+          const hw = (bw - 0.6) / pair.length;
+          const by = y + 2, bh = rh - 4;
+          pair.forEach((k, j) => {
+            const x = bx + j * (hw + 0.6);
+            g += cell(r, k, miss, y, (id, cls) => `<g class="sp-seat bean${cls}" data-s="${esc(id)}">
+              <rect class="sb" x="${x.toFixed(1)}" y="${by.toFixed(1)}" width="${hw.toFixed(1)}" height="${(bh * 0.66).toFixed(1)}" rx="${(bh * 0.28).toFixed(1)}"/>
+              <rect class="sd" x="${x.toFixed(1)}" y="${(by + bh * 0.52).toFixed(1)}" width="${hw.toFixed(1)}" height="${(bh * 0.48).toFixed(1)}" rx="${(bh * 0.2).toFixed(1)}"/>
+              <text x="${(x + hw / 2).toFixed(1)}" y="${(by + bh * 0.32).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(9, bh * 0.36).toFixed(1)}">${k}</text></g>`);
+          });
+        }
+        return;
+      }
       for (let n = r.from; n <= r.to; n++) {
-        if (miss.has(n)) continue;
-        const id = `${r.row}${n}`;
-        const on = picked.has(id);
-        const busy = busySet.has(id);
-        const x = grid.x(n);
-        const cls = `${on ? ' on' : ''}${id === main ? ' main' : ''}${busy ? ' busy' : ''}${on && prevOn && !prevOn.has(id) ? ' pop' : ''}${busy && prevBusy && !prevBusy.has(id) ? ' now-busy' : ''}`;
-        g += `<g class="sp-seat${cls}" data-s="${esc(id)}">
+        g += cell(r, n, miss, y, (id, cls) => {
+          const x = grid.x(n);
+          return `<g class="sp-seat${cls}" data-s="${esc(id)}">
           ${seatIcon(x + 1.1, y + 1.5, cw - 2.2, rh - 3, '', '', ['sb', 'sd'])}
           ${cw >= 11 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + 1.5 + (rh - 3) * 0.36).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(7.5, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
+        });
       }
     });
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
