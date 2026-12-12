@@ -27,6 +27,14 @@ Buka `http://localhost:3000`.
 
 Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa dipilih ikut tetapan telefon, dan butang **EN / BM** di bahagian atas boleh menukarnya. Poster dicetak dalam kedua-dua bahasa. Teks Inggeris ada dalam `public/js/i18n.js` (halaman) dan `server/i18n.js` (mesej ralat). Panel admin kekal dalam BM.
 
+## Rupa telefon penonton (premium sinematik)
+
+- Tema gelap #101014 / emas #FFCE35 / merah #99152D, fon Plus Jakarta Sans (fail sendiri di `public/fonts/`).
+- **Banner promo**: letak gambar (.jpg/.png/.webp) dalam `public/img/promo/` — terus keluar di karusel atas
+  (maks 8, susun ikut nama fail, contoh `01-royale.jpg`). Item "Paling laris" yang ada gambar juga ditunjuk.
+- Kad dewan ilustrasi pawagam 3D, penunjuk 4 langkah, bar bawah emas, kad menu, checkout dan jejak 4 peringkat.
+- CSS dihadkan pada `body.home` / `body.track`; skrin staff dan admin tidak berubah.
+
 ## Gambar, poster dan animasi
 
 - **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, pizza, kentang goreng, air dan lain-lain), jadi item baru terus ada gambar.

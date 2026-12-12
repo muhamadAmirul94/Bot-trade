@@ -1,12 +1,12 @@
 (function () {
   const { esc, rm, clock, api, PAY_LABEL, t } = window.SP;
   const $ = (id) => document.getElementById(id);
-  $('logo').innerHTML = SP.LOGO;
+  $('logo').innerHTML = SP.POPCORN;
 
   const q = new URLSearchParams(location.search);
   const id = q.get('id');
   const tok = q.get('t');
-  SP.loadingMascot(document.getElementById('loading'));
+  $('loadPop').insertAdjacentHTML('afterbegin', SP.POPCORN);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   SP.popcornSky($('pops'));
@@ -17,7 +17,14 @@
     { key: 'on_the_way', label: t('Runner dalam perjalanan') },
     { key: 'delivered', label: t('Sampai di kerusi') },
   ];
-  const STEP_OF = { new: 0, preparing: 1, ready: 1, on_the_way: 2, delivered: 3, cancelled: -1 };
+  const STEP_OF = { new: 0, preparing: 1, ready: 2, on_the_way: 2, delivered: 3, cancelled: -1 };
+  // Penjejak 4 peringkat (ikon): Diterima, Disediakan, Sedia dihantar (siap + dalam perjalanan), Sampai.
+  const TRK = [
+    { label: t('Pesanan diterima'), ico: '<path d="M7 3h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6M9 16h3"/>' },
+    { label: t('Sedang disediakan'), ico: '<path d="M4 11h16v2a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M9 7c0-1.5 1-2 1-3.5M13 7c0-1.5 1-2 1-3.5M2 11h20"/>' },
+    { label: t('Sedia dihantar'), ico: '<circle cx="14" cy="5" r="2"/><path d="M8 21l3-6 3 2v4M11 15l1-5 4 2 3-1M12 10l-4 1-2 3"/>' },
+    { label: t('Sampai'), ico: '<path d="M5 12.5l4.5 4.5L19 7.5"/>' },
+  ];
   const TEXT = {
     new: t('Candy bar dah terima pesanan anda.'),
     preparing: t('Makanan anda sedang disediakan.'),
@@ -457,6 +464,13 @@
     [...$('prog').children].forEach((s, i) => {
       s.className = step < 0 ? '' : i < step || done ? 'done' : i === step ? 'now' : '';
     });
+    $('trk').hidden = step < 0;
+    $('trk').innerHTML = TRK.map((k, i) => {
+      const cls = i < step || done ? 'done' : i === step ? 'now' : '';
+      const sub = i === 2 && o.status === 'on_the_way' ? `<small>${esc(t('Runner dalam perjalanan'))}</small>` : '';
+      return `<li class="${cls}"${i === step && !done ? ' aria-current="step"' : ''}><span class="tk-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${k.ico}</svg></span><span>${esc(k.label)}${sub}</span></li>`;
+    }).join('');
+    document.querySelectorAll('#stepper li').forEach((li) => { if (li.dataset.st === '3') li.className = done ? 'done' : 'now'; });
     // Popcorn berjalan di hujung bar hijau; bila sampai, melompat di hujung.
     const walk = $('progWalk');
     walk.hidden = step < 0;
@@ -580,9 +594,11 @@
     $('payTag').textContent = PAY_LABEL[o.payment_method];
     $('payTag').className = `tag ${o.payment_method}`;
 
+    // Garis masa terperinci: siap masih di baris "sedang sedia" sehingga runner ambil.
+    const tlStep = { new: 0, preparing: 1, ready: 1, on_the_way: 2, delivered: 3 }[o.status] ?? -1;
     $('tl').innerHTML = STEPS.map((s, i) => {
       const ts = o.times[s.key];
-      const cls = step < 0 ? (ts ? 'done' : '') : i < step || done ? 'done' : i === step ? 'now' : '';
+      const cls = tlStep < 0 ? (ts ? 'done' : '') : i < tlStep || done ? 'done' : i === tlStep ? 'now' : '';
       return `<li class="${cls}"><span>${esc(s.label)}</span><span>${ts ? esc(clock(ts)) : ''}</span></li>`;
     }).join('');
 

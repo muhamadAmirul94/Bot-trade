@@ -122,6 +122,26 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 8. **Warna kerusi selepas hantar**: hijau = sampai; ungu = pesanan ke-2 ke kerusi sama; merah jambu = ke-3 dan
    seterusnya.
 
+### Reka bentuk premium sinematik (telefon penonton, Dis 2026)
+- Palet: latar #101014, panel #202026, emas #FFCE35, merah baldu #99152D, putih. Fon **Plus Jakarta Sans**
+  disimpan sendiri di `public/fonts/` (tiada CDN). Semua CSS baru di hujung `public/css/app.css`, dihadkan
+  pada `body.home` (index) dan `body.track` (order) supaya skrin staff/admin tak berubah.
+- Header padat: ikon popcorn (`SP.POPCORN`), nama pawagam, suis bahasa BM | EN (`.lang-seg`).
+- Penunjuk 4 langkah (`#stepper`): Dewan & Kerusi → Menu → Pembayaran → Jejak Pesanan.
+- **Karusel promo**: gambar dalam `public/img/promo/` (dihantar oleh `GET /api/public/promos`, maks 8, ikut
+  nama fail) + 2 item "Paling laris" yang ada gambar + slaid info. Auto-tukar 5 saat, titik, leret.
+  Nak tambah promo: letak fail .jpg/.png/.webp dalam folder itu.
+- Kad dewan: ilustrasi SVG pawagam 3D (skrin melengkung, langsir, baris kerusi, bean bag untuk dewan beanie),
+  nombor dewan diambil dari nama, jumlah kerusi dari pelan; 2 lajur; sempadan emas + tanda ✓ beranimasi.
+- Bar bawah melekit: dewan/kerusi atau troli (bilangan, jumlah) + butang emas "Teruskan →"; mati sehingga sah;
+  ikut safe-area. Butang hantar ada `.sending` (pusing) dan tidak boleh dihantar dua kali.
+- Menu: tab kategori melekit, kad produk 2 lajur (3 di tablet), lencana kuantiti, kawalan − n +.
+- Checkout: kotak Dewan/Kerusi/Nama (`#coWhere`), ringkasan, pilihan bayar dengan ikon.
+- Jejak: 4 peringkat `#trk` (Diterima, Sedang disediakan, Sedia dihantar, Sampai); `on_the_way` = peringkat 3
+  dengan sub-label "Runner dalam perjalanan".
+- Rangka (skeleton) semasa memuat, loader popcorn, semua animasi ikut "kurangkan gerakan".
+- Titik semak git sebelum reka bentuk ini: tag tempatan `pra-redesign-ui` (commit df75755).
+
 ## 8. Skrin staff (`/dapur`, tablet atau telefon)
 
 - Log masuk: nama sendiri + PIN staff. Tekan "Hidupkan bunyi".

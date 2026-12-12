@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0b0c">
+<meta name="theme-color" content="#101014">
+<link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <title>Jejak Pesanan</title>
 <link rel="stylesheet" href="/css/app.css">
 </head>
@@ -14,9 +15,20 @@
   <div class="beam l"></div><div class="beam r"></div>
   <div class="pops" id="pops"></div>
 </div>
+<header class="app-head">
+  <div class="ah-in">
+    <div class="ah-brand"><span class="ah-logo" id="logo"></span><span class="ah-name"><b>Just<em>Scan</em></b><small class="cinema-name" data-cinema hidden></small></span></div>
+    <button class="lang lang-seg" id="lang" type="button">EN</button>
+  </div>
+</header>
 <main class="wrap" style="padding-bottom:32px">
-  <div class="brand"><div class="brand-mark" id="logo"></div><div class="brand-name"><b class="cinema-name" data-cinema hidden></b><b data-i18n>Menu Wayang</b></div><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
-  <div id="loading" class="empty" data-i18n>Memuatkan pesanan…</div>
+  <ol class="stepper" id="stepper" aria-label="Langkah" data-i18n-label>
+    <li data-st="0" class="done"><i aria-hidden="true"></i><span data-i18n>Dewan &amp; Kerusi</span></li>
+    <li data-st="1" class="done"><i aria-hidden="true"></i><span data-i18n>Menu</span></li>
+    <li data-st="2" class="done"><i aria-hidden="true"></i><span data-i18n>Pembayaran</span></li>
+    <li data-st="3" class="now" aria-current="step"><i aria-hidden="true"></i><span data-i18n>Jejak Pesanan</span></li>
+  </ol>
+  <div id="loading" class="pop-loader track-loader" role="status"><span class="pl-bucket" aria-hidden="true" id="loadPop"><i></i><i></i><i></i></span><span data-i18n>Memuatkan pesanan…</span></div>
   <p id="err" class="error" hidden></p>
 
   <div id="view" hidden>
@@ -38,6 +50,7 @@
         <div class="prog" id="prog"><span></span><span></span><span></span><span></span></div>
         <div class="prog-walk" id="progWalk" hidden><div class="pw-lane"><span class="pw-pop"><span class="pw-trail" aria-hidden="true"><i></i><i></i><i></i></span><span class="pw-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pw-hop">🍿</span></span></div></div>
       </div>
+      <ol class="trk" id="trk" aria-label="Status pesanan" data-i18n-label></ol>
       <button class="bell" id="bell" type="button" hidden></button>
     </section>
 

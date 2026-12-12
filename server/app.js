@@ -189,6 +189,13 @@ function createApp(config) {
     res.redirect(302, '/');
   });
   api.get('/public/pass', (req, res) => res.json(passInfo(req)));
+  // Gambar promosi untuk karusel halaman penonton: letak fail .jpg/.png/.webp dalam public/img/promo/
+  // (disusun ikut nama fail, cth. 01-royale.jpg, 02-combo.jpg).
+  api.get('/public/promos', (req, res) => {
+    let files = [];
+    try { files = fs.readdirSync(path.join(PUBLIC_DIR, 'img', 'promo')).filter((f) => /^[\w-]+\.(jpe?g|png|webp)$/i.test(f)).sort(); } catch { /* tiada folder */ }
+    res.set('Cache-Control', 'public, max-age=300').json(files.slice(0, 8).map((f) => `/img/promo/${f}`));
+  });
   api.get('/public/info', (req, res) => res.json({ cinema: getCinemaName(db), group_max: Math.max(1, getSettings(db).group_max_seats || 1) }));
 
   api.post('/public/orders', wrap((req, res) => {

@@ -3,15 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0b0c">
+<meta name="theme-color" content="#101014">
+<link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <title>Menu Wayang</title>
 <link rel="stylesheet" href="/css/app.css">
 </head>
 <body class="home">
-<!-- Latar: poster Royale sebagai tera air, popcorn terapung (hiasan sahaja). -->
-<div class="cine-bg poster-bg" aria-hidden="true"><div class="pops" id="pops"></div></div>
+<!-- Latar panggung gelap dengan cahaya ambien lembut (hiasan sahaja). -->
+<div class="cine-bg cine-dark" aria-hidden="true"><i class="amb a1"></i><i class="amb a2"></i><div class="pops" id="pops"></div></div>
+<header class="app-head">
+  <div class="ah-in">
+    <div class="ah-brand"><span class="ah-logo" id="logo"></span><span class="ah-name"><b>Just<em>Scan</em></b><small class="cinema-name" data-cinema hidden></small></span></div>
+    <button class="lang lang-seg" id="lang" type="button">EN</button>
+  </div>
+</header>
 <main class="wrap">
-  <div class="brand"><div class="brand-mark" id="logo"></div><div class="brand-name"><b class="cinema-name" data-cinema hidden></b><b data-i18n>Menu Wayang</b></div><button class="btn small ghost lang" id="lang" type="button">EN</button></div>
+  <ol class="stepper" id="stepper" aria-label="Langkah" data-i18n-label>
+    <li data-st="0"><i aria-hidden="true"></i><span data-i18n>Dewan &amp; Kerusi</span></li>
+    <li data-st="1"><i aria-hidden="true"></i><span data-i18n>Menu</span></li>
+    <li data-st="2"><i aria-hidden="true"></i><span data-i18n>Pembayaran</span></li>
+    <li data-st="3"><i aria-hidden="true"></i><span data-i18n>Jejak Pesanan</span></li>
+  </ol>
 
   <div class="closing" id="closing" role="status" aria-live="polite" hidden></div>
 
@@ -40,10 +52,16 @@
 
   <!-- Langkah 1: dewan & kerusi -->
   <section id="stepSeat">
-    <p class="small muted" data-i18n>Langkah 1 daripada 4</p>
-    <h1 style="font-size:24px" data-i18n>Hantar ke kerusi mana?</h1>
+    <!-- Karusel promosi: gambar promosi (public/img/promo) + menu paling laris (dari pangkalan data) -->
+    <section class="promo" id="promo" aria-roledescription="carousel" aria-label="Promosi" data-i18n-label hidden>
+      <div class="promo-track" id="promoTrack"></div>
+      <div class="promo-dots" id="promoDots" role="tablist"></div>
+    </section>
+    <h1 class="step-title" data-i18n>Hantar ke kerusi mana?</h1>
     <div class="label" id="hallLabel">Dewan yang sedang tayang</div>
-    <div id="halls" class="stack"><div class="empty" data-i18n>Memuatkan…</div></div>
+    <div id="halls" class="stack grid2 hall-grid" aria-busy="true">
+      <div class="hcard sk"></div><div class="hcard sk"></div><div class="hcard sk"></div><div class="hcard sk"></div>
+    </div>
     <div id="seatBox" hidden>
       <div class="label" data-i18n>Nombor kerusi (lihat tiket anda)</div>
       <div class="seat-in">
@@ -66,37 +84,37 @@
   <!-- Langkah 2: menu -->
   <div class="add-cancel-bar" id="addCancelBar" hidden><span id="addCancelTxt"></span><button class="btn small" id="addCancel" type="button" data-i18n>✕ Batal</button></div>
   <section id="stepMenu" hidden>
-    <div class="row between" style="margin-bottom:10px">
-      <h1 style="font-size:24px" data-i18n>Menu</h1>
-      <button class="chip" id="changeSeat" style="border:0" aria-label="Tukar kerusi"></button>
+    <div class="row between menu-head">
+      <h1 class="step-title" data-i18n>Menu</h1>
+      <button class="chip seat-chip" id="changeSeat" style="border:0" aria-label="Tukar kerusi"></button>
     </div>
-    <div class="tabs" id="tabs" role="tablist"></div>
-    <div id="items"></div>
+    <div class="tabs cat-nav" id="tabs" role="tablist"></div>
+    <div id="items" class="pgrid"></div>
   </section>
 
   <!-- Langkah 3: tambahan (add-on) -->
   <section id="stepAddon" hidden>
-    <button class="btn ghost small" id="addonBack" style="margin-bottom:12px" data-i18n>← Menu</button>
-    <p class="small muted" data-i18n>Langkah 3 daripada 4</p>
-    <h1 style="font-size:24px" data-i18n>Nak tambah apa-apa lagi?</h1>
+    <button class="btn ghost small back-btn" id="addonBack" data-i18n>← Menu</button>
+    <h1 class="step-title" data-i18n>Nak tambah apa-apa lagi?</h1>
     <p class="small muted" style="margin:4px 0 12px" data-i18n>Lengkapkan tontonan anda. Ketik + untuk tambah, atau teruskan.</p>
     <div class="addon-cart" id="addonCart"></div>
-    <div id="addonItems"></div>
+    <div id="addonItems" class="pgrid"></div>
     <button class="btn ghost block" id="addonSkip" type="button" style="margin-top:12px" data-i18n>Tak perlu, teruskan</button>
   </section>
 
   <!-- Langkah 4: sahkan -->
   <section id="stepConfirm" hidden>
-    <button class="btn ghost small" id="backToMenu" style="margin-bottom:12px" data-i18n>← Menu</button>
-    <p class="small muted" data-i18n>Langkah 4 daripada 4</p>
-    <h1 style="font-size:24px" class="new-only" data-i18n>Sahkan pesanan</h1><h1 style="font-size:24px" class="add-only" data-i18n>Sahkan item tambahan</h1>
-    <div style="margin-top:8px"><span class="chip" id="confirmSeat"></span></div>
-    <div class="card sum" id="summary" style="margin-top:14px"></div>
+    <button class="btn ghost small back-btn" id="backToMenu" data-i18n>← Menu</button>
+    <h1 class="step-title new-only" data-i18n>Sahkan pesanan</h1><h1 class="step-title add-only" data-i18n>Sahkan item tambahan</h1>
+    <div class="co-where" id="coWhere"></div>
+    <div style="margin-top:8px" hidden><span class="chip" id="confirmSeat"></span></div>
+    <div class="label co-label" data-i18n>Ringkasan pesanan</div>
+    <div class="card sum" id="summary"></div>
     <p class="ok add-only" id="addPayNote" style="margin-top:14px"></p>
     <div class="label new-only" data-i18n>Cara bayar (bila makanan sampai)</div>
     <div class="stack new-only" id="payOpts">
-      <button class="opt on" data-pay="qr" aria-pressed="true"><b>DuitNow QR</b><span class="radio"></span><small data-i18n>Imbas QR staff bila makanan sampai</small></button>
-      <button class="opt" data-pay="cash" aria-pressed="false"><b data-i18n>Tunai</b><span class="radio"></span><small id="cashNote">Sediakan duit kecil jika boleh</small></button>
+      <button class="opt pay-opt on" data-pay="qr" aria-pressed="true"><span class="pay-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 19v2" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><b>DuitNow QR</b><span class="radio"></span><small data-i18n>Imbas QR staff bila makanan sampai</small></button>
+      <button class="opt pay-opt" data-pay="cash" aria-pressed="false"><span class="pay-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9.5v5M18 9.5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b data-i18n>Tunai</b><span class="radio"></span><small id="cashNote">Sediakan duit kecil jika boleh</small></button>
     </div>
     <label class="field new-only" style="margin-top:14px"><span class="small muted" data-i18n>Nama anda (supaya runner boleh panggil)</span>
       <input class="input" id="custName" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="cth. Aina" data-i18n-ph></label>
@@ -139,7 +157,10 @@
   </div>
 </div>
 
-<div class="bar" id="bar"><div class="inner"><button class="btn primary" id="cta" disabled><span id="ctaL" data-i18n>Teruskan ke menu</span><span id="ctaR"></span></button></div></div>
+<div class="bar" id="bar"><div class="inner">
+  <div class="bar-info" id="barInfo" aria-live="polite"></div>
+  <button class="btn primary cta" id="cta" disabled><span id="ctaL" data-i18n>Teruskan ke menu</span><span id="ctaR"></span><svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/i18n.js"></script>

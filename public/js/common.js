@@ -35,7 +35,9 @@
     document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.getAttribute('aria-label'))); });
     const btn = document.getElementById('lang');
     if (btn) {
-      btn.textContent = LANG === 'en' ? 'BM' : 'EN';
+      // Suis segmen (halaman penonton): BM | EN, yang aktif ditonjolkan.
+      if (btn.classList.contains('lang-seg')) btn.innerHTML = `<span class="${LANG === 'en' ? '' : 'on'}">BM</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span>`;
+      else btn.textContent = LANG === 'en' ? 'BM' : 'EN';
       btn.setAttribute('aria-label', LANG === 'en' ? 'Tukar ke Bahasa Melayu' : 'Switch to English');
       btn.addEventListener('click', () => {
         try { localStorage.setItem('sp_lang', JSON.stringify(LANG === 'en' ? 'ms' : 'en')); } catch { /* abaikan */ }
@@ -685,7 +687,16 @@
     el.innerHTML = `${popMascot('cheer', 64)}<span class="lp-shadow" aria-hidden="true"></span><span class="lp-txt">${esc(txt)}<b class="lp-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></b></span>`;
   }
 
-  window.SP = { loadingMascot, popMascot, seatPlan, seatIcon, seatGrid, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
+  // Ikon popcorn premium untuk header penonton (baldi merah-putih berjalur, bertih emas berkilat).
+  const POPCORN = `<svg viewBox="0 0 48 48" aria-hidden="true"><defs>
+    <linearGradient id="pcB" x1="0" x2="1"><stop offset="0" stop-color="#7a0f22"/><stop offset=".5" stop-color="#c41f3b"/><stop offset="1" stop-color="#7a0f22"/></linearGradient>
+    <radialGradient id="pcK" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset=".55" stop-color="#ffd257"/><stop offset="1" stop-color="#e0a516"/></radialGradient></defs>
+    <path d="M11 19h26l-3.2 23.2a2.4 2.4 0 0 1-2.4 2H16.6a2.4 2.4 0 0 1-2.4-2Z" fill="url(#pcB)"/>
+    <path d="M17.2 19l1.6 25.2h3.6L21.6 19ZM26.4 19l-.8 25.2h3.6L30.8 19Z" fill="#fff" opacity=".92"/>
+    <path d="M10 17.5h28a1.5 1.5 0 0 1 0 3H10a1.5 1.5 0 0 1 0-3Z" fill="#ffce35"/>
+    <g fill="url(#pcK)"><circle cx="14.5" cy="15" r="4.6"/><circle cx="21" cy="11.5" r="5.2"/><circle cx="27.8" cy="12" r="5"/><circle cx="33.6" cy="15.4" r="4.4"/><circle cx="24.6" cy="6.8" r="4"/><circle cx="17.4" cy="8.4" r="3.4"/><circle cx="31" cy="8" r="3.2"/></g>
+    <g fill="#fff" opacity=".7"><circle cx="20" cy="9.6" r="1.2"/><circle cx="26.6" cy="10" r="1.1"/><circle cx="13.6" cy="13.4" r="1"/></g></svg>`;
+  window.SP = { POPCORN, loadingMascot, popMascot, seatPlan, seatIcon, seatGrid, thanks, seatCount, esc, rm, clock, api, toast, store, logout, beep, alarm, urgent, siren, chime, speak, primeSpeech, wakeAudio, unlockAudio, alerter, popcornSky, PAY_LABEL, LOGO, LANG, t, groupLabel };
   applyI18n();
   // Nama panggung (cth. TGV TAIPING) untuk header dan skrin penonton.
   if (document.querySelector('[data-cinema]')) {

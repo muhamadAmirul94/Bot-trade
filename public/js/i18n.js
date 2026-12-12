@@ -115,7 +115,7 @@ window.SP_EN = {
   'Hantar pesanan': 'Place order',
 
   // Tracking
-  'Jejak Pesanan': 'Track Order',
+  'Jejak Pesanan': 'Order Tracking',
   'Memuatkan pesanan…': 'Loading order…',
   'Pelan dewan dan kedudukan runner': 'Hall map and runner position',
   'Runner anda': 'Your runner',
@@ -387,7 +387,7 @@ window.SP_EN = {
   // Dapur
   Baru: 'New',
   'Sedang sedia': 'Preparing',
-  'Sedia dihantar': 'Ready to deliver',
+  'Sedia dihantar': 'Ready for delivery',
   '{n} sedang disedia': '{n} being prepared',
   'Mula sedia': 'Start preparing',
   'Siap, hantar sekarang': 'Done, deliver now',
@@ -403,6 +403,22 @@ window.SP_EN = {
   'Pesanan dibatalkan.': 'Order cancelled.',
 
   // Runner
+// Reka bentuk premium (halaman penonton)
+  'Dewan & Kerusi': "Cinema & Seat",
+  'Pembayaran': "Checkout",
+  'Langkah': "Steps",
+  'Promosi': "Promotions",
+  'Pilih dewan': "Choose a cinema",
+  'Kerusi {seat}': "Seat {seat}",
+  'Taip nombor kerusi': "Type your seat number",
+  'Lihat tiket anda': "Check your ticket",
+  'Troli kosong': "Cart is empty",
+  'Ringkasan pesanan': "Order summary",
+  'Pilih kerusi dahulu, kemudian tambah dari menu.': "Pick your seat first, then add it from the menu.",
+  'Pesan dari kerusi anda': "Order from your seat",
+  'Kami hantar ke kerusi. Bayar bila makanan sampai.': "We deliver to your seat. Pay when your food arrives.",
+  'Sedang disediakan': "Preparing your food",
+  'Status pesanan': "Order status",
   'Selesai 30 minit terakhir': 'Completed in the last 30 minutes',
   'Sejarah': "History",
   'Sejarah pesanan': "Order history",

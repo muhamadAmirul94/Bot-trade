@@ -5,8 +5,7 @@
   const pic = (m) => (m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : SP.art.food(m));
   const BADGE = { hot: () => `<span class="badge hot">${t('Paling laris')}</span>`, new: () => `<span class="badge new">${t('Baru')}</span>` };
   const $ = (id) => document.getElementById(id);
-  SP.loadingMascot(document.querySelector('#halls .empty'));
-  $('logo').innerHTML = SP.LOGO;
+  $('logo').innerHTML = SP.POPCORN;
 
   const state = {
     step: 'seat',
@@ -83,49 +82,87 @@
     updateSeatCta();
   }
 
-  // Panggung mini: skrin bermain filem, cahaya projektor dan kepala penonton. Bergerak bila dewan dipilih.
-  function miniCinema(wide) {
-    const W = wide ? 112 : 48;
-    const H = wide ? 34 : 36;
-    const c = W / 2;
-    const sw = wide ? 36 : 30;
-    const sx = c - sw / 2;
-    const sy = wide ? 3 : 5;
-    const sh = wide ? 13 : 15;
-    const by = sy + sh;
-    const heads = (y, r, step, off) => {
-      let o = '';
-      for (let x = off; x < W + r; x += step) o += `<circle cx="${x}" cy="${y}" r="${r}"/>`;
-      return o;
-    };
-    return `<svg class="mini-cine${wide ? ' wide' : ''}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <rect width="${W}" height="${H}" rx="7" fill="#120a0d"/>
-    <svg x="${sx}" y="${sy}" width="${sw}" height="${sh}" viewBox="0 0 30 15" preserveAspectRatio="xMidYMid slice">
-      <rect width="30" height="15" fill="#2b3f73"/>
-      <rect class="mc-sky" width="30" height="15" fill="#f08a24" opacity="0"/>
-      <circle class="mc-sun" cx="22" cy="5" r="2.6" fill="#ffcc33"/>
-      <g class="mc-pan"><path d="M-2 15 L5 7 L10 12 L16 5 L23 13 L28 8 L36 15 L43 7 L49 12 L56 5 L63 13 L68 8 L76 15 Z" fill="#14203d"/></g>
-      <rect class="mc-flick" width="30" height="15" fill="#fff" opacity="0"/>
-    </svg>
-    <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="none" stroke="#f4f1f2" stroke-opacity=".5" stroke-width=".8"/>
-    <path d="M0 3 Q${sx - 2} 4 ${sx - 1} ${by + 2} L0 ${by + 4} Z" fill="#7d0d22"/><path d="M${W} 3 Q${W - sx + 2} 4 ${W - sx + 1} ${by + 2} L${W} ${by + 4} Z" fill="#7d0d22"/>
-    <path class="mc-beam" d="M${c} ${H - 1} L${sx} ${by} H${sx + sw} Z" fill="#fff" opacity=".07"/>
-    <g fill="#2a1f24">${heads(H - 9, 3, 8, wide ? 4 : 11)}${heads(H - 3, 3.4, 9, wide ? 0 : 7)}</g>
-    <circle class="mc-pop" cx="${c + 10}" cy="${H - 13}" r="1.4" fill="#ffd86b"/><circle class="mc-pop b" cx="${c - 9}" cy="${H - 13}" r="1.2" fill="#ffe9a8"/>
-  </svg>`;
+  // Ilustrasi dalam panggung (3D, perspektif): skrin bercahaya, baris kerusi merah, lampu dinding dan
+  // lampu tangga. Warna skrin berbeza setiap dewan; dewan beanie dapat beanbag. Semua dari SVG (ringan).
+  const SCREEN_TINT = [['#fff1c4', '#ffb52e'], ['#d6ecff', '#3f86ff'], ['#d4fff3', '#20b894'], ['#ffd9f3', '#c94fd6'], ['#ffe0cf', '#ff6633'], ['#e6ddff', '#7457ff'], ['#f2f5ff', '#8fa6d6'], ['#fff0d0', '#e8913a']];
+  function cinemaArt(s, i) {
+    const id = `hc${i}`;
+    const [c1, c2] = SCREEN_TINT[i % SCREEN_TINT.length];
+    const beanie = /beanie|bean ?bag/i.test(s.hall_name || '') || (s.rows || []).some((r) => /beanie|bean ?bag/i.test(r.type || ''));
+    const W = 160;
+    const H = 100;
+    let seats = '';
+    const ROWS = 5;
+    for (let r = 0; r < ROWS; r++) {
+      const tt = r / (ROWS - 1);
+      const y = 52 + tt * 40;
+      const k = 0.42 + tt * 0.78;
+      const half = 34 + tt * 62;
+      const step = (beanie ? 15 : 10.6) * k;
+      const gap = 5 * k; // lorong tengah
+      for (let side = -1; side <= 1; side += 2) {
+        for (let x = gap + step / 2; x < half; x += step) {
+          const cx = 80 + side * x;
+          const cy = y - (1 - (x / half) ** 2) * 3.2 * k; // baris melengkung menghadap skrin
+          if (beanie) {
+            const hue = ['#c41f3b', '#e8913a', '#8a1fc4', '#1f7ac4'][(Math.round(x / step) + r) % 4];
+            seats += `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${k.toFixed(2)})"><ellipse cx="0" cy="-2" rx="6.6" ry="4.6" fill="${hue}"/><ellipse cx="-1.4" cy="-4" rx="3.6" ry="1.8" fill="#fff" opacity=".18"/><ellipse cx="0" cy="2.4" rx="6.4" ry="1.4" fill="#000" opacity=".35"/></g>`;
+          } else {
+            seats += `<use href="#${id}s" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${k.toFixed(2)})"/>`;
+          }
+        }
+      }
+    }
+    // Lampu tangga emas di sepanjang lorong tengah.
+    let steps = '';
+    for (let r = 0; r < ROWS; r++) { const tt = r / (ROWS - 1); steps += `<circle cx="80" cy="${(54 + tt * 40).toFixed(1)}" r="${(0.5 + tt * 0.7).toFixed(2)}" fill="#ffce35" opacity=".85"/>`; }
+    return `<svg class="hc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07070a"/><stop offset=".55" stop-color="#1a1116"/><stop offset="1" stop-color="#0c0a0d"/></linearGradient>
+        <linearGradient id="${id}sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+        <radialGradient id="${id}gl" cx=".5" cy="0" r="1"><stop offset="0" stop-color="${c2}" stop-opacity=".55"/><stop offset=".6" stop-color="${c2}" stop-opacity=".08"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${id}lamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffb84d" stop-opacity=".35"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0344f"/><stop offset=".55" stop-color="#a5132c"/><stop offset="1" stop-color="#5c0a18"/></linearGradient>
+        <radialGradient id="${id}v" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+        <symbol id="${id}s" overflow="visible"><rect x="-4.5" y="-9.4" width="9" height="9.6" rx="2.6" fill="url(#${id}r)"/><rect x="-3.6" y="-8.8" width="7.2" height="1.6" rx=".8" fill="#ff8a9b" opacity=".35"/><rect x="-5.3" y="-1.4" width="10.6" height="3.2" rx="1.5" fill="#4a0712"/><rect x="-5.6" y="-4.6" width="1.4" height="5" rx=".7" fill="#2a0409"/><rect x="4.2" y="-4.6" width="1.4" height="5" rx=".7" fill="#2a0409"/></symbol>
+      </defs>
+      <rect width="${W}" height="${H}" fill="url(#${id}w)"/>
+      <path d="M0 0 L30 14 L30 54 L0 72 Z" fill="#140c10"/><path d="M160 0 L130 14 L130 54 L160 72 Z" fill="#140c10"/>
+      <path d="M0 0 L22 10 L22 60 L0 76 Z" fill="#5c0a18" opacity=".55"/><path d="M160 0 L138 10 L138 60 L160 76 Z" fill="#5c0a18" opacity=".55"/>
+      <circle cx="11" cy="30" r="9" fill="url(#${id}lamp)"/><circle cx="149" cy="30" r="9" fill="url(#${id}lamp)"/>
+      <circle cx="11" cy="52" r="7" fill="url(#${id}lamp)" opacity=".7"/><circle cx="149" cy="52" r="7" fill="url(#${id}lamp)" opacity=".7"/>
+      <ellipse cx="80" cy="40" rx="78" ry="40" fill="url(#${id}gl)" class="hc-glow"/>
+      <path d="M33 12 Q80 7 127 12 L125 40 Q80 36.5 35 40 Z" fill="url(#${id}sc)" class="hc-screen"/>
+      <clipPath id="${id}cp"><path d="M33 12 Q80 7 127 12 L125 40 Q80 36.5 35 40 Z"/></clipPath>
+      <g clip-path="url(#${id}cp)" class="hc-film">
+        <circle cx="${98 + (i % 3) * 8}" cy="20" r="5" fill="#fff" opacity=".55"/>
+        <path d="M30 40 L46 27 L56 33 L70 22 L86 34 L98 28 L112 36 L130 26 L130 42 L30 42 Z" fill="#000" opacity=".28"/>
+        <path d="M30 42 L52 33 L66 38 L84 31 L104 39 L130 33 L130 44 L30 44 Z" fill="#000" opacity=".25"/>
+      </g>
+      <path d="M33 12 Q80 7 127 12 L126.4 18 Q80 13.5 33.6 18 Z" fill="#fff" opacity=".22"/>
+      <path d="M35 40 Q80 36.5 125 40" stroke="#000" stroke-opacity=".5" stroke-width="1.2" fill="none"/>
+      <path d="M68 100 L35 40 L125 40 L92 100 Z" fill="${c2}" opacity=".05" class="hc-beam"/>
+      <rect x="0" y="46" width="${W}" height="54" fill="#0a0709" opacity=".35"/>
+      ${steps}${seats}
+      <rect width="${W}" height="${H}" fill="url(#${id}v)"/>
+    </svg>`;
   }
+  const hallNo = (name) => { const m = /(\d+)\s*$/.exec(String(name || '')); return m ? m[1] : ''; };
 
-  const noFilmLayout = () => $('halls').classList.contains('grid2');
   function renderHalls() {
     $('halls').innerHTML = state.showings
-      .map((s) => {
+      .map((s, i) => {
         const on = state.showing && state.showing.id === s.id;
-        return `<button class="opt hall${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}">
-          ${miniCinema(noFilmLayout())}<b>${esc(s.hall_name)}${s.rows && s.rows.length ? `<span class="hall-seats">${esc(t('{n} kerusi', { n: SP.seatCount(s.rows) }))}</span>` : ''}</b><span class="radio"></span>
-          ${s.film ? `<small>${esc(s.film)}, ${esc(s.start)}</small>` : ''}
-          ${s.cutoff && s.cutoff - Date.now() <= CLOSING_MIN * 60000 ? `<small class="hall-closing">⏰ ${esc(t('Tutup dalam {n} min', { n: Math.max(1, Math.ceil((s.cutoff - Date.now()) / 60000)) }))}</small>` : ''}</button>`;
+        const no = hallNo(s.hall_name);
+        return `<button class="opt hall hcard${on ? ' on' : ''}" data-id="${s.id}" aria-pressed="${on}" style="--i:${i}">
+          <span class="hc-art">${cinemaArt(s, i)}${no ? `<span class="hc-num"><small>CINEMA</small>${esc(no)}</span>` : ''}
+            <span class="hc-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+          <span class="hc-info"><b class="hc-name">${esc(s.hall_name)}</b>${s.rows && s.rows.length ? `<span class="hall-seats hc-seats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4M4 12a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM6 17v3M18 17v3"/></svg>${esc(t('{n} kerusi', { n: SP.seatCount(s.rows) }))}</span>` : ''}
+          ${s.film ? `<small class="hc-film">${esc(s.film)}, ${esc(s.start)}</small>` : ''}
+          ${s.cutoff && s.cutoff - Date.now() <= CLOSING_MIN * 60000 ? `<small class="hall-closing">⏰ ${esc(t('Tutup dalam {n} min', { n: Math.max(1, Math.ceil((s.cutoff - Date.now()) / 60000)) }))}</small>` : ''}</span></button>`;
       })
       .join('');
+    $('halls').removeAttribute('aria-busy');
   }
 
   function pickShowing(id) {
@@ -259,9 +296,33 @@
 
   function updateSeatCta() {
     if (state.step !== 'seat') return;
-    $('ctaL').textContent = t('Teruskan ke menu');
+    $('ctaL').textContent = t('Teruskan');
     $('ctaR').textContent = '';
     $('cta').disabled = !(state.showing && seatValue()) || !!(state.clash && state.clash.length);
+    paintBar();
+  }
+
+  // ---------- bar bawah: dewan & kerusi (langkah 1), troli terapung (menu), jumlah (sahkan) ----------
+  const ICO = {
+    seat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4M4 12a2 2 0 0 1 4 0v2h8v-2a2 2 0 0 1 4 0v5H4zM6 17v3M18 17v3"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L21 8H6.2"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>',
+  };
+  let barKey = '';
+  function paintBar() {
+    let html = '';
+    if (state.step === 'seat') {
+      const list = state.showing ? rangeSeats() : [];
+      html = `<span class="bi-ico">${ICO.seat}</span><span class="bi-txt"><b>${state.showing ? esc(state.showing.hall_name) : esc(t('Pilih dewan'))}</b><small>${list.length ? esc(t('Kerusi {seat}', { seat: labelOf(list) })) : esc(t(state.showing ? 'Taip nombor kerusi' : 'Lihat tiket anda'))}</small></span>`;
+    } else {
+      const n = cartCount();
+      const seat = state.seatLabel || state.seat;
+      html = `<span class="bi-ico cart">${ICO.cart}${n ? `<em class="bi-n">${n}</em>` : ''}</span><span class="bi-txt"><b>${n ? rm(cartTotal()) : esc(t('Troli kosong'))}</b><small>${esc(state.showing ? `${state.showing.hall_name} · ${seat}` : seat)}</small></span>`;
+    }
+    if (html === barKey) return;
+    const bump = barKey && state.step !== 'seat' && barKey.replace(/<[^>]+>/g, '') !== html.replace(/<[^>]+>/g, '');
+    barKey = html;
+    $('barInfo').innerHTML = html;
+    if (bump && !still) { $('barInfo').classList.remove('bump'); void $('barInfo').offsetWidth; $('barInfo').classList.add('bump'); }
   }
 
   $('halls').addEventListener('click', (e) => {
@@ -331,14 +392,14 @@
     const q = qtyOf(m.code);
     const desc = [m.size && `${t('Saiz')} ${m.size}`, SP.art.cleanDesc(m.description)].filter(Boolean).join(', ');
     const badges = SP.art.badges(m).map((b) => BADGE[b]()).join('');
-    return `<div class="item${q ? ' in' : ''}" style="--i:${i}">
-      <div class="thumb" data-thumb="${esc(m.code)}">${pic(m)}</div>
-      <div>${badges ? `<div class="badges">${badges}</div>` : ''}<b>${esc(m.name)}</b><small>${esc(desc)}</small>
+    return `<div class="item pcard${q ? ' in' : ''}" style="--i:${i}">
+      <div class="thumb" data-thumb="${esc(m.code)}">${pic(m)}${badges ? `<div class="badges">${badges}</div>` : ''}${q ? `<span class="pc-q">${q}</span>` : ''}</div>
+      <div class="pc-body"><b>${esc(m.name)}</b><small>${esc(desc)}</small>
       ${m.allergens ? `<small>${t('Alahan')}: ${esc(m.allergens)}</small>` : ''}
-      ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}
-      <span class="price">${rm(m.price_cents)}</span></div>
-      <div class="qty">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span class="n">${q}</span>` : ''}
-      <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div>`;
+      ${m.options.length ? `<small class="opts">${t('Pilih')} ${esc([...new Set(m.options.map((g) => groupLabel(g.name.replace(/^(air) \d+$/i, '$1')).toLowerCase()))].join(' & '))}</small>` : ''}</div>
+      <div class="pc-foot"><span class="price">${rm(m.price_cents)}</span>
+      <div class="qty${q ? ' has' : ''}">${q ? `<button data-dec="${esc(m.code)}" aria-label="${t('Kurang')} ${esc(m.name)}">−</button><span class="n">${q}</span>` : ''}
+      <button class="plus" data-inc="${esc(m.code)}" aria-label="${t('Tambah')} ${esc(m.name)}">+</button></div></div></div>`;
   }
 
   // ---------- langkah 3: tambahan (add-on) ----------
@@ -363,9 +424,10 @@
     $('addonCart').innerHTML = `<span class="small muted">${t('Dalam troli')}:</span> ${lines.map((l) => `<span class="ac-chip">${l.qty}× ${esc(l.m.name)}</span>`).join('')}`;
     const added = state.addons.some((m) => qtyOf(m.code) > 0);
     $('addonSkip').hidden = added;
-    $('ctaL').textContent = added ? t('Teruskan ke sahkan') : t('Teruskan');
-    $('ctaR').textContent = rm(cartTotal());
+    $('ctaL').textContent = t('Teruskan');
+    $('ctaR').textContent = '';
     $('cta').disabled = !cartCount();
+    paintBar();
   }
 
   // Animasi: gambar item terbang masuk ke butang troli, kemudian butang melantun.
@@ -458,9 +520,10 @@
   function updateMenuCta() {
     if (state.step !== 'menu') return;
     const n = cartCount();
-    $('ctaL').textContent = n ? t('{n} item', { n }) : t('Pilih item');
-    $('ctaR').textContent = n ? t('Semak {amt}', { amt: rm(cartTotal()) }) : '';
+    $('ctaL').textContent = n ? t('Teruskan') : t('Pilih item');
+    $('ctaR').textContent = '';
     $('cta').disabled = !n;
+    paintBar();
   }
 
   $('tabs').addEventListener('click', (e) => {
@@ -514,6 +577,8 @@
     $('confirmSeat').textContent = IS_ADD
       ? t('Tambah ke pesanan {n} · {hall}, {seat}', { n: `#${ADD.order.number}`, hall: state.showing.hall_name, seat: state.seatLabel || state.seat })
       : AGAIN ? `🍿 ${t('Pesan lagi ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seatLabel || state.seat })}` : t('Hantar ke {hall}, {seat}', { hall: state.showing.hall_name, seat: state.seatLabel || state.seat });
+    const nm = IS_ADD ? (ADD.order.customer_name || '') : $('custName').value.trim();
+    $('coWhere').innerHTML = `<div><small>${esc(t('Dewan'))}</small><b>${esc(state.showing.hall_name)}</b></div><div><small>${esc(t('Kerusi'))}</small><b class="gold">${esc(state.seatLabel || state.seat)}</b></div>${nm ? `<div><small>${esc(t('Nama'))}</small><b>${esc(nm)}</b></div>` : ''}${IS_ADD ? `<div><small>${esc(t('Pesanan'))}</small><b>#${esc(ADD.order.number)}</b></div>` : ''}`;
     const lines = cartLines();
     $('summary').innerHTML =
       lines.map((l) => `<div class="line"><span class="row" style="gap:10px;align-items:flex-start"><span class="thumb xs">${pic(l.m)}</span><span>${l.qty}× ${esc(l.m.name)}${l.m.size ? ` ${esc(l.m.size)}` : ''}${l.label ? `<small class="opts">${esc(l.label)}</small>` : ''}</span></span><span class="nowrap">${rm(l.m.price_cents * l.qty)}</span></div>`).join('') +
@@ -524,8 +589,9 @@
     $('cashNote').textContent = cashOk ? t('Sediakan duit kecil jika boleh') : t('Tunai hanya untuk pesanan sehingga {amt}', { amt: rm(state.cashLimit) });
     if (!cashOk && state.pay === 'cash') setPay('qr');
     $('ctaL').textContent = t('Hantar pesanan');
-    $('ctaR').textContent = rm(cartTotal());
+    $('ctaR').textContent = '';
     $('cta').disabled = state.sending;
+    paintBar();
     if (IS_ADD) {
       // Bayar sekali dengan pesanan asal, cara bayar yang sama.
       const o = ADD.order;
@@ -533,13 +599,14 @@
       const cashOver = o.payment_method === 'cash' && state.cashLimit > 0 && total > state.cashLimit;
       $('addPayNote').textContent = t('Jumlah baru {amt} ({pay}). Bayar sekali kepada runner bila semua sampai.', { amt: rm(total), pay: o.payment_method === 'qr' ? 'DuitNow QR' : t('Tunai') });
       $('ctaL').textContent = t('Tambah item');
-      $('ctaR').textContent = `+${rm(cartTotal())}`;
+      $('ctaR').textContent = '';
       $('orderErr').textContent = cashOver ? t('Tunai hanya untuk pesanan sehingga {amt}', { amt: rm(state.cashLimit) }) : '';
       $('orderErr').hidden = !cashOver;
       $('cta').disabled = state.sending || cashOver;
     }
   }
 
+  $('custName').addEventListener('input', () => { if (state.step === 'confirm' && !IS_ADD) renderConfirm(); });
   function setPay(p) {
     state.pay = p;
     document.querySelectorAll('[data-pay]').forEach((b) => {
@@ -556,6 +623,7 @@
   async function submit() {
     state.sending = true;
     $('cta').disabled = true;
+    $('cta').classList.add('sending');
     $('orderErr').hidden = true;
     try {
       if (IS_ADD) {
@@ -586,6 +654,7 @@
       $('orderErr').hidden = false;
       state.sending = false;
       $('cta').disabled = false;
+      $('cta').classList.remove('sending');
       // Item habis atau kerusi salah: muat semula supaya penonton nampak keadaan terkini.
       const code = e.data && e.data.code;
       if (code === 'sold_out') loadMenu().catch(() => {});
@@ -614,8 +683,20 @@
   setInterval(paintClosing, 10000);
 
   // ---------- navigasi ----------
+  // Penunjuk langkah: 1 Dewan & Kerusi, 2 Menu (termasuk tambahan), 3 Pembayaran, 4 Jejak (halaman pesanan).
+  function paintStepper() {
+    const cur = { seat: 0, menu: 1, addon: 1, confirm: 2 }[state.step] || 0;
+    document.querySelectorAll('#stepper li').forEach((li) => {
+      const n = Number(li.dataset.st);
+      li.className = n < cur ? 'done' : n === cur ? 'now' : '';
+      if (n === cur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+  }
+  const SKEL = (n) => Array.from({ length: n }, () => '<div class="pcard sk"><div class="thumb"></div><div class="pc-body"><b></b><small></small></div></div>').join('');
   async function go(step) {
     state.step = step;
+    paintStepper();
+    document.body.dataset.step = step;
     $('stepSeat').hidden = step !== 'seat';
     $('stepMenu').hidden = step !== 'menu';
     $('stepConfirm').hidden = step !== 'confirm';
@@ -630,7 +711,7 @@
       $('changeSeat').textContent = IS_ADD
         ? `➕ ${t('Tambah ke pesanan {n}', { n: `#${ADD.order.number}` })} · ${state.seatLabel || state.seat} ✕`
         : AGAIN ? `🍿 ${t('Pesan lagi')} · ${state.showing.hall_name}, ${state.seatLabel || state.seat} ✕` : `${state.showing.hall_name}, ${state.seatLabel || state.seat} ✎`;
-      $('items').innerHTML = `<div class="empty">${t('Memuatkan menu…')}</div>`;
+      $('items').innerHTML = `<div class="pop-loader" role="status"><span class="pl-bucket" aria-hidden="true">${SP.POPCORN}<i></i><i></i><i></i></span><span>${esc(t('Memuatkan menu…'))}</span></div>${SKEL(4)}`;
       updateMenuCta();
       try { await loadMenu(); } catch (e) { $('items').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
     }
@@ -709,7 +790,7 @@
   // ---------- pas imbas QR ----------
   // Pesanan hanya dibenarkan untuk tempoh tertentu selepas imbas QR di panggung.
   function scanGate() {
-    ['stepSeat', 'stepMenu', 'stepConfirm'].forEach((id) => { $(id).hidden = true; });
+    ['stepSeat', 'stepMenu', 'stepConfirm', 'stepper'].forEach((id) => { $(id).hidden = true; });
     $('bar').hidden = true;
     $('stepScan').hidden = false;
   }
@@ -846,8 +927,38 @@
     }).catch((e) => toast(e.message));
     return;
   }
+  // ---------- karusel promosi ----------
+  async function initPromo() {
+    const [imgs, menu] = await Promise.all([api('/api/public/promos').catch(() => []), api('/api/public/menu').then((d) => d.items).catch(() => [])]);
+    let hot = menu.filter((m) => m.photo && SP.art.badges(m).includes('hot')).slice(0, 2);
+    if (!hot.length) hot = menu.filter((m) => m.photo).slice(0, 1);
+    const slides = [
+      ...imgs.map((u) => `<figure class="ps ps-img"><img class="ps-bg" src="${esc(u)}" alt="" aria-hidden="true"><img class="ps-fg" src="${esc(u)}" alt="${esc(t('Promosi'))}" loading="lazy"></figure>`),
+      ...hot.map((m) => `<figure class="ps ps-item"><figcaption><span class="badge hot">${esc(t('Paling laris'))}</span><b>${esc(m.name)}</b><span class="ps-price">${rm(m.price_cents)}</span><small>${esc(t('Pilih kerusi dahulu, kemudian tambah dari menu.'))}</small></figcaption><img src="${esc(m.photo)}" alt="" loading="lazy"></figure>`),
+      `<figure class="ps ps-info"><figcaption><b>${esc(t('Pesan dari kerusi anda'))}</b><small>${esc(t('Kami hantar ke kerusi. Bayar bila makanan sampai.'))}</small><span class="ps-pays"><span>DuitNow QR</span><span>${esc(t('Tunai'))}</span></span></figcaption><span class="ps-pop">${SP.POPCORN}</span></figure>`,
+    ];
+    const box = $('promo');
+    const track = $('promoTrack');
+    track.innerHTML = slides.join('');
+    $('promoDots').innerHTML = slides.map((_, i) => `<button type="button" role="tab" aria-label="${i + 1}" aria-selected="${i === 0}"></button>`).join('');
+    box.hidden = false;
+    let idx = 0;
+    let hold = 0;
+    const dots = [...$('promoDots').children];
+    const show = (i, smooth = true) => { idx = (i + slides.length) % slides.length; track.scrollTo({ left: idx * track.clientWidth, behavior: smooth && !still ? 'smooth' : 'auto' }); };
+    const mark = () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== idx || !dots[i].classList.contains('on')) { idx = i; dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-selected', k === i); }); } };
+    dots[0].classList.add('on');
+    let raf = 0;
+    track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }, { passive: true });
+    $('promoDots').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { hold = Date.now(); show(dots.indexOf(b)); } });
+    ['pointerdown', 'touchstart', 'wheel'].forEach((ev) => track.addEventListener(ev, () => { hold = Date.now(); }, { passive: true }));
+    // Bergerak sendiri setiap 5 saat (berhenti 8 saat selepas disentuh; tiada auto untuk "Kurangkan Gerakan").
+    if (!still && slides.length > 1) setInterval(() => { if (document.hidden || state.step !== 'seat' || Date.now() - hold < 8000) return; show(idx + 1); }, 5000);
+  }
+
   api('/api/public/pass').then((p) => {
     if (!p.ok) return scanGate();
+    initPromo().catch(() => {});
     if (p.expires_at) {
       const hm = new Date(p.expires_at).toLocaleTimeString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit' });
       $('passNote').textContent = t('Boleh pesan sehingga {time}. Selepas itu, imbas QR sekali lagi.', { time: hm });
