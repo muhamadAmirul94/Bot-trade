@@ -50,6 +50,7 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Gambar, poster dan animasi
 
+- **Gambar menu auto saiz** (Admin › Menu › Sunting › Gambar): apa pun saiz yang dimuat naik, gambar diselaraskan jadi segi empat 800 × 800. Tepi kosong (putih/warna rata) dibuang dahulu. Gambar hampir segi empat dipotong tengah sedikit; poster tinggi atau gambar lebar dipapar penuh dengan latar kabur gambar yang sama. Pratonton dalam penyunting ialah hasil sebenar. Gambar lama tidak berubah; muat naik semula untuk guna cara baru.
 - **Ketik gambar menu untuk besarkan**: gambar dipapar penuh dengan nama, harga dan butang **+ Tambah**. Ketik gambar sekali lagi untuk zoom 2x di tempat diketik; ✕, ketik luar atau Esc untuk tutup. Ikon 🔍 kecil di bucu gambar sebagai petunjuk.
 - Bawah senarai menu penonton ada nota kecil **"Gambar hanya untuk tujuan ilustrasi."** (EN: "Pictures are for illustration purposes only."), sama seperti poster menu panggung.
 

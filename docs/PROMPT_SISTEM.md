@@ -123,6 +123,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 8. **Warna kerusi selepas hantar**: hijau = sampai; ungu = pesanan ke-2 ke kerusi sama; merah jambu = ke-3 dan
    seterusnya.
 
+- Muat naik gambar menu (admin.js `squareJpeg` + `trimBox`, di pelayar): buang tepi warna rata, nisbah 0.8–1.25 potong tengah, lain = contain atas latar kabur (24px dibesarkan, tanpa ctx.filter), keluaran JPEG 800×800 0.86.
 - Ketik gambar item (`[data-thumb]`, menu dan add-on) → `openZoom(code)` dalam customer.js: lapisan `.zoom` dengan gambar besar (atau ilustrasi), nama, harga, butang `+ Tambah` (klik butang `data-inc` asal, jadi item berpilihan buka sheet pilihan), ketik gambar = zoom 2x (`.z2`), ✕/luar/Esc tutup. Ikon `.zoom-hint`.
 - Bawah grid menu: nota `.illus-note` "Gambar hanya untuk tujuan ilustrasi." (EN dalam SP_EN). Gambar menu kekal gambar sebenar jika dimuat naik.
 

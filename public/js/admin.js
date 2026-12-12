@@ -387,15 +387,62 @@
   });
 
   // ---------- penyunting menu ----------
-  // Potong tengah jadi segi empat dan kecilkan ke 800px JPEG (gambar telefon biasanya beberapa MB).
+  // Auto saiz gambar menu: semua jadi segi empat 800 x 800 JPEG walau apa pun saiz asal.
+  // 1. Buang tepi kosong (putih/warna rata) supaya makanan penuhkan bingkai.
+  // 2. Hampir segi empat (4:5 hingga 5:4): potong tengah sedikit.
+  //    Lain (poster tinggi, gambar lebar): gambar penuh di tengah, ruang kosong diisi versi kabur gambar sama.
+  function trimBox(img) {
+    const S = 160;
+    const k = S / Math.max(img.width, img.height);
+    const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data;
+    const px = (i, j) => { const o = (j * w + i) * 4; return [d[o], d[o + 1], d[o + 2], d[o + 3]]; };
+    const corners = [px(0, 0), px(w - 1, 0), px(0, h - 1), px(w - 1, h - 1)];
+    const diff = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
+    const full = { x: 0, y: 0, w: img.width, h: img.height };
+    // Tepi hanya dibuang bila keempat-empat bucu sama warna (latar rata).
+    if (corners.some((c2) => diff(c2, corners[0]) > 40)) return full;
+    const bg = corners[0];
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      if (diff(px(i, j), bg) > 48) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    }
+    if (x1 < 0 || (x1 - x0) < w * 0.2 || (y1 - y0) < h * 0.2) return full;
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04);
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+    return { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
+  }
   async function squareJpeg(file) {
     const img = await createImageBitmap(file);
-    const side = Math.min(img.width, img.height);
-    const out = Math.min(800, side);
+    const b = trimBox(img);
+    const OUT = 800;
     const c = document.createElement('canvas');
-    c.width = c.height = out;
-    c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, out, out);
-    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+    c.width = c.height = OUT;
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    const r = b.w / b.h;
+    if (r >= 0.8 && r <= 1.25) {
+      const side = Math.min(b.w, b.h);
+      x.drawImage(img, b.x + (b.w - side) / 2, b.y + (b.h - side) / 2, side, side, 0, 0, OUT, OUT);
+    } else {
+      // Latar kabur: kecilkan ke 24px kemudian besarkan semula (kabur tanpa ctx.filter, jalan di Safari lama).
+      const t = document.createElement('canvas');
+      t.width = t.height = 24;
+      const side = Math.min(b.w, b.h);
+      t.getContext('2d').drawImage(img, b.x + (b.w - side) / 2, b.y + (b.h - side) / 2, side, side, 0, 0, 24, 24);
+      x.drawImage(t, -40, -40, OUT + 80, OUT + 80);
+      x.fillStyle = 'rgba(0,0,0,.28)';
+      x.fillRect(0, 0, OUT, OUT);
+      const s = OUT / Math.max(b.w, b.h);
+      const dw = b.w * s, dh = b.h * s;
+      x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 24;
+      x.drawImage(img, b.x, b.y, b.w, b.h, (OUT - dw) / 2, (OUT - dh) / 2, dw, dh);
+    }
+    return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
   }
 
   const A = SP.art;
