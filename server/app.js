@@ -177,13 +177,12 @@ function createApp(config) {
   });
 
   api.get('/public/menu', wrap((req, res) => {
-    const s = getSettings(db);
     const items = db.prepare('SELECT code, name, category, price_cents, size, description, allergens, options, art, addon FROM menu WHERE available = 1 ORDER BY sort, name').all()
       .map((m) => {
-        // Lalai: ilustrasi sahaja. Gambar sebenar hanya bila admin hidupkan (Tetapan › Gambar menu penonton).
-        const v = s.menu_photos ? photoVersion(m.code) : 0;
+        const v = photoVersion(m.code);
         return { ...m, options: L.parseOptions(m.options).filter(Boolean), photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
       });
+    const s = getSettings(db);
     res.json({ items, cash_limit_cents: s.cash_limit_rm * 100 });
   }));
 

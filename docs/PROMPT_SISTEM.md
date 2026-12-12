@@ -246,7 +246,6 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 | unstarted_alert_minutes | 5 | amaran belum dimula |
 | big_order_items | 5 | amaran pesanan besar |
 | staff_voice | 0 | suara sebut pesanan baru |
-| menu_photos | 0 | 0 = menu penonton & staff guna ilustrasi sahaja (`photo: null` dalam `/api/public/menu`); 1 = gambar sebenar yang dimuat naik |
 
 - **Backup**: muat turun .db, **Padam data test** (kata laluan/PIN admin + taip PADAM, backup automatik dahulu).
 - **Keselamatan** (tab sendiri, Dis 2026): kata laluan admin + OTP aplikasi authenticator (TOTP). Lihat bahagian 12.

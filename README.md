@@ -50,8 +50,6 @@ Halaman penonton, log masuk, dapur dan runner ada dalam BM dan English. Bahasa d
 
 ## Gambar, poster dan animasi
 
-- **Menu penonton guna ilustrasi sahaja** (lalai). Gambar yang dimuat naik di Admin › Menu tetap disimpan; hidupkan di Admin › Tetapan › **Gambar menu penonton** jika mahu guna gambar sebenar. Slaid "Paling laris" dalam karusel juga guna ilustrasi.
-
 - **Gambar menu**: setiap item dapat ilustrasi automatik ikut nama dan penerangannya (popcorn, chips, nachos, mandu, nugget, hot dog, pizza, kentang goreng, air dan lain-lain), jadi item baru terus ada gambar.
 - **Gambar sebenar asal**: `setup/gambar-menu/<KOD>.jpg` (dipotong dari papan menu kaunter) dipasang sendiri sekali bagi setiap kod menu yang sepadan, semasa server mula atau selepas import Excel. Kalau admin buang atau tukar gambar, pilihan admin kekal. Gambar lebih tajam: ambil foto produk sebenar dan muat naik di admin.
 - **Sunting menu di admin** (tab **Menu**, butang **Sunting** atau **+ Tambah item**): ubah nama, harga, kategori, penerangan, pilihan perisa/air dan gambar tanpa Excel. Untuk gambar, pilih **Ilustrasi** (tukar makanan, air dan warna latar) atau **Gambar sebenar** (ambil gambar dengan telefon; dipotong segi empat dan dikecilkan sendiri). Import Excel menimpa butiran item dalam fail, tetapi gambar kekal.
