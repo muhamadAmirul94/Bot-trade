@@ -197,9 +197,13 @@
 
   <!-- Staff -->
   <section class="adm" data-pane="staff" hidden>
-    <div class="pg-head"><div><p class="pg-kick">Pasukan</p><h2>Staff <b class="pg-cnt" id="staffCnt"></b></h2></div></div>
-    <p class="callout info">Staff tidak perlu didaftar. Mereka pilih Staff, taip nama sendiri dan PIN staff semasa log masuk, dan nama itu akan muncul di sini. Matikan "Aktif" untuk menyekat sesuatu nama.</p>
-    <div class="table-wrap panel ad-tbl"><table><thead><tr><th>Nama</th><th>Peranan</th><th>Telefon</th><th>Syif</th><th>Aktif</th></tr></thead><tbody id="staffTbl"></tbody></table></div>
+    <div class="pg-head">
+      <div><p class="pg-kick">Pasukan</p><h2>Staff <b class="pg-cnt" id="staffCnt"></b></h2></div>
+      <div class="pg-tools"><button class="btn primary" id="staffAdd">+ Tambah staff</button></div>
+    </div>
+    <p class="callout info">Tambah staff dan tetapkan <b>PIN sendiri</b> untuk setiap orang. Staff log masuk dengan nama dan PIN itu. Staff tanpa PIN sendiri masih guna PIN staff bersama. Matikan "Aktif" untuk menyekat sesuatu nama; sesi yang sedang log masuk juga tamat.</p>
+    <div class="panel st-open"><label class="row" style="gap:12px;align-items:center;cursor:pointer"><span class="grow"><b>Benarkan nama baru log masuk sendiri</b><br><span class="small muted">Hidup: sesiapa yang tahu PIN staff bersama boleh taip nama baru dan akaun dicipta sendiri. Mati: hanya staff yang admin tambah boleh log masuk.</span></span><button class="switch" role="switch" aria-checked="true" id="staffSignup" aria-label="Benarkan nama baru log masuk sendiri"></button></label></div>
+    <div class="table-wrap panel ad-tbl"><table><thead><tr><th>Nama</th><th>Peranan</th><th>PIN</th><th>Telefon</th><th>Syif</th><th>Aktif</th><th></th></tr></thead><tbody id="staffTbl"></tbody></table></div>
   </section>
 
   <!-- Tetapan -->
@@ -488,6 +492,27 @@
         <p class="callout warn small" id="hlockNoTotp" hidden>Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Ubah pelan dewan memerlukan kod OTP dari telefon pemilik.</p>
         <p class="error" id="hlockErr" hidden></p>
         <div class="row" style="flex-wrap:wrap"><span class="grow"></span><button type="button" class="btn ghost" id="hlockCancel">Batal</button><button type="submit" class="btn primary" id="hlockGo">Buka kunci</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sted" hidden>
+  <div class="sheet hlock" role="dialog" aria-modal="true" aria-labelledby="stedTitle">
+    <div class="sheet-inner">
+      <h2 id="stedTitle" style="margin:0 0 4px">Tambah staff</h2>
+      <form id="stedForm" class="stack" autocomplete="off" style="margin-top:12px">
+        <label class="field"><span class="small muted">Nama (seperti yang staff taip semasa log masuk)</span><input class="input" name="name" required minlength="2" maxlength="30" autocomplete="off"></label>
+        <div class="field"><span class="small muted">Peranan</span>
+          <div class="seg st-role" role="radiogroup"><label><input type="radio" name="role" value="kitchen" checked><span>Dapur</span></label><label><input type="radio" name="role" value="runner"><span>Runner</span></label></div></div>
+        <label class="field"><span class="small muted" id="stedPinLbl">PIN (4 hingga 8 nombor)</span><input class="input sec-otp" name="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="••••"></label>
+        <label class="row small" id="stedClearRow" hidden style="gap:8px;align-items:center"><input type="checkbox" name="clearPin"> <span>Buang PIN sendiri (guna semula PIN staff bersama)</span></label>
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <label class="field grow"><span class="small muted">Telefon (pilihan)</span><input class="input" name="phone" maxlength="30" inputmode="tel"></label>
+          <label class="field grow"><span class="small muted">Syif (pilihan)</span><input class="input" name="shift" maxlength="30" placeholder="Pagi / Malam"></label>
+        </div>
+        <p class="error" id="stedErr" hidden></p>
+        <div class="row" style="flex-wrap:wrap"><span class="grow"></span><button type="button" class="btn ghost" id="stedCancel">Batal</button><button type="submit" class="btn primary" id="stedGo">Simpan</button></div>
       </form>
     </div>
   </div>

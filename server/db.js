@@ -113,6 +113,7 @@ const DEFAULT_SETTINGS = {
   unstarted_alert_minutes: 5, // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
   big_order_items: 5, // amaran 'pesanan besar' di skrin staff bila jumlah item >= ini (0 = tidak)
   staff_voice: 0, // 1: skrin staff sebut pesanan baru dengan suara selepas loceng
+  staff_signup: 1, // 1: nama baru boleh log masuk dengan PIN staff bersama (akaun dicipta sendiri); 0: hanya staff yang admin tambah
 };
 
 const HOT_DRINKS = 'Americano / Milk Tea / Hot Chocolate / Latte';
@@ -217,6 +218,9 @@ function openDb(file) {
   db.exec(`CREATE TABLE IF NOT EXISTS hall_layout_history (
     id INTEGER PRIMARY KEY, hall_code TEXT NOT NULL, saved_at INTEGER NOT NULL, saved_by TEXT NOT NULL DEFAULT '', data TEXT NOT NULL)`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_hlh_hall ON hall_layout_history(hall_code, saved_at)');
+  // PIN staff sendiri (scrypt) dan versi sesi (naik bila PIN ditukar / dinyahaktif, sesi lama tamat).
+  if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'pin_hash')) db.exec("ALTER TABLE staff ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
+  if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'sver')) db.exec('ALTER TABLE staff ADD COLUMN sver INTEGER NOT NULL DEFAULT 0');
   // Kerusi rosak / ditutup sementara oleh admin. until = NULL: sehingga dibuka semula.
   db.exec(`CREATE TABLE IF NOT EXISTS seat_off (
     hall_code TEXT NOT NULL, seat TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', until INTEGER,

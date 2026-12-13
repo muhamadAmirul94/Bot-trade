@@ -19,7 +19,7 @@ Buka `http://localhost:3000`.
 |---|---|---|
 | `/` | Penonton pesan (link dalam QR) | Tidak perlu |
 | `/pesanan?id=..&t=..` | Jejak pesanan | Token dalam link |
-| `/dapur` | Staff (tablet atau telefon): sedia, hantar, terima bayaran | Pilih Staff, taip nama sendiri + PIN staff. `/runner` lama dialihkan ke sini |
+| `/dapur` | Staff (tablet atau telefon): sedia, hantar, terima bayaran | Pilih Staff, taip nama sendiri + PIN sendiri (atau PIN staff bersama jika admin belum tetapkan). `/runner` lama dialihkan ke sini |
 | `/admin` | Pengurus: laporan, sejarah pesanan, import, menu, tetapan | "Admin sistem" + PIN admin |
 | `/poster` | Poster QR: A4, kad kerusi, poster menu, skrin iklan 16:9, story IG | Admin |
 
@@ -129,7 +129,7 @@ Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo ba
 |---|---|---|
 | `PORT` | `3000` | Port server |
 | `ADMIN_PIN` | `0000` | **Tukar sebelum guna sebenar** |
-| `STAFF_PIN` | `1234` | PIN untuk semua staff dapur dan runner. **Tukar** |
+| `STAFF_PIN` | `1234` | PIN staff bersama, untuk staff yang belum ada PIN sendiri (Admin → Staff). **Tukar** |
 | `PUBLIC_URL` | URL pelayar | Alamat awam yang dimasukkan ke dalam QR, contoh `https://pesan.wayangku.my` |
 | `DATA_DIR` | `./data` | Pangkalan data SQLite, imej DuitNow dan kunci sesi |
 | `BACKUP_DIR` | `data/backup` | Backup automatik setiap jam, satu fail sehari |
@@ -157,6 +157,14 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 3. (Pilihan) Tab **QR & DuitNow**: muat naik satu gambar QR DuitNow jika mahu staff tunjuk QR yang sama pada telefon. Tanpanya, penonton imbas QR staff sendiri dan staff tekan **Bayaran QR diterima**, sama seperti tunai.
 4. Buka `/poster`, cetak, dan tampal di kerusi, lobi atau skrin iklan.
 5. Jadual tayangan boleh diimport semula setiap minggu. Tayangan yang sama dikemas kini, tidak berganda.
+
+### Staff & PIN sendiri (Admin → Staff)
+
+- Tekan **+ Tambah staff**: nama (seperti staff taip semasa log masuk), peranan Dapur/Runner, **PIN 4 hingga 8 nombor**, telefon dan syif (pilihan). PIN disimpan dalam bentuk hash (scrypt), admin pun tidak boleh baca semula, hanya tukar.
+- **Sunting**: ubah nama/peranan/syif, tetapkan PIN baru, atau buang PIN sendiri (kembali ke PIN bersama). Tukar PIN atau matikan **Aktif** terus menamatkan sesi staff itu yang sedang log masuk.
+- Staff yang ada PIN sendiri **tidak boleh** guna PIN bersama. Staff lama tanpa PIN sendiri masih guna `STAFF_PIN`.
+- Suis **Benarkan nama baru log masuk sendiri**: hidup (asal) = nama baru dengan PIN bersama dicipta sendiri seperti dahulu; mati = hanya staff dalam senarai boleh log masuk. Cadangan: tambah semua staff dengan PIN sendiri, kemudian matikan suis ini.
+- 8 kali PIN salah untuk nama yang sama = disekat 15 minit (ikut nama, bukan IP, supaya staff lain di rangkaian panggung tidak terjejas).
 
 ### Kerusi rosak / ditutup sementara (Admin → Dewan & jadual)
 

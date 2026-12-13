@@ -1493,3 +1493,67 @@ test('kerusi rosak: admin tutup sementara, penonton tidak boleh pesan, buka semu
   // Penonton biasa tidak boleh guna API admin
   assert.equal((await env.client()('POST', '/api/admin/seat-off', { hall: 'D3', seats: a })).status, 401);
 });
+
+test('admin tambah staff dengan PIN sendiri, tukar PIN tamatkan sesi, tutup daftar sendiri', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  // Tiada PIN / PIN sama dengan PIN bersama / peranan salah ditolak.
+  assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'kitchen' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'kitchen', pin: '12' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'kitchen', pin: '1111' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'admin', pin: '4321' })).status, 400);
+  let r = await admin('POST', '/api/admin/staff', { name: '  Siti  ', role: 'kitchen', pin: '4321', phone: '012', shift: 'Malam' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.name, 'Siti');
+  assert.equal(r.body.has_pin, 1);
+  const id = r.body.id;
+  assert.equal((await admin('POST', '/api/admin/staff', { name: 'siti', role: 'runner', pin: '5555' })).status, 409);
+  // Senarai staff tidak bocorkan hash PIN.
+  const ov = (await admin('GET', '/api/admin/overview')).body;
+  const row = ov.staff.find((s) => s.id === id);
+  assert.equal(row.has_pin, 1);
+  assert.equal(row.pin_hash, undefined);
+
+  // Staff yang ada PIN sendiri tidak boleh guna PIN bersama.
+  const s = env.client();
+  assert.equal((await s('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti', pin: '1111' })).status, 401);
+  r = await s('POST', '/api/auth/login', { role: 'runner', name: 'siti', pin: '4321' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.name, 'Siti');
+  assert.equal((await s('GET', '/api/staff/orders')).status, 200);
+
+  // Tukar PIN: sesi lama tamat, PIN lama tidak sah lagi.
+  r = await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', pin: '8642' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.name, 'Siti Aminah');
+  assert.equal((await s('GET', '/api/staff/orders')).status, 401);
+  assert.equal((await s('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '4321' })).status, 401);
+  assert.equal((await s('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '8642' })).status, 200);
+  // Sunting tanpa PIN: PIN kekal, sesi tidak tamat.
+  r = await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', shift: 'Pagi' });
+  assert.equal(r.body.shift, 'Pagi');
+  assert.equal((await s('GET', '/api/staff/orders')).status, 200);
+  // Nyahaktif: sesi terus tamat.
+  await admin('POST', `/api/admin/staff/${id}/active`, { active: false });
+  assert.equal((await s('GET', '/api/staff/orders')).status, 401);
+  await admin('POST', `/api/admin/staff/${id}/active`, { active: true });
+  // Buang PIN sendiri: guna semula PIN bersama.
+  r = await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', clearPin: true });
+  assert.equal(r.body.has_pin, 0);
+  assert.equal((await env.client()('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '1111' })).status, 200);
+
+  // Tutup daftar sendiri: nama baru ditolak, nama sedia ada masih boleh.
+  await admin('PUT', '/api/admin/settings', { staff_signup: 0 });
+  r = await env.client()('POST', '/api/auth/login', { role: 'runner', name: 'Orang Baru', pin: '1111' });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'no_staff');
+  assert.equal((await env.client()('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '1111' })).status, 200);
+
+  // Had cubaan PIN salah ikut nama.
+  await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', pin: '8642' });
+  const x = env.client();
+  for (let i = 0; i < 8; i++) assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '0000' })).status, 401);
+  assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '8642' })).status, 429);
+});

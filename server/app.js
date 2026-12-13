@@ -6,7 +6,7 @@ const express = require('express');
 const cookieSession = require('cookie-session');
 const { Server } = require('socket.io');
 const { brandedQrSvg } = require('./qr');
-const { adminSecurity, limiter } = require('./security');
+const { adminSecurity, limiter, hashPass, checkPass } = require('./security');
 
 const { getSettings, saveSettings, getScanKey, rotateScanKey, getCinemaName, setCinemaName } = require('./db');
 const O = require('./orders');
@@ -71,6 +71,8 @@ function createApp(config) {
   const user = (req) => (req.session && req.session.user) || null;
   const sec = adminSecurity(db, config.adminPin);
   const secLimit = limiter(5, 15 * 60 * 1000);
+  // PIN staff: had cubaan salah ikut nama (bukan IP, semua staff kongsi rangkaian panggung yang sama).
+  const staffLimit = limiter(8, 15 * 60 * 1000);
   const ipOf = (req) => req.ip || 'x';
   const tooMany = (req, res) => {
     const m = secLimit.blocked(ipOf(req), now().getTime());
@@ -78,6 +80,7 @@ function createApp(config) {
     return !!m;
   };
   const failed = (req) => secLimit.fail(ipOf(req), now().getTime());
+  const staffVer = db.prepare('SELECT active, sver FROM staff WHERE id = ?');
   const requireRole = (...roles) => (req, res, next) => {
     const u = user(req);
     if (!u) return res.status(401).json({ error: 'Sila log masuk.' });
@@ -85,6 +88,14 @@ function createApp(config) {
     if (u.role === 'admin' && (u.ver || 0) !== sec.ver()) {
       req.session = null;
       return res.status(401).json({ error: 'Sila log masuk.' });
+    }
+    // Sesi staff tamat bila admin tukar PIN atau nyahaktifkan nama itu.
+    if (u.role !== 'admin' && u.staffId) {
+      const st = staffVer.get(u.staffId);
+      if (!st || !st.active || (st.sver || 0) !== (u.sv || 0)) {
+        req.session = null;
+        return res.status(401).json({ error: 'Sila log masuk.' });
+      }
     }
     if (u.role !== 'admin' && !roles.includes(u.role)) return res.status(403).json({ error: 'Akses tidak dibenarkan.' });
     next();
@@ -364,20 +375,28 @@ function createApp(config) {
 
   api.post('/auth/login', wrap((req, res) => {
     const { staffId, pin, role } = req.body || {};
-    // Staff dapur/runner: taip nama sendiri + PIN staff. Akaun dicipta bila log masuk kali pertama.
+    // Staff dapur/runner: taip nama sendiri + PIN. Staff yang ada PIN sendiri (admin tetapkan) mesti guna PIN itu;
+    // yang belum ada guna PIN staff bersama. Nama baru dicipta sendiri hanya jika tetapan staff_signup = 1.
     if (role === 'kitchen' || role === 'runner') {
       const name = String(req.body.name || '').replace(/\s+/g, ' ').trim();
       if (name.length < 2 || name.length > 30) return res.status(400).json({ error: 'Masukkan nama anda (2 hingga 30 huruf).' });
-      if (!safeEqual(pin || '', config.staffPin)) return res.status(401).json({ error: 'PIN salah.' });
-      let s = db.prepare('SELECT id, name, role, active FROM staff WHERE name = ? COLLATE NOCASE').get(name);
+      const key = 'n:' + name.toLowerCase();
+      const m = staffLimit.blocked(key, now().getTime());
+      if (m) return res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
+      let s = db.prepare('SELECT id, name, role, active, pin_hash, sver FROM staff WHERE name = ? COLLATE NOCASE').get(name);
+      const ok = s && s.pin_hash ? checkPass(String(pin || ''), s.pin_hash) : safeEqual(pin || '', config.staffPin);
+      if (!ok) { staffLimit.fail(key, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); }
       if (s && !s.active) return res.status(403).json({ error: 'Nama ini telah dinyahaktifkan oleh admin.' });
+      if (s && s.role === 'admin') return res.status(403).json({ error: 'Akaun ini akaun admin. Log masuk sebagai Admin.' });
       if (!s) {
+        if (!getSettings(db).staff_signup) return res.status(403).json({ error: 'Nama ini belum didaftar. Minta admin tambah anda dalam senarai staff.', code: 'no_staff' });
         const id = db.prepare("INSERT INTO staff (name, role, phone, shift, active) VALUES (?, ?, '', '', 1)").run(name, role).lastInsertRowid;
-        s = { id, name };
-      } else if (s.role !== role && s.role !== 'admin') {
+        s = { id, name, sver: 0 };
+      } else if (s.role !== role) {
         db.prepare('UPDATE staff SET role = ? WHERE id = ?').run(role, s.id);
       }
-      req.session.user = { staffId: Number(s.id), name: s.name, role };
+      staffLimit.ok(key);
+      req.session.user = { staffId: Number(s.id), name: s.name, role, sv: s.sver || 0 };
       return res.json(req.session.user);
     }
     if (staffId === 'admin') {
@@ -390,14 +409,22 @@ function createApp(config) {
       req.session.user = { staffId: null, name: 'Admin', role: 'admin', ver: sec.ver() };
       return res.json(req.session.user);
     }
-    const s = db.prepare('SELECT id, name, role FROM staff WHERE id = ? AND active = 1').get(Number(staffId));
+    const s = db.prepare('SELECT id, name, role, pin_hash, sver FROM staff WHERE id = ? AND active = 1').get(Number(staffId));
     if (!s) return res.status(401).json({ error: 'Staff tidak dijumpai.' });
     if (s.role === 'admin') {
       if (tooMany(req, res)) return;
       if (!sec.checkSecret(pin || '')) { failed(req); return res.status(401).json({ error: 'PIN salah.' }); }
       secLimit.ok(ipOf(req));
-    } else if (!safeEqual(pin || '', config.staffPin)) return res.status(401).json({ error: 'PIN salah.' });
+    } else {
+      const key = 'i:' + s.id;
+      const m = staffLimit.blocked(key, now().getTime());
+      if (m) return res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
+      const ok = s.pin_hash ? checkPass(String(pin || ''), s.pin_hash) : safeEqual(pin || '', config.staffPin);
+      if (!ok) { staffLimit.fail(key, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); }
+      staffLimit.ok(key);
+    }
     req.session.user = { staffId: s.id, name: s.name, role: s.role };
+    if (s.role !== 'admin') req.session.user.sv = s.sver || 0;
     if (s.role === 'admin') req.session.user.ver = sec.ver();
     res.json(req.session.user);
   }));
@@ -566,7 +593,7 @@ function createApp(config) {
         const v = photoVersion(m.code);
         return { ...m, photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
       }),
-      staff: db.prepare('SELECT * FROM staff ORDER BY role, name').all(),
+      staff: db.prepare("SELECT id, name, role, phone, shift, active, pin_hash <> '' AS has_pin FROM staff ORDER BY role, name").all(),
       settings: { ...getSettings(db), cinema_name: getCinemaName(db) },
       duitnow: fs.existsSync(duitnowFile),
       orderable: O.orderableShowings(db, now()).map((s) => s.id),
@@ -894,8 +921,42 @@ function createApp(config) {
   }));
 
   admin.post('/staff/:id/active', express.json(), wrap((req, res) => {
-    db.prepare('UPDATE staff SET active = ? WHERE id = ?').run(req.body && req.body.active ? 1 : 0, Number(req.params.id));
+    const on = req.body && req.body.active ? 1 : 0;
+    db.prepare(`UPDATE staff SET active = ?, sver = sver + ${on ? 0 : 1} WHERE id = ?`).run(on, Number(req.params.id));
     res.json({ ok: true });
+  }));
+
+  // Tambah / ubah staff dapur & runner, termasuk PIN sendiri (4 hingga 8 digit).
+  const staffInput = (b, isNew) => {
+    const name = String(b.name || '').replace(/\s+/g, ' ').trim();
+    if (name.length < 2 || name.length > 30) throw new L.RuleError('Nama mesti 2 hingga 30 huruf.', 'staff');
+    if (b.role !== 'kitchen' && b.role !== 'runner') throw new L.RuleError('Peranan mesti Dapur atau Runner.', 'staff');
+    const pin = b.pin == null ? '' : String(b.pin).trim();
+    if (pin && !/^\d{4,8}$/.test(pin)) throw new L.RuleError('PIN mesti 4 hingga 8 nombor.', 'staff');
+    if (isNew && !pin) throw new L.RuleError('Tetapkan PIN untuk staff ini.', 'staff');
+    if (pin && safeEqual(pin, config.staffPin)) throw new L.RuleError('PIN ini sama dengan PIN staff bersama. Pilih PIN lain.', 'staff');
+    return { name, role: b.role, phone: String(b.phone || '').trim().slice(0, 30), shift: String(b.shift || '').trim().slice(0, 30), pin };
+  };
+  const staffRow = (id) => db.prepare("SELECT id, name, role, phone, shift, active, pin_hash <> '' AS has_pin FROM staff WHERE id = ?").get(id);
+  admin.post('/staff', express.json(), wrap((req, res) => {
+    const v = staffInput(req.body || {}, true);
+    if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE').get(v.name)) return res.status(409).json({ error: 'Nama ini sudah ada dalam senarai staff.' });
+    const id = db.prepare('INSERT INTO staff (name, role, phone, shift, active, pin_hash) VALUES (?, ?, ?, ?, 1, ?)')
+      .run(v.name, v.role, v.phone, v.shift, hashPass(v.pin)).lastInsertRowid;
+    res.json(staffRow(id));
+  }));
+  admin.put('/staff/:id', express.json(), wrap((req, res) => {
+    const id = Number(req.params.id);
+    const cur = db.prepare('SELECT id, role FROM staff WHERE id = ?').get(id);
+    if (!cur) return res.status(404).json({ error: 'Staff tidak dijumpai.' });
+    if (cur.role === 'admin') return res.status(400).json({ error: 'Akaun admin diurus di Tetapan > Keselamatan.' });
+    const b = req.body || {};
+    const v = staffInput(b, false);
+    if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE AND id <> ?').get(v.name, id)) return res.status(409).json({ error: 'Nama ini sudah ada dalam senarai staff.' });
+    db.prepare('UPDATE staff SET name = ?, role = ?, phone = ?, shift = ? WHERE id = ?').run(v.name, v.role, v.phone, v.shift, id);
+    if (v.pin) db.prepare('UPDATE staff SET pin_hash = ?, sver = sver + 1 WHERE id = ?').run(hashPass(v.pin), id);
+    else if (b.clearPin) db.prepare("UPDATE staff SET pin_hash = '', sver = sver + 1 WHERE id = ?").run(id);
+    res.json(staffRow(id));
   }));
 
   admin.put('/settings', express.json(), wrap((req, res) => {

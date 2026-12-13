@@ -75,6 +75,7 @@ pasang/linux/      pasang.sh, pulih.sh, backup-luar.sh, reset-admin.sh
 - **seat_rows**: hall_code, row (A, B, ...), seat_from, seat_to, missing ("9,10"), seat_type, sort
 - **halls.aisles**: "2,16" = lorong selepas kerusi 2 dan 16 (editor pelan); kosong = auto dari baris depan (`SP.seatGrid`). Dihantar ke pelayar dalam setiap baris (`O.clientRows` → `rows[i].aisles`).
 - Kelipan kerusi (order.js `BLINK`, runmap.js `BLINK`) = SMIL `<animate attributeName="opacity">` dalam `<g class="my-seat|grp-seat|trip-seat">`; CSS `opacity: 1 !important` hentikan bila `#map[data-seat^=done|again]`, `.trip-seat.done` atau reduced motion. order.js `frameAt`: kerusi menyala bersebelahan sebaris (atau mana-mana kerusi dalam pesanan kumpulan) = `rect.seat-frame` (SMIL stroke), kerusi tunggal = `pingAt`. `#tripBanner` (`paintTripBanner`) tunjuk jumlah pesanan trip (dewan ini + `trip.elsewhere`) bila status go dan jumlah > 1.
+- **staff.pin_hash / staff.sver**: PIN sendiri (scrypt `hashPass`/`checkPass` dari security.js) dan versi sesi. `/auth/login` role kitchen/runner: ada pin_hash → mesti PIN itu (PIN bersama ditolak); tiada → STAFF_PIN. Nama baru dicipta hanya jika tetapan `staff_signup` = 1 (jika 0: 403 `no_staff`). Akaun role admin tidak boleh masuk ikut laluan nama. Sesi simpan `sv`; `requireRole` semak `active` dan `sver` setiap permintaan (tukar PIN / nyahaktif = sver+1 → 401). Had 8 salah / 15 min ikut nama (`staffLimit`). Admin: POST /api/admin/staff {name, role kitchen|runner, pin 4-8 digit wajib, phone, shift}, PUT /api/admin/staff/:id {…, pin kosong = kekal, clearPin}; PIN sama dengan STAFF_PIN ditolak; overview pulang `has_pin`, bukan hash. UI: admin.js `openSted`, modal `#sted`, suis `#staffSignup`.
 - **seat_off**: hall_code, seat, reason, until (NULL = sehingga dibuka), created_at, created_by. Aktif bila until NULL atau > sekarang (`O.seatsOff`). `createOrder`/`moveOrder` → `assertSeatsOn` (RuleError `seat_off` {seat}). `seatStatus` pulang `off` (socket 'seats'); `SP.seatPlan(opts.off)` kelas `.off` + ✕. Admin: GET/POST /api/admin/seat-off, DELETE /api/admin/seat-off/:hall/:seat, GET /api/admin/halls/:code/rows (tanpa kunci); `pushHallSeats(hall)` kemas kini pelan penonton. UI: public/js/seat-off.js.
 - **hall_layout_history**: id, hall_code, saved_at, saved_by, data (JSON {hall, rows}); `O.saveLayoutHistory` dipanggil sebelum editor simpan/pulih dan sebelum import Excel ganti susun atur; simpan 20 terakhir.
 - **showings**: id, date, hall_code, film, start, end (unik: date+hall+start)
@@ -181,7 +182,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 
 ## 8. Skrin staff (`/dapur`, tablet atau telefon)
 
-- Log masuk: nama sendiri + PIN staff. Tekan "Hidupkan bunyi".
+- Log masuk: nama sendiri + PIN sendiri (staff.pin_hash) atau PIN staff bersama (STAFF_PIN) jika tiada PIN sendiri. Tekan "Hidupkan bunyi".
 - Kolum **Baru**, **Sedang sedia**, **Hantar**, + senarai selesai 30 minit. Kad ringkasan: baru masuk, dalam
   proses, sampai (30 min), purata masa.
 - Butang:

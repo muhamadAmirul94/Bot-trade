@@ -300,9 +300,11 @@
     $('showTbl').innerHTML = data.showings.map((s) => `<tr><td class="nowrap">${esc(s.date)}</td><td>${esc(s.hall_code)}</td><td>${esc(s.film)}</td><td>${esc(s.start)}</td><td>${esc(s.end)}</td>
       <td>${open.has(s.id) ? '<span class="tag qr">Ya</span>' : '<span class="muted small">Tidak</span>'}</td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">Tiada jadual akan datang. Import tab Jadual_Tayangan.</td></tr>';
-    $('staffTbl').innerHTML = data.staff.map((s) => `<tr class="${s.active ? '' : 'off'}"><td><span class="av" aria-hidden="true">${esc((s.name || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(s.name)}</b></td><td><span class="role-pill ${esc(s.role)}">${esc(ROLE[s.role])}</span></td><td>${esc(s.phone)}</td><td>${esc(s.shift)}</td>
-      <td>${sw(!!s.active, `data-staff="${s.id}" aria-label="Aktif: ${esc(s.name)}"`)}</td></tr>`).join('') ||
-      '<tr><td colspan="5" class="muted">Belum ada staff.</td></tr>';
+    $('staffTbl').innerHTML = data.staff.map((s) => `<tr class="${s.active ? '' : 'off'}"><td><span class="av" aria-hidden="true">${esc((s.name || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(s.name)}</b></td><td><span class="role-pill ${esc(s.role)}">${esc(ROLE[s.role])}</span></td>
+      <td>${s.role === 'admin' ? '' : s.has_pin ? '<span class="tag qr">PIN sendiri</span>' : '<span class="tag">PIN bersama</span>'}</td><td>${esc(s.phone)}</td><td>${esc(s.shift)}</td>
+      <td>${sw(!!s.active, `data-staff="${s.id}" aria-label="Aktif: ${esc(s.name)}"`)}</td><td>${s.role === 'admin' ? '' : `<button class="btn sm ghost" data-sted="${s.id}">Sunting</button>`}</td></tr>`).join('') ||
+      '<tr><td colspan="7" class="muted">Belum ada staff.</td></tr>';
+    $('staffSignup').setAttribute('aria-checked', String(!!data.settings.staff_signup));
     const f = $('setForm');
     for (const [k, v] of Object.entries(data.settings)) if (f.elements[k]) f.elements[k].value = v;
     const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -737,7 +739,7 @@
 
   document.body.addEventListener('click', async (e) => {
     const s = e.target.closest('.switch');
-    if (!s || s.closest('[data-pane="promo"]')) return; // suis promosi ada pengendali sendiri
+    if (!s || s.closest('[data-pane="promo"]') || s.id === 'staffSignup') return; // suis promosi & daftar staff ada pengendali sendiri
     const on = s.getAttribute('aria-checked') !== 'true';
     try {
       if (s.dataset.addon) {
@@ -751,6 +753,63 @@
       s.setAttribute('aria-checked', on);
       // Baris dimalapkan bila item/dewan/staff dimatikan (suis add-on tidak memalapkan).
       if (!s.dataset.addon) { const tr = s.closest('tr'); if (tr) tr.classList.toggle('off', !on); }
+    } catch (err) { toast(err.message); }
+  });
+
+  // ---------- staff: tambah / sunting + PIN sendiri ----------
+  let stedId = null;
+  function openSted(id) {
+    const st = id ? data.staff.find((x) => x.id === id) : null;
+    stedId = st ? st.id : null;
+    const f = $('stedForm');
+    f.reset();
+    $('stedErr').hidden = true;
+    $('stedTitle').textContent = st ? SP.t('Sunting staff') : SP.t('Tambah staff');
+    $('stedPinLbl').textContent = st ? SP.t('PIN baru (biarkan kosong jika tidak tukar)') : SP.t('PIN (4 hingga 8 nombor)');
+    f.elements.pin.required = !st;
+    $('stedClearRow').hidden = !(st && st.has_pin);
+    if (st) {
+      f.elements.name.value = st.name;
+      f.elements.role.value = st.role;
+      f.elements.phone.value = st.phone || '';
+      f.elements.shift.value = st.shift || '';
+    }
+    $('sted').hidden = false;
+    setTimeout(() => f.elements[st ? 'pin' : 'name'].focus(), 30);
+  }
+  const closeSted = () => { $('sted').hidden = true; stedId = null; };
+  $('staffAdd').addEventListener('click', () => openSted(null));
+  $('stedCancel').addEventListener('click', closeSted);
+  $('sted').addEventListener('click', (e) => { if (e.target === $('sted')) closeSted(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sted').hidden) closeSted(); });
+  $('staffTbl').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sted]');
+    if (b) openSted(Number(b.dataset.sted));
+  });
+  $('stedForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const body = { name: f.elements.name.value, role: f.elements.role.value, pin: f.elements.pin.value.trim(), phone: f.elements.phone.value, shift: f.elements.shift.value, clearPin: f.elements.clearPin.checked };
+    $('stedGo').disabled = true;
+    try {
+      const wasNew = !stedId;
+      await api(stedId ? `/api/admin/staff/${stedId}` : '/api/admin/staff', { method: stedId ? 'PUT' : 'POST', body });
+      closeSted();
+      toast(wasNew ? SP.t('Staff ditambah. Beritahu PIN kepada staff itu.') : body.pin ? SP.t('Disimpan. PIN baru berkuat kuasa; sesi lama staff ini tamat.') : SP.t('Disimpan.'));
+      await loadOverview();
+    } catch (err) {
+      $('stedErr').textContent = err.message;
+      $('stedErr').hidden = false;
+    } finally { $('stedGo').disabled = false; }
+  });
+  $('staffSignup').addEventListener('click', async (e) => {
+    e.preventDefault();
+    const b = $('staffSignup');
+    const on = b.getAttribute('aria-checked') !== 'true';
+    try {
+      await api('/api/admin/settings', { method: 'PUT', body: { staff_signup: on ? 1 : 0 } });
+      b.setAttribute('aria-checked', String(on));
+      data.settings.staff_signup = on ? 1 : 0;
     } catch (err) { toast(err.message); }
   });
 

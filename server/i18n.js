@@ -1,5 +1,14 @@
 // Mesej ralat dalam Bahasa Inggeris untuk klien yang menghantar header X-Lang: en.
 const STATIC = {
+  'Nama mesti 2 hingga 30 huruf.': 'Name must be 2 to 30 letters.',
+  'Peranan mesti Dapur atau Runner.': 'Role must be Kitchen or Runner.',
+  'PIN mesti 4 hingga 8 nombor.': 'PIN must be 4 to 8 digits.',
+  'Tetapkan PIN untuk staff ini.': 'Set a PIN for this staff member.',
+  'PIN ini sama dengan PIN staff bersama. Pilih PIN lain.': 'This PIN is the same as the shared staff PIN. Choose another.',
+  'Nama ini sudah ada dalam senarai staff.': 'This name is already in the staff list.',
+  'Akaun admin diurus di Tetapan > Keselamatan.': 'The admin account is managed in Settings > Security.',
+  'Nama ini belum didaftar. Minta admin tambah anda dalam senarai staff.': 'This name is not registered. Ask the admin to add you to the staff list.',
+  'Akaun ini akaun admin. Log masuk sebagai Admin.': 'This is an admin account. Log in as Admin.',
   'Format kerusi tidak sah. Contoh: F12': 'Invalid seat format. Example: F12',
   'Pesanan kosong.': 'Your order is empty.',
   'Butang ini tidak digunakan.': 'This button is not in use.',
