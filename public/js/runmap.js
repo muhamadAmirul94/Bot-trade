@@ -5,6 +5,8 @@
   const { esc, t } = SP;
   const isBean = (r) => /beanie|bean bag|beanbag/i.test(r.type || '');
   const rowOf = (seat) => String(seat || '').match(/^[A-Za-z]+/)?.[0] || '';
+  // Kelipan SMIL (jalan di Safari iPad/iPhone); CSS boleh hentikan dengan opacity !important.
+  const BLINK = '<animate attributeName="opacity" values="1;.28;1" dur="1s" repeatCount="indefinite"/>';
   const numOf = (seat) => Number(String(seat || '').replace(/^[A-Za-z]+/, '')) || 0;
 
   /** Pilih pintu: hanya satu pintu -> itu; dua pintu -> sebelah yang lebih dekat dengan kebanyakan kerusi. */
@@ -75,7 +77,7 @@
           const fill = me ? '#ffcc33' : '#c995c0';
           const dark = me ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
-          seats += `<g${me ? ' class="my-seat"' : ''}>
+          seats += `<g${me ? ' class="my-seat"' : ''}>${me ? BLINK : ''}
             <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
             <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
             <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/></g>`;
@@ -97,7 +99,7 @@
         if (me) {
           if (run && x - run.x2 < cw * 0.5) { run.x2 = x + sw; run.keys.push(key); } else { endRun(); run = { x1: x, x2: x + sw, y: sy, h: sh, keys: [key] }; }
         } else endRun();
-        seats += `<g${me ? ' class="my-seat"' : ''}>${SP.seatIcon(x, sy, sw, sh, me ? '#ffcc33' : '#a3172f', me ? '#d9a400' : '#650f1f')}</g>`;
+        seats += `<g${me ? ' class="my-seat"' : ''}>${me ? BLINK : ''}${SP.seatIcon(x, sy, sw, sh, me ? '#ffcc33' : '#a3172f', me ? '#d9a400' : '#650f1f')}</g>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${me ? 1 : 0.8}">${n}</text>`;
       }
       endRun();
@@ -189,7 +191,7 @@
       <path class="rm-route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>` : ''}
       <g class="rm-crew crew-map" data-x="${kx}" data-y="${ky}" transform="translate(${kx} ${ky + 6})"><g class="rm-flip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${SP.art.crew(true)}</g></g>
       ${rings.map(([x, cy, r], k) => `<g class="seat-ping" aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})"><circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${((k + 1) * 0.2) % 1.6}s"/><circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${((k + 1) * 0.2) % 1.6 + 0.8}s"/></g>`).join('')}
-      ${frames.map((g) => `<rect class="grp-frame" aria-hidden="true" x="${(g.x1 - 2.5).toFixed(1)}" y="${(g.y - 2.5).toFixed(1)}" width="${(g.x2 - g.x1 + 5).toFixed(1)}" height="${(g.h + 5).toFixed(1)}" rx="${((g.h + 5) / 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="1.8"/>`).join('')}
+      ${frames.map((g) => `<rect class="grp-frame" aria-hidden="true" x="${(g.x1 - 2.5).toFixed(1)}" y="${(g.y - 2.5).toFixed(1)}" width="${(g.x2 - g.x1 + 5).toFixed(1)}" height="${(g.h + 5).toFixed(1)}" rx="${((g.h + 5) / 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="1.8"><animate attributeName="stroke-opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="1.8;3.2;1.8" dur="1.2s" repeatCount="indefinite"/></rect>`).join('')}
       ${pins}
     </svg>`;
 

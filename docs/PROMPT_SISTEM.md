@@ -74,6 +74,7 @@ pasang/linux/      pasang.sh, pulih.sh, backup-luar.sh, reset-admin.sh
 - **halls**: code, name, door (Kiri/Kanan), type (cth. Beanie), status (Aktif), note
 - **seat_rows**: hall_code, row (A, B, ...), seat_from, seat_to, missing ("9,10"), seat_type, sort
 - **halls.aisles**: "2,16" = lorong selepas kerusi 2 dan 16 (editor pelan); kosong = auto dari baris depan (`SP.seatGrid`). Dihantar ke pelayar dalam setiap baris (`O.clientRows` → `rows[i].aisles`).
+- Kelipan kerusi (order.js `BLINK`, runmap.js `BLINK`) = SMIL `<animate attributeName="opacity">` dalam `<g class="my-seat|grp-seat|trip-seat">`; CSS `opacity: 1 !important` hentikan bila `#map[data-seat^=done|again]`, `.trip-seat.done` atau reduced motion. order.js `frameAt`: kerusi menyala bersebelahan sebaris (atau mana-mana kerusi dalam pesanan kumpulan) = `rect.seat-frame` (SMIL stroke), kerusi tunggal = `pingAt`. `#tripBanner` (`paintTripBanner`) tunjuk jumlah pesanan trip (dewan ini + `trip.elsewhere`) bila status go dan jumlah > 1.
 - **hall_layout_history**: id, hall_code, saved_at, saved_by, data (JSON {hall, rows}); `O.saveLayoutHistory` dipanggil sebelum editor simpan/pulih dan sebelum import Excel ganti susun atur; simpan 20 terakhir.
 - **showings**: id, date, hall_code, film, start, end (unik: date+hall+start)
 - **menu**: code, name, category, price_cents, size, description, allergens, available, sort,

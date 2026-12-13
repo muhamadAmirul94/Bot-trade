@@ -91,10 +91,12 @@
     const side = 26, cw = 20, gap = 0.9;
     const W = side * 2 + (max + gap * aisles.length) * cw;
     const x = (n) => side + (n - 1 + gap * aisles.filter((a) => a < n).length) * cw;
-    const top = 54, rh = 22, H = top + rows.length * rh + 46;
+    const allBean = rows.every((r) => isBean(r.type));
+    // Beanie (macam pelan tiket TGV): baris lebih tinggi, satu sofa = dua nombor, tiada jalur lorong.
+    const top = allBean ? 36 : 54, rh = allBean ? 34 : 22, H = top + rows.length * rh + 46;
     let g = `<rect x="${W * 0.2}" y="8" width="${W * 0.6}" height="5" rx="2" fill="#f4f1f2"/><text x="${W / 2}" y="24" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="2" fill="#8c7d83">${esc(L('SKRIN'))}</text>`;
     // Jalur celah: ketik untuk letak/buang lorong.
-    for (let n = 1; n < max; n++) {
+    for (let n = 1; n < max && !allBean; n++) {
       const on = aisles.includes(n);
       const gx = on ? x(n) + cw : x(n + 1) - 3;
       const gw = on ? gap * cw : 6;
@@ -106,6 +108,25 @@
       const lbl = (lx) => `<text x="${lx}" y="${y + rh / 2}" dy=".35em" text-anchor="middle" font-size="10" font-weight="800" fill="#ffcc33">${esc(r.row)}</text>`;
       g += lbl(side / 2) + lbl(W - side / 2);
       const bean = isBean(r.type);
+      if (bean) {
+        // Satu sofa ungu bagi setiap pasangan nombor (1–2, 3–4 ...), sama dengan pelan penonton.
+        for (let n = r.from; n <= r.to; n += 2) {
+          const pair = [n, n + 1].filter((k) => k <= r.to);
+          const miss = pair.every((k) => r.missing.has(k));
+          const span = cw * pair.length;
+          const bw = span * 0.8, bh = rh * 0.72;
+          const bx = x(n) + (span - bw) / 2, by = y + (rh - bh) / 2;
+          const arm = bw * 0.08;
+          const f = (v) => v.toFixed(1);
+          g += `<g class="hed-seat hed-bean${miss ? ' miss' : ''}" data-s="${esc(r.row)}:${pair.join(',')}" role="button" aria-label="${esc(r.row + pair.join('-'))}">
+            <rect class="b-back" x="${f(bx + arm * 0.6)}" y="${f(by)}" width="${f(bw - arm * 1.2)}" height="${f(bh * 0.7)}" rx="${f(bh * 0.16)}"/>
+            <rect class="b-arm" x="${f(bx)}" y="${f(by + bh * 0.45)}" width="${f(arm)}" height="${f(bh * 0.55)}" rx="${f(arm / 2)}"/>
+            <rect class="b-arm" x="${f(bx + bw - arm)}" y="${f(by + bh * 0.45)}" width="${f(arm)}" height="${f(bh * 0.55)}" rx="${f(arm / 2)}"/>
+            <rect class="b-arm" x="${f(bx)}" y="${f(by + bh * 0.78)}" width="${f(bw)}" height="${f(bh * 0.22)}" rx="${f(bh * 0.08)}"/>
+            <text x="${f(bx + bw / 2)}" y="${f(by + bh * 0.35)}" dy=".35em" text-anchor="middle" font-size="9" font-weight="800">${pair.join('–')}</text></g>`;
+        }
+        return;
+      }
       for (let n = r.from; n <= r.to; n++) {
         const miss = r.missing.has(n);
         const sx = x(n) + 1.5, sw = cw - 3, sy = y + 3, sh = rh - 6;
@@ -133,16 +154,16 @@
     }
     const s = e.target.closest('[data-s]');
     if (!s) return;
-    const [row, n] = s.dataset.s.split(':');
+    const [row, list] = s.dataset.s.split(':');
     const r = st.rows.find((x) => x.row === row);
     if (!r) return;
-    const k = Number(n);
-    if (r.missing.has(k)) r.missing.delete(k);
+    const ks = list.split(',').map(Number); // Beanie: dua nombor sekali
+    if (ks.every((k) => r.missing.has(k))) ks.forEach((k) => r.missing.delete(k));
     else {
       let left = 0;
-      for (let m = r.from; m <= r.to; m++) if (!r.missing.has(m)) left++;
-      if (left <= 1) { toast(L('Sekurang-kurangnya satu kerusi dalam baris. Padam baris jika tidak perlu.')); return; }
-      r.missing.add(k);
+      for (let m = r.from; m <= r.to; m++) if (!r.missing.has(m) && !ks.includes(m)) left++;
+      if (!left) { toast(L('Sekurang-kurangnya satu kerusi dalam baris. Padam baris jika tidak perlu.')); return; }
+      ks.forEach((k) => r.missing.add(k));
     }
     touch();
   });

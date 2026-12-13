@@ -53,6 +53,13 @@
     return `<g class="seat-ping${other ? ' trip-ping' : ''}"${other ? ` data-t="${other}"` : ''} aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})">${c(d)}${c((+d + 0.8).toFixed(2))}</g>`;
   };
 
+  // Kelipan kerusi menyala: SMIL (jalan di Safari iPhone walaupun animasi CSS pada SVG tidak). CSS
+  // `opacity: 1 !important` menghentikannya bila sudah sampai (hijau/ungu) atau Kurangkan Gerakan.
+  const BLINK = '<animate attributeName="opacity" values="1;.28;1" dur="1s" repeatCount="indefinite"/>';
+  // Beberapa kerusi bersebelahan dalam satu baris (kumpulan / pesanan lain): satu bingkai bercahaya,
+  // bukan bulatan gelombang bertindih.
+  const frameAt = (x1, x2, y, h, other) => `<rect class="seat-frame${other ? ' trip-ping' : ''}"${other ? ` data-t="${other}"` : ''} aria-hidden="true" x="${(x1 - 2.5).toFixed(1)}" y="${(y - 2.5).toFixed(1)}" width="${(x2 - x1 + 5).toFixed(1)}" height="${(h + 5).toFixed(1)}" rx="${((h + 5) / 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="1.8"><animate attributeName="stroke-opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="1.8;3.2;1.8" dur="1.2s" repeatCount="indefinite"/></rect>`;
+
   // Babak candy bar: mesin popcorn meletup, air sedang diisi, crew mencedok. Tiga keadaan: new, preparing, ready.
   function sceneSvg() {
     const kern = [-14, -8, -3, 3, 8, 13, -11, 10].map((dx, i) =>
@@ -243,6 +250,25 @@
     }[st];
     lg.hidden = !txt;
     if (txt) { lg.dataset.st = st; lg.innerHTML = `<i aria-hidden="true"></i>${esc(txt)}`; }
+    paintTripBanner(o, st);
+  }
+
+  // Banner besar atas pelan: berapa pesanan crew sedang hantar (semua dewan), berapa sudah sampai.
+  function paintTripBanner(o, st) {
+    const box = $('tripBanner');
+    const ex = (o.trip && o.trip.elsewhere) || [];
+    const here = trip ? trip.orders : 1;
+    const hereDone = trip ? trip.ordersDone : 0;
+    const total = here + ex.reduce((a, h) => a + h.orders, 0);
+    const done = hereDone + ex.reduce((a, h) => a + h.done, 0);
+    const show = st === 'go' && total > 1;
+    box.hidden = !show;
+    if (!show) return;
+    const parts = [t('{n} dalam dewan ini', { n: here }), ...ex.map((h) => t('{n} di {hall}', { n: h.orders, hall: h.hall }))];
+    const html = `<span class="tb-ico" aria-hidden="true"><svg viewBox="-14 -39 28 41">${SP.art.crew('walk')}</svg></span>
+      <span class="tb-txt"><b>${esc(t('Crew sedang hantar {n} pesanan', { n: total }))}</b><small>${esc(parts.join(' · '))}</small></span>
+      <span class="tb-done"><b>${done}/${total}</b><small>${esc(t('sampai'))}</small></span>`;
+    if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
   }
 
   // ---------- pelan dewan ----------
@@ -270,7 +296,8 @@
     let target = null;
     const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
     const group = new Set(o.seats || [o.seat]); // kumpulan: semua kerusi menyala, crew hantar ke kerusi utama
-    const pings = []; // gelombang pada setiap kerusi kumpulan
+    const pings = []; // gelombang pada kerusi bersendirian
+    const frames = []; // bingkai pada kerusi bersebelahan (kumpulan)
     const spots = new Map(); // kedudukan setiap kerusi (untuk hentian trip crew)
     // Kerusi pesanan lain dalam trip crew (dewan ini): menyala kuning + gelombang seperti peta candy bar.
     // tripSeat: kerusi -> kerusi utama pesanan itu (untuk tanda hijau bila sudah sampai).
@@ -306,7 +333,7 @@
           const fill = lit ? '#ffcc33' : '#c995c0';
           const dark = lit ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
-          seats += `<g${me ? ' class="my-seat"' : other ? ` class="trip-seat" data-t="${other}"` : lit ? ' class="grp-seat"' : ''}>
+          seats += `<g${me ? ' class="my-seat"' : other ? ` class="trip-seat" data-t="${other}"` : lit ? ' class="grp-seat"' : ''}>${lit ? BLINK : ''}
             <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
             <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
             <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/>
@@ -316,8 +343,15 @@
         }
         return;
       }
+      let run = null;
+      const endRun = () => {
+        if (!run) return;
+        if (run.n > 1 || (o.seats || []).length > 1) frames.push(run);
+        else pings.push([(run.x1 + run.x2) / 2, run.y + run.h / 2, run.r, run.own || null]);
+        run = null;
+      };
       for (let n = r.from; n <= r.to; n++) {
-        if (miss.has(n)) continue;
+        if (miss.has(n)) { endRun(); continue; }
         const sw = cw * 0.84;
         const x = grid.x(n) + cw * 0.08;
         const sy = top + i * rh + (rh - sh) / 2;
@@ -326,11 +360,15 @@
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
         const other = !me && !group.has(`${r.row}${n}`) ? tripSeat.get(`${r.row}${n}`.toUpperCase()) : null;
         const lit = me || group.has(`${r.row}${n}`) || !!other;
-        if (lit) pings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2, other]);
+        if (lit) {
+          const own = other || '';
+          if (run && run.own === own && x - run.x2 < cw * 0.5) { run.x2 = x + sw; run.n++; } else { endRun(); run = { own, x1: x, x2: x + sw, y: sy, h: sh, n: 1, r: Math.max(sw, sh) / 2 }; }
+        } else endRun();
         // Ikon kerusi wayang merah; kerusi dipilih kuning (CSS tukar warna ikut status hantar)
-        seats += `<g${me ? ' class="my-seat"' : other ? ` class="trip-seat" data-t="${other}"` : lit ? ' class="grp-seat"' : ' class="cin-seat"'}>${SP.seatIcon(x, sy, sw, sh, lit ? '#ffcc33' : '#a3172f', lit ? '#d9a400' : '#650f1f')}</g>`;
+        seats += `<g${me ? ' class="my-seat"' : other ? ` class="trip-seat" data-t="${other}"` : lit ? ' class="grp-seat"' : ' class="cin-seat"'}>${lit ? BLINK : ''}${SP.seatIcon(x, sy, sw, sh, lit ? '#ffcc33' : '#a3172f', lit ? '#d9a400' : '#650f1f')}</g>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${lit ? 800 : 700}" fill="${lit ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${lit ? 1 : 0.8}">${n}</text>`;
       }
+      endRun();
     });
     if (!target) target = { x: W / 2, y: top, lane: top };
     const kx = aisleX;
@@ -396,6 +434,7 @@
       ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
       ${pings.map(([x, cy, r, other], k) => pingAt(x, cy, r, k, other)).join('')}
+      ${frames.map((g) => frameAt(g.x1, g.x2, g.y, g.h, g.own || null)).join('')}
       ${target.cy ? `<g class="seat-pin" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${(target.cy - target.r - 2).toFixed(1)})"><g class="pin-in">
         <path d="M0 0 C-2 -4 -6 -6.5 -6 -10.5 A6 6 0 0 1 6 -10.5 C6 -6.5 2 -4 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.2"/><circle cy="-10.5" r="2.3" fill="#fff"/>
         <g transform="translate(0 -26)"><rect x="-17" y="-6.5" width="34" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">#${esc(o.number)}</text></g></g></g>` : ''}
