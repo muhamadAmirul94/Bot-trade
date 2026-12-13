@@ -45,6 +45,14 @@
     return `<g class="crew-tip" aria-hidden="true"><g class="tip-in"><g class="tip-box" transform="translate(${dx} 0)"><rect y="-63" width="${w}" height="17" rx="8.5" fill="#ffcc33"/><text x="${w / 2}" y="-51.5" text-anchor="middle" font-size="9" font-weight="800" fill="#7d0d22">${esc(t('Sentuh saya!'))}</text></g>${tl}</g></g>`;
   }
 
+  // Gelombang (cincin berdenyut) pada setiap kerusi kumpulan, bukan kerusi utama sahaja.
+  // k: kedudukan dalam kumpulan, supaya gelombang bergerak dari kerusi ke kerusi (bukan serentak).
+  const pingAt = (x, cy, r, k = 0) => {
+    const d = ((k * 0.2) % 1.6).toFixed(2);
+    const c = (dl) => `<circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${dl}s"/>`;
+    return `<g class="seat-ping" aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})">${c(d)}${c((+d + 0.8).toFixed(2))}</g>`;
+  };
+
   // Babak candy bar: mesin popcorn meletup, air sedang diisi, crew mencedok. Tiga keadaan: new, preparing, ready.
   function sceneSvg() {
     const kern = [-14, -8, -3, 3, 8, 13, -11, 10].map((dx, i) =>
@@ -100,11 +108,6 @@
       <path d="M261 96 L265 118 H279 L283 96 Z" fill="none" stroke="#f4f1f2" stroke-width="2" stroke-linejoin="round"/><path d="M266 104 h12" stroke="#c21a3a" stroke-width="3"/>
       <g class="tap-crew"><rect x="130" y="70" width="60" height="85" fill="transparent"/><g transform="translate(160 150) scale(2.2)">${crew(false)}</g>
         <g transform="translate(${142 - TIP_W() * 1.3} 154) scale(1.3)">${tipBubble(0, 'none')}<path class="crew-tip" d="M${TIP_W()} -58 L${TIP_W() + 6} -54.5 L${TIP_W()} -51 Z" fill="#ffcc33"/></g></g>
-      <g class="s-prep scoop"><path d="M149 111 Q138 114 128 110" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/>
-        <circle cx="127" cy="110" r="3.6" fill="#f6c9a0"/><path d="M126 104 L112 102 Q106 108 112 113 L124 112 Z" fill="#a9aeb3"/>
-        <circle cx="111" cy="104" r="3" fill="#ffd86b"/><circle cx="115.5" cy="102" r="3" fill="#ffe9a8"/></g>
-      <g class="s-new s-ready wave"><path d="M149 111 Q140 100 142 88" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="142" cy="86" r="4" fill="#f6c9a0"/></g>
-      <path d="M171 111 Q180 116 183 124" stroke="#c21a3a" stroke-width="7" fill="none" stroke-linecap="round"/>
       <g class="s-new"><g class="bubble"><circle cx="186" cy="66" r="9" fill="#ffcc33"/><text x="186" y="70.5" text-anchor="middle" font-size="13" font-weight="900" fill="#2a1300">!</text></g></g>
       <rect x="0" y="122" width="320" height="38" fill="#7d0d22"/>
       <rect x="0" y="118" width="320" height="6" fill="#3a2a2f"/>
@@ -117,9 +120,7 @@
     new: () => `<svg viewBox="0 0 60 72"><g class="ring"><path d="M30 10c-10 0-16 8-16 18v12l-5 8h42l-5-8V28c0-10-6-18-16-18z" fill="#ffcc33"/><rect x="27" y="5" width="6" height="7" rx="3" fill="#ffcc33"/><circle cx="30" cy="54" r="5" fill="#e9a91a"/><path d="M20 26c1-5 4-8 8-9" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/></g></svg>`,
     preparing: () => SP.art.part('bucket', ['butter', true]),
     ready: () => `<svg viewBox="0 0 60 72"><g class="burst">${SP.art.PARTS.bucket('caramel')}</g><g fill="#ffcc33" class="burst" style="animation-delay:.2s"><path d="M6 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M54 8l1.5 3.5 3.5 1.5-3.5 1.5L54 18l-1.5-3.5L49 13l3.5-1.5z"/></g></svg>`,
-    on_the_way: () => `<svg viewBox="0 0 60 72"><g class="speed" stroke="#ffcc33" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 4"><line x1="0" y1="30" x2="12" y2="30"/><line x1="2" y1="40" x2="14" y2="40"/><line x1="0" y1="50" x2="10" y2="50"/></g>
-      <g class="walk"><circle cx="34" cy="14" r="7" fill="#f4c8a0"/><path d="M27 12c1-6 13-7 14 0z" fill="#3a2a2f"/><path d="M26 24h16l2 22H24z" fill="#c21a3a"/><path d="M27 12c0-2 3-6 7-6s7 4 7 6z" fill="#7d0d22"/><path d="M37 11h8v2h-8z" fill="#ffcc33"/><path d="M28 46l-4 20M40 46l4 20" stroke="#3a2a2f" stroke-width="5" stroke-linecap="round"/>
-      <path d="M42 28l10 2" stroke="#f4c8a0" stroke-width="4" stroke-linecap="round"/><rect x="44" y="24" width="16" height="4" rx="2" fill="#f4f1f2"/><g transform="translate(46 4) scale(.3)">${SP.art.PARTS.bucket('classic')}</g></g></svg>`,
+    on_the_way: () => `<svg viewBox="-14 -39 28 41">${crew('walk')}</svg>`,
     delivered: () => `<svg viewBox="0 0 60 72"><circle class="burst" cx="30" cy="36" r="26" fill="#2fbf71"/><path class="tick" d="M17 37l9 9 18-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     cancelled: () => SP.popMascot('sad', 60),
   };
@@ -253,6 +254,7 @@
     let target = null;
     const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
     const group = new Set(o.seats || [o.seat]); // kumpulan: semua kerusi menyala, crew hantar ke kerusi utama
+    const pings = []; // gelombang pada setiap kerusi kumpulan
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
     const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8); // nombor dalam kerusi, kecil supaya dua digit muat
     rows.forEach((r, i) => {
@@ -277,6 +279,7 @@
             target = { x: bx + bw / 2 + half, y: by, lane: top + i * rh, cy: by + sh * 0.45, r: Math.min(bw / 2, 9) };
           }
           const lit = me || pair.some((k) => group.has(`${r.row}${k}`));
+          if (lit) pings.push([bx + bw / 2, by + sh * 0.45, Math.min(bw / 2, 9)]);
           const fill = lit ? '#ffcc33' : '#c995c0';
           const dark = lit ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
@@ -298,6 +301,7 @@
         const me = `${r.row}${n}` === o.seat;
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
         const lit = me || group.has(`${r.row}${n}`);
+        if (lit) pings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2]);
         // Ikon kerusi wayang merah; kerusi dipilih kuning (CSS tukar warna ikut status hantar)
         seats += `<g${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ' class="cin-seat"'}>${SP.seatIcon(x, sy, sw, sh, lit ? '#ffcc33' : '#a3172f', lit ? '#d9a400' : '#650f1f')}</g>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${lit ? 800 : 700}" fill="${lit ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${lit ? 1 : 0.8}">${n}</text>`;
@@ -338,10 +342,8 @@
       ${seats}
       ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
-      ${target.cy ? `<g class="seat-ping" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${target.cy.toFixed(1)})">
-        <circle r="${(target.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(target.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/>
-      </g>
-      <g class="seat-pin" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${(target.cy - target.r - 2).toFixed(1)})"><g class="pin-in">
+      ${pings.map(([x, cy, r], k) => pingAt(x, cy, r, k)).join('')}
+      ${target.cy ? `<g class="seat-pin" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${(target.cy - target.r - 2).toFixed(1)})"><g class="pin-in">
         <path d="M0 0 C-2 -4 -6 -6.5 -6 -10.5 A6 6 0 0 1 6 -10.5 C6 -6.5 2 -4 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.2"/><circle cy="-10.5" r="2.3" fill="#fff"/>
         <g transform="translate(0 -26)"><rect x="-17" y="-6.5" width="34" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">#${esc(o.number)}</text></g></g></g>` : ''}
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>

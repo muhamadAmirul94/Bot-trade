@@ -109,6 +109,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
    seperti susun atur TGV. Kerusi yang sudah ada pesanan / disekat jadi kelabu secara **live**. Pertembungan
    kerusi tunjuk amaran dan matikan butang Teruskan.
 4. **Menu** dengan pilihan (opsyen), gambar/ilustrasi, troli.
+- Gelombang `.seat-ping` dilukis pada SETIAP kerusi kumpulan (order.js `pingAt`, runmap.js `rings`), kelewatan berselang 0.2s setiap kerusi.
 - Watak crew (`SP.art.crew` dalam art.js; peta dewan, candy bar, popup, peta runner, kolum kosong staff) guna gambar crew sebenar dipotong 3 dalam `public/img/crew/` (`top`, `leg-l`, `leg-r`, kanvas sama saiz) sebagai `<image>` SVG. Kaki berpusing di pinggul (SMIL) supaya melangkah bergilir. Mod: `true` bawa popcorn + air, `false` berdiri bernafas, `'walk'` berjalan laju (langkah ±15°, lantun setiap langkah, garis laju), `'stroll'` melangkah perlahan di tempat (kolum Hantar staff), `'cheer'` lompat gembira.
 5. **Tambahan (add-on)**: semua item ala carte (kategori bukan Combo/Bundle/Duo/Set/Pakej, `SET_CAT` dalam customer.js) + item bertanda Add-on, termasuk yang sudah dalam troli.
 6. **Sahkan**: nama (pilihan, diingat), nota, cara bayar QR/tunai.

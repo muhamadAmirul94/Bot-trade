@@ -45,6 +45,7 @@
     const grp = new Set(orders.flatMap((o) => (o.seats || []).map((x) => String(x).toUpperCase())));
     const spots = new Map(); // kerusi -> kedudukan
     let seats = '';
+    const rings = []; // gelombang pada kerusi kumpulan (selain kerusi utama yang ada pin)
     let labels = '';
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
     const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8);
@@ -69,6 +70,7 @@
             spots.set(`${r.row}${k}`.toUpperCase(), { x: bx + bw / 2 + half, y: by, lane, cy: by + sh * 0.45, r: Math.min(bw / 2, 9), i });
           });
           const me = hits.length > 0 || pair.some((k) => grp.has(`${r.row}${k}`.toUpperCase()));
+          if (me && !hits.length) rings.push([bx + bw / 2, by + sh * 0.45, Math.min(bw / 2, 9)]);
           const fill = me ? '#ffcc33' : '#c995c0';
           const dark = me ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
@@ -89,6 +91,7 @@
         const main = want.has(key);
         const me = main || grp.has(key);
         if (main) spots.set(key, { x: x + sw / 2, y: sy, lane, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
+        else if (me) rings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2]);
         seats += `<g${me ? ' class="my-seat"' : ''}>${SP.seatIcon(x, sy, sw, sh, me ? '#ffcc33' : '#a3172f', me ? '#d9a400' : '#650f1f')}</g>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${me ? 1 : 0.8}">${n}</text>`;
       }
@@ -167,6 +170,7 @@
       ${known.length ? `<path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path class="rm-route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>` : ''}
       <g class="rm-crew crew-map" data-x="${kx}" data-y="${ky}" transform="translate(${kx} ${ky + 6})"><g class="rm-flip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${SP.art.crew(true)}</g></g>
+      ${rings.map(([x, cy, r], k) => `<g class="seat-ping" aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})"><circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${((k + 1) * 0.2) % 1.6}s"/><circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${((k + 1) * 0.2) % 1.6 + 0.8}s"/></g>`).join('')}
       ${pins}
     </svg>`;
 

@@ -301,7 +301,7 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - Semua animasi dikurangkan bila telefon set "Kurangkan gerakan" (Reduce Motion).
 
 ## Warna kerusi dalam pelan dewan (telefon penonton)
-- **Berkelip kuning:** crew sedang menuju (status "Sedang dihantar"). Semua kerusi kumpulan berkelip.
+- **Berkelip kuning:** crew sedang menuju (status "Sedang dihantar"). Semua kerusi kumpulan berkelip, dan setiap kerusi ada gelombang (cincin berdenyut) yang bergerak dari kerusi ke kerusi (peta penonton dan peta runner).
 - **Hijau:** pesanan sudah dihantar ke kerusi ini (pesanan pertama).
 - **Ungu:** pesanan ke-2 penonton yang sama ke kerusi yang sama (pelanggan ulang).
 - **Merah jambu:** pesanan ke-3 dan seterusnya.
