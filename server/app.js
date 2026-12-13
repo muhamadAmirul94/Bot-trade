@@ -861,6 +861,13 @@ function createApp(config) {
   api.use('/admin', admin);
   app.use('/api', api);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
+  // Ralat dari middleware (JSON rosak, fail terlalu besar): pulang JSON ringkas, tiada stack trace.
+  // eslint-disable-next-line no-unused-vars
+  app.use('/api', (err, req, res, next) => {
+    const st = Number(err.status || err.statusCode) || 500;
+    if (st >= 500) console.error(err);
+    res.status(st).json({ error: st === 413 ? 'Fail terlalu besar.' : st < 500 ? 'Permintaan tidak sah.' : 'Ralat sistem. Sila cuba lagi.' });
+  });
 
   // Elak fail CSS/JS lama dalam cache telefon (Safari/Cloudflare) selepas kemas kini: setiap pautan
   // /css/* dan /js/* dalam HTML diberi ?v=<cap jari kandungan>. HTML sendiri tidak di-cache.

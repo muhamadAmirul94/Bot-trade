@@ -2484,3 +2484,22 @@ body.adm-page .ad-head .lang-seg span.on { background: var(--a-gold); color: #24
   body.staff-page .col-empty small { font-size: 12.5px; }
 }
 @media (min-width: 761px) and (max-width: 900px) { .ico3d { width: 38px; height: 38px; } body.staff-page .stat b { font-size: 24px; } }
+
+/* Telefon kecil (iPhone SE/mini): bar bawah tidak memotong teks "Pilih dewan" / "Troli kosong". */
+@media (max-width: 390px) {
+  body.home .bar .inner { gap: 8px; }
+  .bar-info { gap: 8px; }
+  .bi-ico { width: 38px; height: 38px; border-radius: 12px; }
+  .bi-ico svg { width: 20px; height: 20px; }
+  .bi-txt b { font-size: 14px; }
+  .bi-txt b, .bi-txt small { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .bi-txt small { -webkit-line-clamp: 1; white-space: nowrap; display: block; }
+  body.home .bar .btn.cta, body.home[data-step="seat"] .bar .btn.cta { min-width: 0; padding: 0 16px; font-size: 15px; gap: 8px; }
+}
+/* Ringkasan pesanan: nama panjang membalut, harga sentiasa dalam kad */
+.sum .line > .row { flex: 1 1 auto; min-width: 0; }
+.sum .line > .row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.sum .line > .nowrap { flex: none; }
+
+/* Jadual dewan: nama & pintu tak pecah baris */
+.hall-tbl td, .hall-tbl th { white-space: nowrap; }

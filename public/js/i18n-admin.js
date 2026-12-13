@@ -50,7 +50,7 @@
     'Lihat jadual': 'View table',
     'Tarikh': 'Date',
     'Pesanan selesai': 'Completed orders',
-    'Batal': 'Cancelled',
+    'Batal': 'Cancel',
     'Jualan': 'Sales',
     'Tunai dikutip setiap staff': 'Cash collected per staff',
     'Tiada kutipan tunai.': 'No cash collected.',

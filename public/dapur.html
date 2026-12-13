@@ -523,7 +523,7 @@
     list.forEach((p) => (p.cart || []).forEach((l) => tot.set(l.name, (tot.get(l.name) || 0) + l.qty)));
     const top = [...tot.entries()].sort((a, b) => b[1] - a[1]);
     $('pkSum').hidden = !top.length;
-    $('pkSum').innerHTML = top.length ? `<b>🛒 ${esc(t('Dalam troli'))}:</b> ${top.slice(0, 8).map(([n, q]) => `<span><b>${q}×</b> ${esc(n)}</span>`).join('')}${top.length > 8 ? `<span class="muted">${esc(t('+{n} lagi', { n: top.length - 8 }))}</span>` : ''}` : '';
+    $('pkSum').innerHTML = top.length ? `<b>🛒 ${esc(t('Dalam troli penonton'))}:</b> ${top.slice(0, 8).map(([n, q]) => `<span><b>${q}×</b> ${esc(n)}</span>`).join('')}${top.length > 8 ? `<span class="muted">${esc(t('+{n} lagi', { n: top.length - 8 }))}</span>` : ''}` : '';
     if (pkMini) { $('pkList').innerHTML = ''; pkSeen = new Set(list.map((p) => p.id)); markAdding(); return; }
     // Tambah item dahulu (dapur mungkin perlu tunggu sebelum bungkus), kemudian ikut masa mula.
     const rank = (p) => (p.kind === 'add' ? 0 : p.kind === 'again' ? 1 : 2);

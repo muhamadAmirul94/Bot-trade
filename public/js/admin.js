@@ -115,7 +115,6 @@
   }
   // ---------- trend jualan (graf bar harian) ----------
   const tr = { days: 14, metric: 'sales', data: null, hover: -1 };
-  const svgNS = 'http://www.w3.org/2000/svg';
   const rmShort = (c) => { const v = c / 100; return v >= 1000 ? `RM${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `RM${Math.round(v)}`; };
   const dLabel = (s, opts) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC, opts); };
   const valOf = (x) => (tr.metric === 'sales' ? x.sales_cents : x.orders);
@@ -351,15 +350,6 @@
       x.drawImage(img, src.x, src.y, src.w, src.h, (W - dw) / 2, (H - dh) / 2, dw, dh);
     }
     return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
-  }
-  async function fitJpeg(file, max = 1600) {
-    const img = await createImageBitmap(file);
-    const k = Math.min(1, max / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width * k);
-    c.height = Math.round(img.height * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
   }
   function paintPromo() {
     const list = promo.images;
@@ -799,7 +789,7 @@
   });
 
   // ---------- sejarah pesanan ----------
-  const STAT = { new: ['Baru', ''], preparing: ['Sedang sedia', ''], ready: ['Siap', ''], on_the_way: ['Dalam perjalanan', ''], delivered: ['Sampai', 'qr'], cancelled: ['Batal', 'late'] };
+  const STAT = { new: ['Baru', ''], preparing: ['Sedang sedia', ''], ready: ['Siap', ''], on_the_way: ['Dalam perjalanan', ''], delivered: ['Sampai', 'qr'], cancelled: ['Dibatalkan', 'late'] };
   const when = (ms, withDate) => {
     if (!ms) return '';
     const d = new Date(ms);

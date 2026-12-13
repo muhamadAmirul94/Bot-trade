@@ -235,7 +235,6 @@
     if (key === layoutKey) return;
     layoutKey = key;
     const rows = o.rows.length ? o.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
-    const maxSeat = Math.max(...rows.map((r) => r.to));
     const W = 340;
     const side = 34; // lorong tepi: huruf baris di kiri dan kanan, laluan runner di sebelah luar
     const top = 34;
