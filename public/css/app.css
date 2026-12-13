@@ -2550,9 +2550,15 @@ body.focus .cols { grid-template-columns: minmax(0, 1fr) !important; }
 body.focus .col:not(.on) { display: none; }
 body.focus .col > h2 { display: none; }
 body.focus .col.on { min-height: 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .07); border-radius: 22px; }
-body.focus .col.on > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; align-items: start; }
-body.focus .col.on .ticket { margin-bottom: 0; }
-body.focus .col.on > div > .col-empty { grid-column: 1 / -1; }
+/* Kad dalam satu baris mendatar: pesanan baru masuk ke kanan (bukan turun ke bawah); swipe ke tepi bila
+   tidak muat. Tepi kanan pudar bila ada lagi kad di luar skrin. */
+body.focus .col.on > div { display: flex; flex-wrap: nowrap; gap: 14px; align-items: flex-start; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x proximity; scroll-padding: 0 4px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  margin: 0 -12px; padding: 2px 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
+body.focus .col.on > div > .ticket { flex: 0 0 clamp(290px, 31%, 380px); margin-bottom: 0; scroll-snap-align: start; }
+body.focus .col.on > div > .col-empty { flex: 1 1 100%; }
+body.focus .col.on > div.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 60px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 60px), transparent); }
+@media (max-width: 760px) { body.focus .col.on > div > .ticket { flex-basis: 86%; } }
 #mine.off-stage { display: none; }
 @media (max-width: 760px) {
   .stage-tabs { gap: 6px; padding: 12px 12px 0; }

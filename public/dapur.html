@@ -948,7 +948,17 @@
     if (!wait) tn.classList.remove('bump');
     else if (fresh) { tn.classList.remove('bump'); void tn.offsetWidth; tn.classList.add('bump'); }
     $('mine').classList.toggle('off-stage', on && stage !== 'out');
+    edgeHint();
   }
+  // Baris kad mendatar: tepi kanan pudar bila masih ada kad di sebelah kanan (swipe ke tepi).
+  function edgeHint() {
+    document.querySelectorAll('.cols > .col > div').forEach((row) => {
+      const more = document.body.classList.contains('focus') && row.scrollWidth - row.clientWidth - row.scrollLeft > 8;
+      row.classList.toggle('more-r', more);
+    });
+  }
+  ['c-new', 'c-prep', 'c-out'].forEach((id) => $(id).addEventListener('scroll', edgeHint, { passive: true }));
+  addEventListener('resize', edgeHint);
   $('stageTabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-stage]');
     if (!b) return;
