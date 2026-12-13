@@ -190,6 +190,12 @@
     'Sahkan untuk ubah pelan dewan': 'Confirm to change hall layouts',
     'Ubah susun atur kerusi memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Kunci terbuka 10 minit dan dikunci semula bila editor ditutup.': "Changing seat layouts needs the admin password/PIN and an OTP code from the owner's phone. It stays unlocked for 10 minutes and locks again when the editor is closed.",
     'Buka kunci': 'Unlock',
+    'Sahkan identiti admin': 'Confirm admin identity',
+    'Ubah pelan dewan, tutup kerusi rosak dan tambah/sunting staff & PIN memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Sekali buka kunci untuk semua bahagian ini; terkunci semula selepas 10 minit tanpa digunakan.': "Editing hall layouts, closing broken seats and adding/editing staff & PINs need the admin password/PIN and an OTP code from the owner's phone. One unlock covers all of these; it locks again after 10 minutes without use.",
+    'Mod admin terbuka': 'Admin mode unlocked',
+    'Kunci sekarang': 'Lock now',
+    'Perlu sahkan PIN dan kod OTP admin.': 'Admin PIN and OTP code required.',
+    'Dikunci. PIN dan OTP diperlukan semula.': 'Locked. PIN and OTP are needed again.',
     '+ Tambah dewan': '+ Add hall',
     'Sunting pelan': 'Edit layout',
     'Pelan': 'Layout',
@@ -537,7 +543,7 @@
   const HTML = {
     'Tambah staff dan tetapkan <b>PIN sendiri</b> untuk setiap orang. Staff log masuk dengan nama dan PIN itu. Staff tanpa PIN sendiri masih guna PIN staff bersama. Matikan "Aktif" untuk menyekat sesuatu nama; sesi yang sedang log masuk juga tamat.': 'Add staff and set an <b>own PIN</b> for each person. Staff log in with their name and that PIN. Staff without their own PIN still use the shared staff PIN. Turn off "Active" to block a name; any signed-in session ends too.',
     'Tutup kerusi yang rosak buat sementara waktu. Penonton nampak kerusi itu kelabu dengan ✕ dan tidak boleh pesan ke situ. Kerusi dibuka sendiri bila tempoh tamat, atau tekan <b>Buka semula</b> bila-bila masa.': 'Close broken seats for a while. Customers see the seat greyed out with ✕ and cannot order to it. The seat reopens by itself when the time is up, or tap <b>Reopen</b> any time.',
-    'Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Ubah pelan dewan memerlukan kod OTP dari telefon pemilik.': 'Set up the authenticator app in the <b>Security</b> tab first. Changing hall layouts needs an OTP code from the owner\'s phone.',
+    'Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Bahagian ini memerlukan kod OTP dari telefon pemilik.': 'Set up the authenticator app in the <b>Security</b> tab first. This section needs an OTP code from the owner\'s phone.',
     'Tekan <b>Sunting pelan</b> untuk ubah baris, kerusi dan lorong dewan secara visual. Versi lama disimpan dan boleh dipulihkan.': 'Tap <b>Edit layout</b> to change the hall rows, seats and aisles visually. Older versions are kept and can be restored.',
     'Tekan <b>Sunting</b> untuk ubah nama, harga, pilihan dan gambar. Setiap item sudah ada ilustrasi automatik; boleh tukar ilustrasi atau upload gambar sebenar. Suis <b>Tersedia</b> untuk sorok item yang habis. Halaman "Nak tambah apa-apa lagi?" sebelum penonton sahkan pesanan menunjuk semua item ala carte (selain Combo/Bundle/Duo/Set); suis <b>Add-on</b> menambah item lain (contohnya combo) ke halaman itu.':
       'Tap <b>Edit</b> to change the name, price, choices and picture. Every item already has an automatic illustration; you can change it or upload a real photo. The <b>Available</b> switch hides items that are sold out. The "Anything else?" page before customers confirm shows every à la carte item (anything other than Combo/Bundle/Duo/Set); the <b>Add-on</b> switch adds other items (e.g. a combo) to that page.',

@@ -44,6 +44,16 @@ async function login(c, who, pin) {
   return c('POST', '/api/auth/login', { staffId: who, pin });
 }
 
+// Hidupkan authenticator dan buka kunci bahagian sensitif admin (PIN + kod pemulihan).
+async function adminUnlock(admin) {
+  const { totpAt } = require('../server/security');
+  const s1 = (await admin('POST', '/api/admin/security/totp/start', { current: '9999' })).body;
+  const rec = (await admin('POST', '/api/admin/security/totp/confirm', { code: totpAt(s1.secret.replace(/\s/g, ''), Math.floor(NOW.getTime() / 30000)) })).body.recovery;
+  const r = await admin('POST', '/api/admin/unlock', { pin: '9999', code: rec[0] });
+  assert.equal(r.status, 200);
+  return rec;
+}
+
 test('aliran penuh: import, pesan, dapur, runner, bayar, laporan', async (t) => {
   const env = await setup();
   t.after(env.close);
@@ -1466,6 +1476,11 @@ test('kerusi rosak: admin tutup sementara, penonton tidak boleh pesan, buka semu
   const s3 = shows.find((s) => s.hall_code === 'D3');
   const r0 = s3.rows[1];
   const a = `${r0.row}${r0.from}`, b = `${r0.row}${r0.from + 1}`;
+  // Terkunci sehingga PIN + OTP disahkan.
+  assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: a })).body.code, 'locked');
+  assert.equal((await admin('DELETE', `/api/admin/seat-off/D3/${a}`)).body.code, 'locked');
+  assert.equal((await admin('GET', '/api/admin/seat-off')).status, 200); // senarai boleh dilihat
+  await adminUnlock(admin);
   assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: [] })).status, 400);
   assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: 'ZZ99' })).status, 400);
   assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: a, until: NOW.getTime() - 1 })).status, 400);
@@ -1499,6 +1514,10 @@ test('admin tambah staff dengan PIN sendiri, tukar PIN tamatkan sesi, tutup daft
   t.after(env.close);
   const admin = env.client();
   await login(admin, 'admin', '9999');
+  assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'kitchen', pin: '4321' })).body.code, 'locked');
+  const rec = await adminUnlock(admin);
+  // Satu kunci untuk semua: pelan dewan juga terbuka.
+  assert.equal((await admin('GET', '/api/admin/lock')).body.open, true);
   // Tiada PIN / PIN sama dengan PIN bersama / peranan salah ditolak.
   assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'kitchen' })).status, 400);
   assert.equal((await admin('POST', '/api/admin/staff', { name: 'Siti', role: 'kitchen', pin: '12' })).status, 400);
@@ -1551,6 +1570,10 @@ test('admin tambah staff dengan PIN sendiri, tukar PIN tamatkan sesi, tutup daft
   assert.equal(r.body.code, 'no_staff');
   assert.equal((await env.client()('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '1111' })).status, 200);
 
+  // Kunci semula: sunting staff ditolak lagi.
+  await admin('POST', '/api/admin/lock');
+  assert.equal((await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', pin: '8642' })).body.code, 'locked');
+  assert.equal((await admin('POST', '/api/admin/unlock', { pin: '9999', code: rec[1] })).status, 200);
   // Had cubaan PIN salah ikut nama.
   await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', pin: '8642' });
   const x = env.client();

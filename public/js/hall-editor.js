@@ -9,43 +9,8 @@
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // tanpa I dan O (macam tiket TGV)
   const isBean = (t) => /beanie|bean bag|beanbag/i.test(t || '');
 
-  // ---------- kunci: PIN admin + OTP sebelum buka editor / import susun atur ----------
-  let lockWait = null;
-  function unlock() {
-    return new Promise(async (resolve) => {
-      let st0 = { totp: true };
-      try { st0 = await api('/api/admin/halls/lock'); } catch { /* abaikan */ }
-      if (st0.open) return resolve(true);
-      const f = $('hlockForm');
-      f.reset();
-      $('hlockErr').hidden = true;
-      $('hlockNoTotp').hidden = !!st0.totp;
-      f.querySelectorAll('input').forEach((i) => { i.disabled = !st0.totp; });
-      $('hlockGo').disabled = !st0.totp;
-      lockWait = resolve;
-      $('hlock').hidden = false;
-      if (st0.totp) f.pin.focus();
-    });
-  }
-  const lockDone = (ok) => { $('hlock').hidden = true; if (lockWait) { const r = lockWait; lockWait = null; r(ok); } };
-  $('hlockCancel').addEventListener('click', () => lockDone(false));
-  $('hlock').addEventListener('click', (e) => { if (e.target === $('hlock')) lockDone(false); });
-  $('hlockForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = e.target;
-    $('hlockGo').disabled = true;
-    try {
-      await api('/api/admin/halls/unlock', { method: 'POST', body: { pin: f.pin.value, code: f.code.value.trim() } });
-      lockDone(true);
-    } catch (err) {
-      $('hlockErr').textContent = err.message;
-      $('hlockErr').hidden = false;
-      if (err.data && err.data.code === 'otp') { f.code.value = ''; f.code.focus(); }
-    } finally { $('hlockGo').disabled = false; }
-  });
-  const relock = () => api('/api/admin/halls/lock', { method: 'POST', body: {} }).catch(() => {});
-  window.SP_layoutUnlock = unlock;
-  window.SP_layoutRelock = relock;
+  // Kunci PIN admin + OTP dikongsi dengan tutup kerusi dan urus staff (admin-lock.js).
+  const unlock = () => window.SP_unlock();
 
   // st.rows: [{ row, from, to, missing: Set, type }], st.aisles: null (auto) atau [n...]
   let st = null;
@@ -274,7 +239,6 @@
   function close() {
     if (st && st.dirty && !confirm(L('Buang perubahan yang belum disimpan?'))) return;
     $('hed').hidden = true;
-    relock();
   }
   form.addEventListener('input', (e) => {
     if (e.target.name === 'code') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
@@ -285,9 +249,8 @@
   $('hedCancel').addEventListener('click', close);
   $('hed').addEventListener('click', (e) => { if (e.target === $('hed')) close(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!$('hlock').hidden) lockDone(false);
-    else if (!$('hed').hidden) close();
+    if (e.key !== 'Escape' || e.defaultPrevented) return; // Escape pada kotak PIN + OTP hanya tutup kotak itu
+    if (!$('hed').hidden) close();
   });
 
   $('hedSave').addEventListener('click', async () => {
@@ -318,7 +281,6 @@
       }
       st.dirty = false;
       $('hed').hidden = true;
-      relock();
       toast(L('Pelan {name} disimpan.', { name: out.hall.name }));
       window.SP_reloadOverview && window.SP_reloadOverview();
     } catch (e) { err(e.message); } finally { $('hedSave').disabled = false; }

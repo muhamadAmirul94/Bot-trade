@@ -83,7 +83,7 @@
     if (!b) return;
     const [hall, seat] = b.dataset.open.split('|');
     try {
-      list = (await api(`/api/admin/seat-off/${encodeURIComponent(hall)}/${encodeURIComponent(seat)}`, { method: 'DELETE' })).list;
+      list = (await window.SP_guard(() => api(`/api/admin/seat-off/${encodeURIComponent(hall)}/${encodeURIComponent(seat)}`, { method: 'DELETE' }))).list;
       paintList();
       toast(L('Kerusi {seat} dibuka semula.', { seat }));
     } catch (err) { toast(err.message); }
@@ -103,7 +103,7 @@
     } else if (d !== 'none') until = Date.now() + Number(d) * 60000;
     $('soGo').disabled = true;
     try {
-      list = (await api('/api/admin/seat-off', { method: 'POST', body: { hall: $('soHall').value, seats, until, reason: form.elements.reason.value } })).list;
+      list = (await window.SP_guard(() => api('/api/admin/seat-off', { method: 'POST', body: { hall: $('soHall').value, seats, until, reason: form.elements.reason.value } }))).list;
       $('soSeats').value = '';
       paintList();
       toast(seats.length === 1 ? L('Kerusi {seat} ditutup.', { seat: seats[0] }) : L('{n} kerusi ditutup.', { n: seats.length }));

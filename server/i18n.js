@@ -94,6 +94,8 @@ const STATIC = {
   'Versi tidak dijumpai.': 'Version not found.',
   'Pilih sekurang-kurangnya satu kerusi.': 'Choose at least one seat.',
   'Tarikh tamat mesti pada masa hadapan.': 'The end time must be in the future.',
+  'Sahkan PIN dan kod OTP admin dahulu.': 'Confirm the admin PIN and OTP code first.',
+  'Sediakan aplikasi authenticator dahulu (tab Keselamatan).': 'Set up the authenticator app first (Security tab).',
   'Sahkan PIN dan kod OTP dahulu untuk ubah pelan dewan.': 'Confirm the PIN and OTP code first to change hall layouts.',
   'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum ubah pelan dewan.': 'Set up the authenticator app first (Security tab) before changing hall layouts.',
 };

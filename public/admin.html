@@ -482,14 +482,15 @@
 </div>
 
 <!-- Kunci editor pelan dewan: PIN admin + kod OTP -->
+<div class="lock-bar" id="lockBar" hidden role="status"><span aria-hidden="true">🔓</span><span class="lb-t">Mod admin terbuka</span><b class="lb-time" id="lockLeft"></b><button type="button" class="btn sm" id="lockNow">Kunci sekarang</button></div>
 <div class="sheet-bg" id="hlock" hidden>
   <div class="sheet hlock" role="dialog" aria-modal="true" aria-labelledby="hlockTitle">
     <div class="sheet-inner">
-      <div class="hl-head"><span class="hl-ico" aria-hidden="true">🔒</span><div><h2 id="hlockTitle">Sahkan untuk ubah pelan dewan</h2><p class="small muted" style="margin:4px 0 0">Ubah susun atur kerusi memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Kunci terbuka 10 minit dan dikunci semula bila editor ditutup.</p></div></div>
+      <div class="hl-head"><span class="hl-ico" aria-hidden="true">🔒</span><div><h2 id="hlockTitle">Sahkan identiti admin</h2><p class="small muted" style="margin:4px 0 0">Ubah pelan dewan, tutup kerusi rosak dan tambah/sunting staff &amp; PIN memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Sekali buka kunci untuk semua bahagian ini; terkunci semula selepas 10 minit tanpa digunakan.</p></div></div>
       <form id="hlockForm" class="stack" autocomplete="off" style="margin-top:14px">
         <label class="field"><span class="small muted">Kata laluan / PIN admin</span><input class="input" type="password" name="pin" required autocomplete="current-password"></label>
         <label class="field"><span class="small muted">Kod OTP dari authenticator (atau kod pemulihan)</span><input class="input sec-otp" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="123456"></label>
-        <p class="callout warn small" id="hlockNoTotp" hidden>Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Ubah pelan dewan memerlukan kod OTP dari telefon pemilik.</p>
+        <p class="callout warn small" id="hlockNoTotp" hidden>Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Bahagian ini memerlukan kod OTP dari telefon pemilik.</p>
         <p class="error" id="hlockErr" hidden></p>
         <div class="row" style="flex-wrap:wrap"><span class="grow"></span><button type="button" class="btn ghost" id="hlockCancel">Batal</button><button type="submit" class="btn primary" id="hlockGo">Buka kunci</button></div>
       </form>
@@ -523,6 +524,7 @@
 <script src="/js/common.js"></script>
 <script src="/js/art.js"></script>
 <script src="/js/admin.js"></script>
+<script src="/js/admin-lock.js"></script>
 <script src="/js/hall-editor.js"></script>
 <script src="/js/seat-off.js"></script>
 </body>

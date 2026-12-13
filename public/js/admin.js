@@ -778,13 +778,13 @@
     setTimeout(() => f.elements[st ? 'pin' : 'name'].focus(), 30);
   }
   const closeSted = () => { $('sted').hidden = true; stedId = null; };
-  $('staffAdd').addEventListener('click', () => openSted(null));
+  $('staffAdd').addEventListener('click', async () => { if (await window.SP_unlock()) openSted(null); });
   $('stedCancel').addEventListener('click', closeSted);
   $('sted').addEventListener('click', (e) => { if (e.target === $('sted')) closeSted(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sted').hidden) closeSted(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('hlock').hidden && !$('sted').hidden) closeSted(); });
   $('staffTbl').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sted]');
-    if (b) openSted(Number(b.dataset.sted));
+    if (b) window.SP_unlock().then((ok) => ok && openSted(Number(b.dataset.sted)));
   });
   $('stedForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -793,7 +793,7 @@
     $('stedGo').disabled = true;
     try {
       const wasNew = !stedId;
-      await api(stedId ? `/api/admin/staff/${stedId}` : '/api/admin/staff', { method: stedId ? 'PUT' : 'POST', body });
+      await window.SP_guard(() => api(stedId ? `/api/admin/staff/${stedId}` : '/api/admin/staff', { method: stedId ? 'PUT' : 'POST', body }));
       closeSted();
       toast(wasNew ? SP.t('Staff ditambah. Beritahu PIN kepada staff itu.') : body.pin ? SP.t('Disimpan. PIN baru berkuat kuasa; sesi lama staff ini tamat.') : SP.t('Disimpan.'));
       await loadOverview();
@@ -824,10 +824,7 @@
       const send = () => api('/api/admin/import', { method: 'POST', body: buf, raw: true }).catch((e) => e.data || { ok: false, errors: [e.message], counts: {} });
       let r = await send();
       // Susun atur kerusi berubah: perlu PIN + OTP (sama seperti editor pelan), kemudian import semula.
-      if (r.locked && window.SP_layoutUnlock && (await window.SP_layoutUnlock())) {
-        r = await send();
-        window.SP_layoutRelock && window.SP_layoutRelock();
-      }
+      if (r.locked && (await window.SP_unlock())) r = await send();
       const c = r.counts || {};
       const sum = `Dewan ${c.halls || 0}, baris kerusi ${c.seat_rows || 0}, tayangan ${c.showings || 0}, menu ${c.menu || 0}, staff ${c.staff || 0}, tetapan ${c.settings || 0}`;
       $('importOut').innerHTML = (r.ok ? `<p class="ok">Import selesai: ${esc(sum)}.</p>` : '') +

@@ -742,6 +742,39 @@ function createApp(config) {
     res.json({ ok: true });
   }));
 
+  // Kunci bahagian sensitif admin (pelan dewan, tutup kerusi, tambah/sunting staff & PIN): perlu kata laluan/PIN
+  // admin + kod OTP authenticator (atau kod pemulihan). Satu kali buka kunci untuk semua bahagian, sah 10 minit
+  // (dipanjangkan setiap kali digunakan). Staff yang tahu PIN sahaja tidak boleh buat perubahan ini.
+  const LOCK_MS = 10 * 60 * 1000;
+  const layoutOpen = (req) => {
+    const until = Number(req.session && req.session.secUntil) || 0;
+    if (until <= now().getTime()) return false;
+    req.session.secUntil = now().getTime() + LOCK_MS;
+    return true;
+  };
+  const layoutLocked = (res) => res.status(403).json({ error: 'Sahkan PIN dan kod OTP admin dahulu.', code: 'locked' });
+  const needUnlock = (req, res, next) => (layoutOpen(req) ? next() : layoutLocked(res));
+  const lockState = (req, res) => {
+    const until = Number(req.session.secUntil) || 0;
+    res.json({ open: until > now().getTime(), until, totp: sec.hasTotp() });
+  };
+  const doUnlock = (req, res) => {
+    if (tooMany(req, res)) return;
+    const b = req.body || {};
+    if (!sec.hasTotp()) return res.status(400).json({ error: 'Sediakan aplikasi authenticator dahulu (tab Keselamatan).', code: 'no_totp' });
+    if (!sec.checkSecret(String(b.pin || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'pin' }); }
+    if (!sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    req.session.secUntil = now().getTime() + LOCK_MS;
+    res.json({ ok: true, until: req.session.secUntil });
+  };
+  const doLock = (req, res) => { req.session.secUntil = 0; res.json({ ok: true }); };
+  for (const base of ['', '/halls']) { // /halls/* = nama lama
+    admin.get(base + '/lock', wrap(lockState));
+    admin.post(base + '/unlock', express.json(), wrap(doUnlock));
+    admin.post(base + '/lock', wrap(doLock));
+  }
+
   // ---------- kerusi rosak / ditutup sementara ----------
   // Admin tutup kerusi (cth. rosak) untuk tempoh tertentu atau sehingga dibuka semula. Penonton nampak kerusi
   // itu kelabu dan tidak boleh pesan; pelan penonton yang sedang terbuka dikemas kini serta-merta.
@@ -759,7 +792,7 @@ function createApp(config) {
     db.prepare('DELETE FROM seat_off WHERE until IS NOT NULL AND until <= ?').run(now().getTime() - 7 * 86400000);
     res.json({ list: offList(), now: now().getTime() });
   }));
-  admin.post('/seat-off', express.json(), wrap((req, res) => {
+  admin.post('/seat-off', needUnlock, express.json(), wrap((req, res) => {
     const b = req.body || {};
     const hall = String(b.hall || '').toUpperCase();
     const rows = O.hallRows(db, hall);
@@ -783,7 +816,7 @@ function createApp(config) {
     res.json({ ok: true, list: offList() });
   }));
   // Buka semula sebelum tempoh tamat.
-  admin.delete('/seat-off/:hall/:seat', wrap((req, res) => {
+  admin.delete('/seat-off/:hall/:seat', needUnlock, wrap((req, res) => {
     const hall = String(req.params.hall).toUpperCase();
     db.prepare('DELETE FROM seat_off WHERE hall_code = ? AND seat = ?').run(hall, String(req.params.seat).toUpperCase());
     pushHallSeats(hall);
@@ -854,34 +887,6 @@ function createApp(config) {
     })();
   }
 
-  // Kunci editor pelan: perlu kata laluan/PIN admin + kod OTP authenticator (atau kod pemulihan), sah 10 minit
-  // (dipanjangkan setiap kali digunakan). Staff yang tahu PIN sahaja tidak boleh ubah susun atur dewan.
-  const LAYOUT_MS = 10 * 60 * 1000;
-  const layoutOpen = (req) => {
-    const until = Number(req.session && req.session.layoutUntil) || 0;
-    if (until <= now().getTime()) return false;
-    req.session.layoutUntil = now().getTime() + LAYOUT_MS;
-    return true;
-  };
-  const layoutLocked = (res) => res.status(403).json({ error: 'Sahkan PIN dan kod OTP dahulu untuk ubah pelan dewan.', code: 'locked' });
-  admin.get('/halls/lock', wrap((req, res) => {
-    const until = Number(req.session.layoutUntil) || 0;
-    res.json({ open: until > now().getTime(), until, totp: sec.hasTotp() });
-  }));
-  admin.post('/halls/unlock', express.json(), wrap((req, res) => {
-    if (tooMany(req, res)) return;
-    const b = req.body || {};
-    if (!sec.hasTotp()) return res.status(400).json({ error: 'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum ubah pelan dewan.', code: 'no_totp' });
-    if (!sec.checkSecret(String(b.pin || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'pin' }); }
-    if (!sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
-    secLimit.ok(ipOf(req));
-    req.session.layoutUntil = now().getTime() + LAYOUT_MS;
-    res.json({ ok: true, until: req.session.layoutUntil });
-  }));
-  admin.post('/halls/lock', wrap((req, res) => {
-    req.session.layoutUntil = 0;
-    res.json({ ok: true });
-  }));
 
   admin.get('/halls/:code/layout', wrap((req, res) => {
     if (!layoutOpen(req)) return layoutLocked(res);
@@ -938,14 +943,14 @@ function createApp(config) {
     return { name, role: b.role, phone: String(b.phone || '').trim().slice(0, 30), shift: String(b.shift || '').trim().slice(0, 30), pin };
   };
   const staffRow = (id) => db.prepare("SELECT id, name, role, phone, shift, active, pin_hash <> '' AS has_pin FROM staff WHERE id = ?").get(id);
-  admin.post('/staff', express.json(), wrap((req, res) => {
+  admin.post('/staff', needUnlock, express.json(), wrap((req, res) => {
     const v = staffInput(req.body || {}, true);
     if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE').get(v.name)) return res.status(409).json({ error: 'Nama ini sudah ada dalam senarai staff.' });
     const id = db.prepare('INSERT INTO staff (name, role, phone, shift, active, pin_hash) VALUES (?, ?, ?, ?, 1, ?)')
       .run(v.name, v.role, v.phone, v.shift, hashPass(v.pin)).lastInsertRowid;
     res.json(staffRow(id));
   }));
-  admin.put('/staff/:id', express.json(), wrap((req, res) => {
+  admin.put('/staff/:id', needUnlock, express.json(), wrap((req, res) => {
     const id = Number(req.params.id);
     const cur = db.prepare('SELECT id, role FROM staff WHERE id = ?').get(id);
     if (!cur) return res.status(404).json({ error: 'Staff tidak dijumpai.' });

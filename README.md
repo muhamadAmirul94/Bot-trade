@@ -158,6 +158,12 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 4. Buka `/poster`, cetak, dan tampal di kerusi, lobi atau skrin iklan.
 5. Jadual tayangan boleh diimport semula setiap minggu. Tayangan yang sama dikemas kini, tidak berganda.
 
+### Kunci PIN + OTP admin (satu kunci untuk semua bahagian sensitif)
+
+- **Editor pelan dewan**, **tutup / buka kerusi rosak**, **tambah / sunting staff & PIN** dan import Excel yang mengubah susun atur kerusi perlukan kata laluan/PIN admin **dan** kod OTP authenticator (atau kod pemulihan).
+- Sahkan sekali sahaja: semua bahagian itu terbuka. Bar hijau **🔓 Mod admin terbuka** di bawah skrin tunjuk baki masa; terkunci sendiri selepas 10 minit tanpa digunakan (setiap perubahan memanjangkan masa). Tekan **Kunci sekarang** bila siap.
+- Perlu sediakan authenticator di tab Keselamatan dahulu. Matikan / hidupkan "Aktif" staff tidak perlu kunci (supaya boleh sekat staff dengan cepat).
+
 ### Staff & PIN sendiri (Admin → Staff)
 
 - Tekan **+ Tambah staff**: nama (seperti staff taip semasa log masuk), peranan Dapur/Runner, **PIN 4 hingga 8 nombor**, telefon dan syif (pilihan). PIN disimpan dalam bentuk hash (scrypt), admin pun tidak boleh baca semula, hanya tukar.
@@ -171,12 +177,12 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 - Pilih dewan, **ketik kerusi pada pelan** (atau taip cth. F5, F6), pilih **tempoh** (2 jam, 1/3/7/30 hari, tarikh & masa tertentu, atau sehingga dibuka semula) dan sebab (Rosak, Kotor / basah, Penyelenggaraan ...), tekan **Tutup kerusi**.
 - Penonton nampak kerusi itu gelap dengan ✕ ("Rosak / ditutup") dan tidak boleh pesan atau tukar ke kerusi itu (pelayan pun tolak). Pelan penonton yang sedang terbuka dikemas kini serta-merta.
 - Kerusi dibuka sendiri bila tempoh tamat. Tekan **Buka semula** dalam senarai untuk buka lebih awal.
-- Tidak perlu PIN + OTP (tugas harian); susun atur dewan tidak berubah.
+- Tutup / buka semula kerusi perlukan **PIN + OTP admin** (kunci yang sama dengan editor pelan dan urus staff). Senarai kerusi ditutup boleh dilihat tanpa kunci.
 
 ### Editor pelan dewan (Admin → Dewan & jadual)
 
 - Tekan **Sunting pelan** pada mana-mana dewan, atau **+ Tambah dewan** untuk dewan baru. Tak perlu Excel.
-- **Dikunci:** sebelum editor dibuka, admin perlu isi **kata laluan/PIN admin + kod OTP authenticator** (atau kod pemulihan). Authenticator mesti disediakan di tab Keselamatan dahulu. Kunci terbuka 10 minit (dipanjangkan bila digunakan) dan dikunci semula bila editor ditutup atau disimpan. Import Excel yang **mengubah** susun atur kerusi dewan sedia ada juga minta PIN + OTP; dewan baru / setup pertama tidak.
+- **Dikunci:** sebelum editor dibuka, admin perlu isi **kata laluan/PIN admin + kod OTP authenticator** (atau kod pemulihan). Authenticator mesti disediakan di tab Keselamatan dahulu. Kunci terbuka 10 minit (dipanjangkan bila digunakan) (kunci yang sama dengan tutup kerusi dan urus staff; tekan **Kunci sekarang** pada bar hijau bila siap). Import Excel yang **mengubah** susun atur kerusi dewan sedia ada juga minta PIN + OTP; dewan baru / setup pertama tidak.
 - Sebelah kiri: kod, nama, pintu masuk, jenis, nota, dan senarai baris (nama baris, kerusi dari–hingga, Biasa/Beanie). Butang ↑ ↓ susun baris (baris paling atas = paling dekat skrin), ✕ padam baris, **+ Tambah baris** / **+ 5 baris** salin julat baris terakhir.
 - Sebelah kanan: pratonton pelan sebenar (sama dengan telefon penonton dan peta crew). **Ketik kerusi** untuk buang/kembalikan (tiang, ruang kosong). **Ketik celah di jalur atas** untuk letak atau buang lorong. Butang **Auto** kembali ke lorong automatik (ikut baris depan).
 - Dewan Beanie dipapar sama seperti pelan tiket: satu sofa ungu = dua nombor (1–2, 3–4, 5–6); ketik sofa untuk buang/kembalikan kedua-dua nombor. Tiada jalur lorong untuk Beanie.
