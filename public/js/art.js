@@ -249,9 +249,24 @@
   // true: bawa popcorn + air di depan tangan; false: berdiri (candy bar); 'walk': berjalan (badan melantun,
   // bergoyang kiri-kanan, garis laju, bijirin popcorn melompat); 'cheer': melompat gembira + bintang & hati.
   // Animasi guna SVG SMIL supaya berjalan di Safari iPhone juga (animasi CSS pada SVG tidak selalu).
-  const CREW_IMG = '/img/crew-sm.webp';
+  // Gambar dipotong 3 (sama saiz kanvas): badan atas, kaki kiri, kaki kanan. Kaki berpusing di pinggul
+  // (di bawah tangan) supaya boleh melangkah bergilir; bahagian atas kaki tersorok di bawah badan.
   const CH = 36, CW = +(CH * 378 / 1205).toFixed(2);
-  const crewImg = () => `<image href="${CREW_IMG}" x="${-CW / 2}" y="${-CH}" width="${CW}" height="${CH}" preserveAspectRatio="xMidYMax meet"/>`;
+  const HIP_Y = +(-CH + CH * 680 / 1205).toFixed(2);
+  const HIP_L = +(-CW / 2 + CW * 128 / 378).toFixed(2), HIP_R = +(-CW / 2 + CW * 244.5 / 378).toFixed(2);
+  const crewPart = (n) => `<image href="/img/crew/${n}.webp" x="${-CW / 2}" y="${-CH}" width="${CW}" height="${CH}"/>`;
+  // lift: tinggi angkat kaki (unit), dur: tempoh satu kitaran (saat, 0 = berdiri). Crew menghadap depan, jadi
+  // melangkah = kaki kiri & kanan diangkat bergilir (separuh kitaran berbeza) dengan sedikit hayun ke luar.
+  const crewImg = (lift = 0, dur = 0) => {
+    const leg = (n, cx, out, phase) => {
+      if (!lift) return crewPart(n);
+      const kt = 'keyTimes="0;.25;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;0 0 1 1"';
+      const bg = `begin="${phase ? -dur / 2 : 0}s"`;
+      return `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 ${-lift};0 0;0 0" dur="${dur}s" ${bg} repeatCount="indefinite" ${kt}/>`
+        + `<g><animateTransform attributeName="transform" type="rotate" values="0 ${cx} ${HIP_Y};${out} ${cx} ${HIP_Y};0 ${cx} ${HIP_Y};0 ${cx} ${HIP_Y}" dur="${dur}s" ${bg} repeatCount="indefinite" ${kt}/>${crewPart(n)}</g></g>`;
+    };
+    return leg('leg-l', HIP_L, 4, 0) + leg('leg-r', HIP_R, -4, 1) + crewPart('top');
+  };
   const SPL = 'calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"';
   // Popcorn + air dipegang di depan tangan (tangan pada ~y=-17).
   const snack = (walk) => {
@@ -269,14 +284,17 @@
     if (tray === 'cheer') return crewCheer();
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const walk = tray === 'walk' && !calm;
+    // 'stroll': melangkah perlahan di tempat (skrin staff), bawa popcorn.
+    const stroll = tray === 'stroll' && !calm;
     const st = '.48s';
     return `<ellipse cx="0" cy="0" rx="6" ry="1.6" fill="#000" opacity=".35">${walk ? `<animate attributeName="rx" values="6;5;6" dur=".24s" repeatCount="indefinite"/>` : ''}</ellipse>
       ${walk ? `<g stroke="#ffcc33" stroke-width="1.1" stroke-linecap="round" opacity=".7"><path d="M-9 -20 h-5"><animate attributeName="opacity" values="0;.9;0" dur=".5s" repeatCount="indefinite"/></path><path d="M-8 -14 h-7"><animate attributeName="opacity" values="0;.9;0" dur=".5s" begin=".25s" repeatCount="indefinite"/></path></g>` : ''}
       <g class="bob"><g>${walk
         ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur=".24s" repeatCount="indefinite" ${SPL}/>`
+        : stroll ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -.8;0 0" dur=".55s" repeatCount="indefinite" ${SPL}/>`
         : calm ? '' : `<animateTransform attributeName="transform" type="translate" values="0 0;0 -.5;0 0" dur="2.8s" repeatCount="indefinite" ${SPL}/>`}
-        <g>${walk ? `<animateTransform attributeName="transform" type="rotate" values="-3 0 0;3 0 0;-3 0 0" dur="${st}" repeatCount="indefinite" ${SPL}/>` : ''}
-        ${crewImg()}${tray ? snack(walk) : ''}</g>
+        <g>${walk ? `<animateTransform attributeName="transform" type="rotate" values="-2 0 0;2 0 0;-2 0 0" dur="${st}" repeatCount="indefinite" ${SPL}/>` : ''}
+        ${crewImg(walk ? 2.6 : stroll ? 2 : 0, walk ? .48 : 1.1)}${tray ? snack(walk) : ''}</g>
       </g></g>`;
   }
 

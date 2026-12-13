@@ -218,7 +218,7 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 - Bila pesanan sampai (runner tekan bayaran diterima), crew dalam pelan dewan penonton lepaskan dulang popcorn, angkat dua tangan melambai, senyum lebar dan melompat-lompat di kerusi dengan bintang berkelip. Animasi guna SVG terus (SMIL) supaya jalan di Safari iPhone; telefon dengan "Kurangkan Gerakan" dapat lompatan kecil yang perlahan.
 - Pin kerusi disorok supaya crew nampak jelas; laluan dimalapkan.
 - Gambar crew dalam popup "Sentuh saya!" pun ikut gaya gembira.
-- Semua watak crew (skrin staff, peta dewan penonton, candy bar, popup crew, peta runner) guna gambar crew sebenar: baju seragam biru gelap, lanyard dan tag "Crew". Di peta, crew bawa popcorn + air, berjalan melantun ke kerusi dan melompat gembira bila sampai; di skrin staff crew terapung lembut (kolum Hantar: pegang popcorn).
+- Semua watak crew (skrin staff, peta dewan penonton, candy bar, popup crew, peta runner) guna gambar crew sebenar: baju seragam biru gelap, lanyard dan tag "Crew". Kaki crew melangkah bergilir: di peta dia bawa popcorn + air dan berjalan ke kerusi, kemudian melompat gembira bila sampai; di skrin staff dia berdiri bernafas (kolum Baru) dan melangkah perlahan sambil bawa popcorn (kolum Hantar).
 
 ### Skrin "Terima kasih!" selepas bayaran
 

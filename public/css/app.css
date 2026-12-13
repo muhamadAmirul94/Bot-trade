@@ -2210,7 +2210,6 @@ body.staff-page .picking .pk:not(.pk-add):not(.pk-again) { background: rgba(255,
 body.staff-page .picking .pk-sum { color: #f4f1f2; }
 @media (max-width: 1023px) { body.staff-page .picking { margin: 12px 12px 0; } }
 body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 200px; margin-bottom: -10px; }
-body.staff-page .e-out .e-carry .e-img { margin-bottom: 0; }
 @media (max-width: 1023px) { body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 152px; } }
 @media (max-width: 760px) { body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 140px; } }
 
@@ -2505,14 +2504,9 @@ body.adm-page .ad-head .lang-seg span.on { background: var(--a-gold); color: #24
 /* Jadual dewan: nama & pintu tak pecah baris */
 .hall-tbl td, .hall-tbl th { white-space: nowrap; }
 
-/* Crew sebenar (gambar) dalam kolum kosong staff. Kolum Hantar: crew pegang popcorn di depan tangan. */
-.e-carry { position: relative; display: inline-block; line-height: 0; }
-.e-carry .e-img { margin-bottom: 0; }
-.e-carry .e-hold { position: absolute; left: 50%; top: 41%; width: 52%; transform: translateX(-50%) rotate(-4deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
-body.staff-page .e-carry { margin-bottom: -6px; }
-@media (max-width: 760px) { body.staff-page .e-carry { margin-bottom: -6px; } }
+/* Crew sebenar (SVG dari SP.art.crew) dalam kolum kosong staff: Baru berdiri, Hantar melangkah bawa popcorn. */
+svg.e-crew-img { width: auto; aspect-ratio: 16 / 40; overflow: visible; }
 body.staff-page .e-crew-img { height: 240px !important; }
 @media (max-width: 1023px) { body.staff-page .e-crew-img { height: 190px !important; } }
 @media (max-width: 760px) { body.staff-page .e-crew-img { height: 160px !important; } }
 @media (min-width: 761px) and (max-width: 1699px) { body.staff-page .e-crew-img { height: 170px !important; } }
-.e-carry .e-hold { width: 74%; top: 40%; }
