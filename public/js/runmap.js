@@ -193,7 +193,7 @@
       ${pins}
     </svg>`;
 
-    const html = `<section class="rm-hall">
+    const html = `<section class="rm-hall" data-hall="${esc(o0.hall_code)}">
       <header class="rm-head"><b>${esc(o0.hall_name)}</b><span class="rm-seats">${esc(t('{n} kerusi', { n: SP.seatCount(rows) }))}</span><span class="rm-door">🚪 ${esc(t(`Masuk pintu ${entry.toLowerCase()}`))}</span>
         <span class="rm-count">${esc(t('{n} hantaran', { n: orders.length }))}</span></header>
       ${svg}
@@ -252,6 +252,22 @@
       seq.forEach((o, k) => order.set(o.id, { n: stopOf.get(o.id), rank: base + k, entry, multi: nStops > 1 }));
       base += seq.length;
     });
-    return { html: parts.join(''), order };
+    // Lebih dari satu dewan: butang lompat ke peta dewan itu (panel sisi skrol sendiri).
+    const halls = [...groups.values()];
+    const jump = halls.length > 1 ? `<nav class="rm-jump">${halls.map((g) => `<button type="button" data-jump="${esc(g[0].hall_code)}">${esc(g[0].hall_name)}<b>${g.length}</b></button>`).join('')}</nav>` : '';
+    return { html: jump + parts.join(''), order };
   };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.rm-jump [data-jump]');
+    if (!b) return;
+    const sec = [...document.querySelectorAll('.rm-hall')].find((x) => x.dataset.hall === b.dataset.jump);
+    if (!sec) return;
+    const box = sec.parentElement; // .rm-body (skrol sendiri); jika tidak boleh skrol, skrol halaman
+    if (box.scrollHeight > box.clientHeight + 4) {
+      const nav = box.querySelector('.rm-jump');
+      const top = box.scrollTop + sec.getBoundingClientRect().top - box.getBoundingClientRect().top - (nav ? nav.offsetHeight : 0);
+      box.scrollTo({ top, behavior: 'smooth' });
+    }
+    else sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 })();

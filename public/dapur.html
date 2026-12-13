@@ -953,6 +953,9 @@
     edgeHint();
   }
   // Baris kad mendatar: tepi kanan pudar bila masih ada kad di sebelah kanan (swipe ke tepi).
+  // Tinggi header melekat -> panel peta sisi melekat tepat di bawahnya.
+  const headH = () => document.documentElement.style.setProperty('--sd-head', `${document.querySelector('.sd-head').offsetHeight}px`);
+  headH(); addEventListener('resize', headH);
   function edgeHint() {
     document.querySelectorAll('.cols > .col > div').forEach((row) => {
       const more = document.body.classList.contains('focus') && row.scrollWidth - row.clientWidth - row.scrollLeft > 8;

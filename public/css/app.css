@@ -2590,3 +2590,18 @@ body.focus .col.on > div.more-r { -webkit-mask-image: linear-gradient(90deg, #00
 body.focus .col-out.quiet { display: none; }
 body.staff-page.focus #mine { padding-top: 4px; margin-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { .rm-svg .grp-frame { animation: none; } }
+
+/* Tablet/TV: peta hantaran jadi panel sisi berasingan — melekat di skrin, skrol sendiri (kad di kiri skrol biasa). */
+.rm-jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.rm-jump button { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 0; border-radius: 99px; background: rgba(255,204,51,.12); color: #ffe6a0; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.rm-jump button b { min-width: 22px; padding: 1px 6px; border-radius: 99px; background: #ffcc33; color: #3b2a00; font-size: 12px; text-align: center; }
+@media (min-width: 861px) {
+  /* Dua bahagian berasingan setinggi skrin: kad di kiri, peta di kanan — masing-masing skrol sendiri. */
+  body.staff-page.focus #mine:not([hidden]) { height: calc(100dvh - var(--sd-head, 0px) - 16px); min-height: 420px; align-items: stretch; scroll-margin-top: calc(var(--sd-head, 0px) + 8px); padding-bottom: 0; }
+  body.staff-page.focus #mine .mine-cards { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding: 4px 6px 16px 4px; margin: -4px -6px 0 -4px; scrollbar-width: thin; scrollbar-color: rgba(255,204,51,.45) transparent; }
+  body.staff-page.focus #mine .run-map { position: relative; top: 0; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); align-self: stretch; }
+  body.staff-page .run-map .rm-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 52px; padding-right: 4px; margin-right: -4px; align-content: start; scrollbar-width: thin; scrollbar-color: rgba(255,204,51,.45) transparent; }
+  body.staff-page .run-map .rm-jump { position: sticky; top: 0; z-index: 2; padding: 2px 0 8px; background: rgb(20,16,18); }
+  body.staff-page .run-map .rm-svg { max-height: none; }
+}
+@media (min-width: 1500px) { body.staff-page .run-map .rm-body:has(.rm-hall + .rm-hall) { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); } body.staff-page .run-map .rm-body .rm-jump { grid-column: 1 / -1; } body.staff-page .run-map .rm-hall + .rm-hall { padding-top: 0; border-top: 0; } }
