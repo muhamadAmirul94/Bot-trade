@@ -190,6 +190,8 @@
     'Sahkan untuk ubah pelan dewan': 'Confirm to change hall layouts',
     'Ubah susun atur kerusi memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Kunci terbuka 10 minit dan dikunci semula bila editor ditutup.': "Changing seat layouts needs the admin password/PIN and an OTP code from the owner's phone. It stays unlocked for 10 minutes and locks again when the editor is closed.",
     'Buka kunci': 'Unlock',
+    'Boleh pesan lagi selepas pesanan pertama': 'Can order again after the first order',
+    'Minit. Elak pesanan palsu: selepas tempoh ini penonton perlu imbas QR semula untuk pesan lagi atau tambah item. Sejarah pesanan masih boleh dilihat. 0 = tiada had.': 'Minutes. Stops fake orders: after this time the customer must scan the QR again to order more or add items. Order history can still be viewed. 0 = no limit.',
     'Sahkan identiti admin': 'Confirm admin identity',
     'Ubah pelan dewan, tutup kerusi rosak dan tambah/sunting staff & PIN memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Sekali buka kunci untuk semua bahagian ini; terkunci semula selepas 10 minit tanpa digunakan.': "Editing hall layouts, closing broken seats and adding/editing staff & PINs need the admin password/PIN and an OTP code from the owner's phone. One unlock covers all of these; it locks again after 10 minutes without use.",
     'Mod admin terbuka': 'Admin mode unlocked',

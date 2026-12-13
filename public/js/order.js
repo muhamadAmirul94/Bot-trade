@@ -782,6 +782,27 @@
     $('logBox').hidden = false;
   }
   let logKey = '';
+  // Tempoh pesan lagi / tambah item selepas pesanan pertama (elak pesanan palsu). Selepas tamat, butang
+  // masih membuka halaman pesan tetapi penonton perlu imbas QR semula; sejarah pesanan tetap boleh dibaca.
+  let pass = null, passSkew = 0;
+  const loadPass = () => api('/api/public/pass').then((p) => { pass = p; passSkew = p.now ? p.now - Date.now() : 0; paintWindow(); }).catch(() => {});
+  function paintWindow() {
+    const els = document.querySelectorAll('[data-ow]');
+    if (!pass || !pass.required) { els.forEach((el) => { el.hidden = true; }); return; }
+    const left = pass.ok && pass.expires_at ? pass.expires_at - (Date.now() + passSkew) : 0;
+    let txt = '', bad = false;
+    if (left <= 0) { txt = t('Masa untuk pesan lagi sudah tamat. Tekan butang di atas dan imbas QR di panggung untuk pesan semula.'); bad = true; }
+    else if (pass.reorder_until) {
+      const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+      txt = t('Boleh pesan lagi dalam masa {time}', { time: `${m}:${String(s).padStart(2, '0')}` });
+    }
+    els.forEach((el) => { el.hidden = !txt; el.textContent = txt; el.classList.toggle('bad', bad); });
+  }
+  loadPass();
+  setInterval(paintWindow, 1000);
+  setInterval(loadPass, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPass(); });
+
   const MY_KEY = 'sp_my';
   function rememberMine(o) {
     try {

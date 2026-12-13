@@ -891,8 +891,16 @@
 
   // ---------- pas imbas QR ----------
   // Pesanan hanya dibenarkan untuk tempoh tertentu selepas imbas QR di panggung.
-  function scanGate(kept) {
+  function scanGate(kept, pass) {
     ['stepSeat', 'stepMenu', 'stepConfirm', 'stepAddon', 'stepper'].forEach((id) => { $(id).hidden = true; });
+    // Tempoh pesan lagi selepas pesanan pertama sudah tamat (elak pesanan palsu): terangkan, dan beri pautan sejarah.
+    const p = pass || SP.lastPass;
+    const ended = !!(p && p.reorder_until && p.window_minutes);
+    $('scanWhy').hidden = !ended;
+    if (ended) $('scanWhy').textContent = t('Masa {n} minit untuk pesan lagi sudah tamat. Imbas QR di panggung untuk pesan semula.', { n: p.window_minutes });
+    const lo = store.get('sp_last_order');
+    $('scanMine').hidden = !(lo && lo.id && lo.t);
+    if (lo && lo.id) $('scanMine').href = `/pesanan?id=${encodeURIComponent(lo.id)}&t=${encodeURIComponent(lo.t)}`;
     $('okSheet').hidden = true;
     const d = readDraft();
     const n = d ? d.cart.reduce((a, [, l]) => a + (l.qty || 0), 0) : 0;
@@ -938,6 +946,8 @@
       camSay(t('QR dikesan. Membuka menu…'));
       $('cam').classList.add('ok');
       if (navigator.vibrate) navigator.vibrate(60);
+      // Imbas semula dari "Pesan lagi" / "Tambah item": bawa pesanan asal bersama.
+      if (ADD) { u.searchParams.set(ADD.kind, ADD.id); u.searchParams.set('t', ADD.t); }
       setTimeout(() => { camStop(); location.replace(u.pathname + u.search); }, 250);
       return true;
     }
@@ -1011,7 +1021,10 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && camStream) camStop(); });
   // Mod tambah / pesan lagi: terus ke menu (token pesanan sudah membuktikan pemilik; tiada imbas QR diperlukan).
   if (ADD) {
-    api(`/api/public/orders/${encodeURIComponent(ADD.id)}?t=${encodeURIComponent(ADD.t)}`).then((o) => {
+    // Tempoh pesan lagi tamat: terus minta imbas QR semula (pesanan asal dibawa selepas imbas).
+    Promise.all([api(`/api/public/orders/${encodeURIComponent(ADD.id)}?t=${encodeURIComponent(ADD.t)}`), api('/api/public/pass').catch(() => null)]).then(([o, p]) => {
+      if (p) SP.lastPass = p;
+      if (p && !p.ok) { scanGate(false, p); return; }
       if (AGAIN && !o.can_reorder && !o.can_add) {
         toast(t('Pesanan ini tidak boleh diulang.'));
         setTimeout(() => { location.href = trackUrl(); }, 2200);
@@ -1072,11 +1085,14 @@
   }
 
   api('/api/public/pass').then(async (p) => {
-    if (!p.ok) return scanGate();
+    SP.lastPass = p;
+    if (!p.ok) return scanGate(false, p);
     initPromo().catch(() => {});
     if (p.expires_at) {
-      const hm = new Date(p.expires_at).toLocaleTimeString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit' });
-      $('passNote').textContent = t('Boleh pesan sehingga {time}. Selepas itu, imbas QR sekali lagi.', { time: hm });
+      const hm = new Date(p.expires_at - (p.now ? p.now - Date.now() : 0)).toLocaleTimeString(SP.LANG === 'en' ? 'en-MY' : 'ms-MY', { hour: 'numeric', minute: '2-digit' });
+      $('passNote').textContent = p.reorder_until
+        ? t('Boleh pesan lagi sehingga {time} ({n} minit selepas pesanan pertama). Selepas itu, imbas QR sekali lagi.', { time: hm, n: p.window_minutes })
+        : t('Boleh pesan sehingga {time}. Selepas itu, imbas QR sekali lagi.', { time: hm });
       $('passNote').hidden = !!state.closed;
     }
     if (!(await resumeDraft())) go('seat');
@@ -1116,6 +1132,7 @@
     if (ADD || Date.now() - lastTouch < 50000 || document.hidden) return;
     lastTouch = Date.now();
     api('/api/public/pass/touch', { method: 'POST', body: {} }).then((p) => {
+      if (p) SP.lastPass = p;
       if (p && p.required && !p.ok && state.step !== 'seat' && state.cart.size) { saveDraftNow(); scanGate(true); }
     }).catch(() => {});
   }

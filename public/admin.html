@@ -225,6 +225,7 @@
           <label class="field"><span class="f-l">Dewan muncul sebelum tayangan mula</span><input class="input" type="number" min="0" name="preshow_minutes"><small class="f-h">Minit.</small></label>
           <label class="field"><span class="f-l">Tutup order sebelum tayangan tamat</span><input class="input" type="number" min="0" name="cutoff_minutes"><small class="f-h">Minit.</small></label>
           <label class="field"><span class="f-l">Boleh pesan selepas imbas QR</span><input class="input" type="number" min="0" name="scan_pass_minutes"><small class="f-h">Minit, minimum 30, 0 = tiada had. Dilanjutkan selagi penonton aktif.</small></label>
+          <label class="field"><span class="f-l">Boleh pesan lagi selepas pesanan pertama</span><input class="input" type="number" min="0" max="120" name="reorder_window_minutes"><small class="f-h">Minit. Elak pesanan palsu: selepas tempoh ini penonton perlu imbas QR semula untuk pesan lagi atau tambah item. Sejarah pesanan masih boleh dilihat. 0 = tiada had.</small></label>
           <label class="field"><span class="f-l">Penonton boleh batal sendiri dalam</span><input class="input" type="number" min="0" max="30" name="customer_cancel_minutes"><small class="f-h">Minit selepas pesan, sebelum candy bar mula sedia. 0 = tidak.</small></label>
         </div>
       </fieldset>

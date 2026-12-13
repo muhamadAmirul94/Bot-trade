@@ -1580,3 +1580,74 @@ test('admin tambah staff dengan PIN sendiri, tukar PIN tamatkan sesi, tutup daft
   for (let i = 0; i < 8; i++) assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '0000' })).status, 401);
   assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '8642' })).status, 429);
 });
+
+test('elak pesanan palsu: 10 minit selepas pesanan pertama sahaja boleh pesan lagi, kemudian perlu imbas semula', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
+  const db = openDb(':memory:');
+  let clock = new Date(NOW.getTime());
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => clock });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { importWorkbook } = require('../server/importExcel');
+  await importWorkbook(db, fs.readFileSync(path.join(__dirname, '..', 'setup', 'Setup_Wayang.xlsx')));
+  saveSettings(db, { open_minutes: 0, close_minutes: 0, use_schedule: 0, scan_pass_minutes: 180, device_active_limit: 0, one_order_per_seat: 0 });
+  let cookie = '';
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, { method, redirect: 'manual', headers: { cookie, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    const set = res.headers.getSetCookie();
+    if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  const min = (n) => { clock = new Date(clock.getTime() + n * 60000); };
+  await call('GET', `/?k=${getScanKey(db)}`);
+  let p = (await call('GET', '/api/public/pass')).body;
+  assert.equal(p.ok, true);
+  assert.equal(p.reorder_until, null); // belum pesan: had biasa (180 minit)
+  assert.equal(p.window_minutes, 10);
+  const sh = (await call('GET', '/api/public/showings')).body[0];
+  const item = (await call('GET', '/api/public/menu')).body.items.find((m) => !m.options.length);
+  const order = (n) => call('POST', '/api/public/orders', { showingId: sh.id, seat: `${sh.rows[2].row}${n}`, items: [{ code: item.code, qty: 1 }], payment: 'cash' });
+
+  min(20); // lama memilih sebelum pesan pertama: tidak dikira
+  const o1 = await order(3);
+  assert.equal(o1.status, 201, JSON.stringify(o1.body));
+  p = (await call('GET', '/api/public/pass')).body;
+  assert.equal(p.reorder_until, clock.getTime() + 10 * 60000);
+  assert.equal(p.expires_at, p.reorder_until);
+  const cap = p.reorder_until;
+
+  min(6);
+  assert.equal((await order(4)).status, 201); // dalam 10 minit: boleh
+  await call('POST', '/api/public/pass/touch', {});
+  assert.equal((await call('GET', '/api/public/pass')).body.expires_at, cap); // pesanan kedua / aktiviti tidak memanjangkan
+
+  min(5); // 11 minit selepas pesanan pertama
+  assert.equal((await call('GET', '/api/public/pass')).body.ok, false);
+  let r = await order(5);
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'scan_required');
+  // Pesan lagi & tambah item dengan token pesanan juga ditolak.
+  r = await call('POST', '/api/public/orders', { parent: { id: o1.body.id, t: o1.body.token }, items: [{ code: item.code, qty: 1 }], payment: 'cash' });
+  assert.equal(r.body.code, 'scan_required');
+  r = await call('POST', `/api/public/orders/${o1.body.id}/add`, { t: o1.body.token, items: [{ code: item.code, qty: 1 }] });
+  assert.equal(r.body.code, 'scan_required');
+  // Sejarah pesanan masih boleh dibaca.
+  assert.equal((await call('GET', `/api/public/orders/${o1.body.id}?t=${o1.body.token}`)).status, 200);
+  assert.equal((await call('POST', '/api/public/my-orders', { orders: [{ id: o1.body.id, t: o1.body.token }] })).body.orders.length >= 2, true);
+
+  // Imbas semula: boleh pesan, tempoh 10 minit bermula semula dari pesanan itu.
+  await call('GET', `/?k=${getScanKey(db)}`);
+  p = (await call('GET', '/api/public/pass')).body;
+  assert.equal(p.ok, true);
+  assert.equal(p.reorder_until, null);
+  assert.equal((await order(5)).status, 201);
+  assert.equal((await call('GET', '/api/public/pass')).body.reorder_until, clock.getTime() + 10 * 60000);
+
+  // 0 = tiada had tambahan.
+  saveSettings(db, { reorder_window_minutes: 0 });
+  await call('GET', `/?k=${getScanKey(db)}`);
+  assert.equal((await order(6)).status, 201);
+  min(30);
+  assert.equal((await order(7)).status, 201);
+});

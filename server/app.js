@@ -207,18 +207,39 @@ function createApp(config) {
   // semasa masih memilih makanan. Pas juga "bergerak": selagi halaman terbuka dan aktif, ia dilanjutkan.
   const PASS_FLOOR = 30;
   const passMins = () => { const m = getSettings(db).scan_pass_minutes; return m > 0 ? Math.max(m, PASS_FLOOR) : 0; };
+  // Elak pesanan palsu: selepas pesanan pertama dari satu imbas, penonton ada reorder_window_minutes sahaja untuk
+  // pesan lagi / tambah item. Selepas itu pas "dimatikan" dan perlu imbas QR semula (sejarah pesanan masih boleh dibaca).
   const passInfo = (req) => {
     const mins = passMins();
-    const until = (req.session && req.session.pass) || 0;
-    return { required: mins > 0, ok: mins <= 0 || until > now().getTime(), expires_at: mins > 0 ? until || null : null };
+    const pass = (req.session && req.session.pass) || 0;
+    const cap = (req.session && req.session.cap) || 0;
+    const until = cap && pass ? Math.min(pass, cap) : pass;
+    return {
+      required: mins > 0,
+      ok: mins <= 0 || until > now().getTime(),
+      expires_at: mins > 0 ? until || null : null,
+      reorder_until: mins > 0 && cap ? cap : null,
+      window_minutes: getSettings(db).reorder_window_minutes,
+      now: now().getTime(),
+    };
   };
+  // Pesanan pertama selepas imbas memulakan tempoh pesan lagi (pesanan seterusnya tidak memanjangkannya).
+  const startWindow = (req) => {
+    const w = getSettings(db).reorder_window_minutes;
+    if (passMins() > 0 && w > 0 && !req.session.cap) req.session.cap = now().getTime() + w * 60000;
+  };
+  const scanRequired = (res) => res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
   app.get('/', (req, res, next) => {
     if (!req.query.k) return next();
     if (safeEqual(String(req.query.k), getScanKey(db))) {
       req.session.pass = now().getTime() + Math.max(passMins(), 1) * 60000;
+      req.session.cap = 0; // imbas semula: tempoh pesan lagi bermula semula selepas pesanan seterusnya
       req.session.dev = req.session.dev || crypto.randomBytes(9).toString('base64url');
     }
-    res.redirect(302, '/');
+    // Imbas semula dari "Pesan lagi" / "Tambah item" (pengimbas dalam halaman): kekalkan pesanan asal.
+    const keep = new URLSearchParams();
+    for (const k of ['again', 'add', 't']) if (typeof req.query[k] === 'string' && /^[\w-]{1,80}$/.test(req.query[k])) keep.set(k, req.query[k]);
+    res.redirect(302, keep.has('t') && (keep.has('again') || keep.has('add')) ? `/?${keep}` : '/');
   });
   api.get('/public/pass', (req, res) => res.json(passInfo(req)));
   // Denyut dari halaman pesan yang terbuka: lanjutkan pas yang MASIH sah (pas tamat tetap perlu imbas semula).
@@ -293,16 +314,17 @@ function createApp(config) {
     if (b.parent && typeof b.parent === 'object') {
       const parent = O.getOrderRow(db, b.parent.id);
       if (!parent || !safeEqual(parent.token, String(b.parent.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+      if (!passInfo(req).ok) return scanRequired(res);
       if (!req.session.dev) req.session.dev = crypto.randomBytes(9).toString('base64url');
       const out = O.reorder(db, parent, { items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
+      startWindow(req);
       notify(out.id);
       return res.status(201).json(out);
     }
-    if (!passInfo(req).ok) {
-      return res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
-    }
+    if (!passInfo(req).ok) return scanRequired(res);
     if (!req.session.dev) req.session.dev = crypto.randomBytes(9).toString('base64url');
     const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, seats: Array.isArray(b.seats) ? b.seats.slice(0, 20) : [], items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
+    startWindow(req);
     notify(out.id);
     res.status(201).json(out);
   }));
@@ -327,11 +349,12 @@ function createApp(config) {
     res.json(O.publicView(db, r, now()));
   }));
 
-  // Penonton tambah item ke pesanan sendiri (token pesanan membuktikan pemilik; tiada semakan pas imbas).
+  // Penonton tambah item ke pesanan sendiri (token pesanan membuktikan pemilik). Ikut tempoh pesan lagi yang sama.
   api.post('/public/orders/:id/add', wrap((req, res) => {
     const row = O.getOrderRow(db, req.params.id);
     const b = req.body || {};
     if (!row || !safeEqual(row.token, b.t || '')) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    if (!passInfo(req).ok) return scanRequired(res);
     const r = O.addToOrder(db, row.id, b.items, now());
     notify(r.id);
     res.json(O.publicView(db, r, now()));

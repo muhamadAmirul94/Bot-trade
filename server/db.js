@@ -113,6 +113,7 @@ const DEFAULT_SETTINGS = {
   unstarted_alert_minutes: 5, // bunyi amaran bila pesanan belum dimula selepas N minit (0 = tidak)
   big_order_items: 5, // amaran 'pesanan besar' di skrin staff bila jumlah item >= ini (0 = tidak)
   staff_voice: 0, // 1: skrin staff sebut pesanan baru dengan suara selepas loceng
+  reorder_window_minutes: 10, // selepas pesanan pertama dari satu imbas QR, penonton boleh pesan/tambah lagi N minit sahaja; selepas itu perlu imbas semula (0 = tiada had)
   staff_signup: 1, // 1: nama baru boleh log masuk dengan PIN staff bersama (akaun dicipta sendiri); 0: hanya staff yang admin tambah
 };
 

@@ -172,6 +172,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   "Dibuka setiap hari jam HH:MM" (`opens` dari `GET /api/public/info`, mod tanpa jadual); label dewan dan nota
   pas QR disorok supaya tak mengelirukan.
 - Nota "Boleh pesan sehingga {masa}" = tamat pas imbas QR (`scan_pass_minutes`, Admin → Tetapan, lalai 180).
+- Elak pesanan palsu: `req.session.cap` diset bila pesanan pertama selepas imbas (createOrder / reorder) = sekarang + `reorder_window_minutes`; `passInfo` guna min(pass, cap), pulang `reorder_until`, `window_minutes`, `now`. Imbas semula (`/?k=`) kosongkan cap; redirect kekalkan `again|add` + `t`. POST /public/orders (termasuk `parent`) dan /public/orders/:id/add perlu pas sah (403 `scan_required`). GET pesanan & /public/my-orders tidak disekat. UI: order.js `paintWindow` ([data-ow] dalam #againBox/#addBox), customer.js `scanGate(kept, pass)` (#scanWhy, #scanMine).
   Ia BUKAN masa menunggu. Server paksa minimum 30 minit (`PASS_FLOOR`), dan pas **dilanjutkan** setiap kali
   halaman pesan aktif (`POST /api/public/pass/touch`, denyut ~60 s bila kelihatan). Pas yang sudah tamat tetap
   perlu imbas semula (denyut tak boleh hidupkan semula).
@@ -263,6 +264,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 | target_minutes | 10 | sasaran masa hantar |
 | seat_block_minutes | 2 | sekatan selepas tiada orang |
 | scan_pass_minutes | 180 | tempoh pas selepas imbas QR |
+| reorder_window_minutes | 10 | selepas pesanan pertama dari satu imbas: boleh pesan lagi / tambah item N minit sahaja, kemudian perlu imbas semula (0 = tiada had) |
 | device_active_limit | 2 | pesanan aktif setiap telefon |
 | nudge_minutes | 3 | butang panggil candy bar |
 | group_max_seats | 8 | maks kerusi satu pesanan |
