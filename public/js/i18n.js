@@ -310,7 +310,7 @@ window.SP_EN = {
   'Tunai diterima!': 'Cash received!',
   'Kerusi anda berkelip: crew sedang menuju ke {n} kerusi ini': 'Your seats are blinking: the crew is heading to these {n} seats',
   'Kerusi anda berkelip: crew sedang menuju ke sini': 'Your seat is blinking: the crew is heading here',
-  'Crew hantar ke {n} kerusi dalam dewan ini. Anda hentian ke-{k}.': 'The crew is delivering to {n} seats in this hall. You are stop {k}.',
+  'Crew hantar ke {n} kerusi dalam dewan ini.': 'The crew is delivering to {n} seats in this hall.',
   '{d} daripada {n} sudah sampai.': '{d} of {n} delivered.',
   'Hijau: pesanan sudah dihantar ke kerusi ini': 'Green: your order was delivered to this seat',
   'Ungu: pesanan ke-2 anda ke kerusi ini. Terima kasih kerana pesan lagi!': 'Purple: your 2nd order to this seat. Thanks for ordering again!',

@@ -2511,11 +2511,10 @@ body.staff-page .e-crew-img { height: 240px !important; }
 @media (max-width: 760px) { body.staff-page .e-crew-img { height: 160px !important; } }
 @media (min-width: 761px) and (max-width: 1699px) { body.staff-page .e-crew-img { height: 170px !important; } }
 
-/* Trip crew di peta penonton: hentian lain bernombor (tanpa maklumat pesanan); ✓ hijau bila sudah sampai. */
+/* Trip crew di peta penonton: hentian lain bulatan kosong (tanpa maklumat pesanan); ✓ hijau bila sudah sampai. */
 #map .trip-stop .ts-ok { display: none; }
 #map .trip-stop circle { transition: fill .4s; }
 #map .trip-stop.done circle { fill: #2fbf71; stroke: #0f5c34; }
-#map .trip-stop.done .ts-n { display: none; }
 #map .trip-stop.done .ts-ok { display: inline; }
 #map .trip-stop:not(.done) circle { animation: tripStop 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes tripStop { 50% { transform: scale(1.15); } }

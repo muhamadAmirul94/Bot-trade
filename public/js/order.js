@@ -223,7 +223,7 @@
     const lg = $('seatLegend');
     const n = (o.seats || [o.seat]).length;
     const tripTxt = trip && st === 'go'
-      ? t('Crew hantar ke {n} kerusi dalam dewan ini. Anda hentian ke-{k}.', { n: trip.n, k: trip.mine + 1 })
+      ? t('Crew hantar ke {n} kerusi dalam dewan ini.', { n: trip.n })
         + (trip.done.some(Boolean) ? ` ${t('{d} daripada {n} sudah sampai.', { d: trip.done.filter(Boolean).length, n: trip.n })}` : '')
       : '';
     const txt = {
@@ -357,8 +357,9 @@
           at.push(len); cur = p;
         });
         trip = { seats: stops.map((x) => x.seat), frac: at.map((x) => x / len), mine: stops.findIndex((x) => x.mine), done: stops.map(() => false), n: stops.length, picked: o.trip.picked_at };
-        // Hentian lain: bulatan bernombor tanpa nombor pesanan/nama (privasi); ✓ hijau bila sudah sampai.
-        tripMarks = stops.map((st, k) => st.mine ? '' : `<g class="trip-stop" data-k="${k}" transform="translate(${st.p.x.toFixed(1)} ${(st.p.cy - st.p.r - 5).toFixed(1)})"><circle r="6" fill="#f4f1f2" stroke="#3b2a00" stroke-width=".8"/><text class="ts-n" dy=".36em" text-anchor="middle" font-size="7.5" font-weight="900" fill="#3b2a00">${k + 1}</text><text class="ts-ok" dy=".36em" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">✓</text></g>`).join('');
+        // Hentian lain: bulatan kosong (tanpa nombor susunan: crew boleh hantar ikut mana-mana susunan; tiada
+        // nombor pesanan/nama untuk privasi); ✓ hijau bila sudah sampai.
+        tripMarks = stops.map((st, k) => st.mine ? '' : `<g class="trip-stop" data-k="${k}" transform="translate(${st.p.x.toFixed(1)} ${(st.p.cy - st.p.r - 5).toFixed(1)})"><circle r="5" fill="#f4f1f2" stroke="#3b2a00" stroke-width=".8"/><text class="ts-ok" dy=".36em" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">✓</text></g>`).join('');
       }
     }
     // Kotak label candy bar: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
@@ -433,13 +434,13 @@
   // Dalam perjalanan: crew berjalan perlahan dari candy bar ke arah kerusi (anggaran, bukan GPS).
   function walkProgress(o) {
     if (trip) {
-      // Ikut masa seperti peta runner, tetapi crew berhenti di hentian seterusnya yang belum sampai
-      // (bergerak ke depan bila runner tanda sampai) dan tidak melepasi kerusi anda.
+      // Crew boleh hantar ikut mana-mana susunan: berjalan ikut masa (lebih lama bila banyak hentian),
+      // maju sedikit setiap kali satu hentian sampai, dan tidak melepasi kerusi anda.
       const span = (90 + 45 * (trip.n - 1)) * 1000;
-      const ft = 0.04 + 0.96 * Math.min(1, (Date.now() - (trip.picked || Date.now())) / span);
-      const lo = Math.max(0, ...trip.frac.filter((_, k) => trip.done[k]));
-      const next = trip.frac.find((_, k) => !trip.done[k] && k <= trip.mine);
-      return Math.min(Math.max(ft, lo), next ?? trip.frac[trip.mine]);
+      const ft = Math.min(1, (Date.now() - (trip.picked || Date.now())) / span);
+      const share = trip.done.filter(Boolean).length / trip.n;
+      const mine = trip.frac[trip.mine];
+      return Math.min(mine, 0.04 + (mine - 0.04) * Math.max(ft, share) * 0.97);
     }
     const since = Date.now() - (o.times.on_the_way || Date.now());
     const span = Math.max(90, (o.eta_minutes || 3) * 60) * 1000;
