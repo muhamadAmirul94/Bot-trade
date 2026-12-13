@@ -46,6 +46,7 @@
     const spots = new Map(); // kerusi -> kedudukan
     let seats = '';
     const rings = []; // gelombang pada kerusi kumpulan (selain kerusi utama yang ada pin)
+    const runs = []; // kerusi kumpulan bersebelahan dalam satu baris: satu bingkai sahaja (bukan bulatan bertindih)
     let labels = '';
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
     const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8);
@@ -82,8 +83,10 @@
         }
         return;
       }
+      let run = null;
+      const endRun = () => { if (run) runs.push(run); run = null; };
       for (let n = r.from; n <= r.to; n++) {
-        if (miss.has(n)) continue;
+        if (miss.has(n)) { endRun(); continue; }
         const sw = cw * 0.84;
         const x = grid.x(n) + cw * 0.08;
         const sy = lane + (rh - sh) / 2;
@@ -91,10 +94,25 @@
         const main = want.has(key);
         const me = main || grp.has(key);
         if (main) spots.set(key, { x: x + sw / 2, y: sy, lane, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
-        else if (me) rings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2]);
+        if (me) {
+          if (run && x - run.x2 < cw * 0.5) { run.x2 = x + sw; run.keys.push(key); } else { endRun(); run = { x1: x, x2: x + sw, y: sy, h: sh, keys: [key] }; }
+        } else endRun();
         seats += `<g${me ? ' class="my-seat"' : ''}>${SP.seatIcon(x, sy, sw, sh, me ? '#ffcc33' : '#a3172f', me ? '#d9a400' : '#650f1f')}</g>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${me ? 800 : 700}" fill="${me ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${me ? 1 : 0.8}">${n}</text>`;
       }
+      endRun();
+    });
+    // Satu kerusi: gelombang bulat. Beberapa kerusi bersebelahan: satu bingkai bercahaya merangkumi semuanya.
+    const inRun = new Set();
+    const multi = new Set(orders.flatMap((o) => { const l = (o.seats || []).map((x) => String(x).toUpperCase()); return l.length > 1 ? l : []; }));
+    const frames = [];
+    runs.forEach((g) => {
+      if (g.keys.length < 2 && !multi.has(g.keys[0])) {
+        if (!want.has(g.keys[0])) rings.push([(g.x1 + g.x2) / 2, g.y + g.h / 2, Math.max(g.x2 - g.x1, g.h) / 2]);
+        return;
+      }
+      g.keys.forEach((k) => inRun.add(k));
+      frames.push(g);
     });
 
     // Susunan hantar: baris paling dekat dengan pintu (bawah) dahulu, dalam baris yang sama ikut jarak dari lorong.
@@ -140,14 +158,14 @@
     const bySeat = [];
     known.forEach(({ o, p }, k) => {
       const hit = bySeat.find((x) => x.p === p);
-      if (hit) hit.nums.push(o.number); else bySeat.push({ p, n: stopOf.get(o.id), nums: [o.number] });
+      if (hit) hit.nums.push(o.number); else bySeat.push({ p, n: stopOf.get(o.id), nums: [o.number], grouped: inRun.has(String(o.seat).toUpperCase()) });
     });
-    const pins = bySeat.map(({ p, n, nums }) => {
+    const pins = bySeat.map(({ p, n, nums, grouped }) => {
       const lbl = nums.map((x) => `#${x}`).join(' + ');
       const lw = 8 + lbl.length * 4.9;
-      return `
+      return `${grouped ? '' : `
       <g class="seat-ping" aria-hidden="true" transform="translate(${p.x.toFixed(1)} ${p.cy.toFixed(1)})">
-        <circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/></g>
+        <circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/></g>`}
       <g class="seat-pin" transform="translate(${p.x.toFixed(1)} ${(p.cy - p.r - 2).toFixed(1)})"><g class="pin-in">
         <path d="M0 0 C-2.6 -5 -8 -8 -8 -13 A8 8 0 0 1 8 -13 C8 -8 2.6 -5 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.3"/>
         <text y="-13" dy=".36em" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${n}</text>
@@ -171,6 +189,7 @@
       <path class="rm-route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>` : ''}
       <g class="rm-crew crew-map" data-x="${kx}" data-y="${ky}" transform="translate(${kx} ${ky + 6})"><g class="rm-flip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${SP.art.crew(true)}</g></g>
       ${rings.map(([x, cy, r], k) => `<g class="seat-ping" aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})"><circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${((k + 1) * 0.2) % 1.6}s"/><circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${((k + 1) * 0.2) % 1.6 + 0.8}s"/></g>`).join('')}
+      ${frames.map((g) => `<rect class="grp-frame" aria-hidden="true" x="${(g.x1 - 2.5).toFixed(1)}" y="${(g.y - 2.5).toFixed(1)}" width="${(g.x2 - g.x1 + 5).toFixed(1)}" height="${(g.h + 5).toFixed(1)}" rx="${((g.h + 5) / 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="1.8"/>`).join('')}
       ${pins}
     </svg>`;
 

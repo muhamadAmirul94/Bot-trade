@@ -2582,3 +2582,11 @@ body.focus .col.on > div.more-r { -webkit-mask-image: linear-gradient(90deg, #00
 @media (prefers-reduced-motion: reduce) {
   #map :is(.my-seat, .grp-seat, .trip-seat), .rm-svg .my-seat { animation: none !important; }
 }
+
+/* Peta hantaran: kumpulan kerusi bersebelahan = satu bingkai bercahaya (bukan bulatan bertindih);
+   peta & kad hantaran terus di bawah tab Hantar; kolum Hantar kosong disorok bila sedang menghantar. */
+.rm-svg .grp-frame { animation: grpFrame 1.2s ease-in-out infinite; }
+@keyframes grpFrame { 0%, 100% { stroke-opacity: 1; stroke-width: 1.8; } 50% { stroke-opacity: .35; stroke-width: 3.2; } }
+body.focus .col-out.quiet { display: none; }
+body.staff-page.focus #mine { padding-top: 4px; margin-bottom: 14px; }
+@media (prefers-reduced-motion: reduce) { .rm-svg .grp-frame { animation: none; } }
