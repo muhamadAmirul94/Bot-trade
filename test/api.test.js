@@ -1322,3 +1322,42 @@ test('ralat admin diterjemah ke EN (statik dan berpola)', () => {
   assert.equal(translateError({ error: 'Maksimum 10 gambar promosi. Padam satu dahulu.' }), 'Maximum 10 promo pictures. Delete one first.');
   assert.equal(translateError({ error: 'Teks lain' }), 'Teks lain');
 });
+
+test('trip crew: penonton nampak bilangan hentian dalam dewan tanpa maklumat pesanan lain', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const staff = env.client();
+  const other = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await env.client()('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const orders = [];
+  for (const [seat, name] of [['A2', 'Ali'], ['C5', 'Abu'], ['F12', 'Siti']]) {
+    const g = env.client();
+    const o = (await g('POST', '/api/public/orders', { showingId: s3.id, seat, items: [{ code: 'P01', qty: 1 }], payment: 'cash', name })).body;
+    orders.push({ ...o, g });
+  }
+  await staff('POST', '/api/auth/login', { role: 'kitchen', name: 'Amir', pin: '1111' });
+  await other('POST', '/api/auth/login', { role: 'kitchen', name: 'Zul', pin: '1111' });
+  // Belum dibawa: tiada trip.
+  const view = async (o) => (await o.g('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
+  assert.equal((await view(orders[0])).trip, null);
+  // Amir bawa dua pesanan pertama; Zul bawa yang ketiga (trip lain).
+  for (const [o, who] of [[orders[0], staff], [orders[1], staff], [orders[2], other]]) {
+    for (let i = 0; i < 3; i++) await who('POST', `/api/staff/orders/${o.id}/advance`, {});
+  }
+  const v0 = await view(orders[0]);
+  assert.equal(v0.trip.stops.length, 2);
+  assert.deepEqual(v0.trip.stops.map((x) => [x.seat, x.mine, x.done]), [['A2', true, false], ['C5', false, false]]);
+  assert.ok(v0.trip.picked_at > 0 && ['Kiri', 'Kanan'].includes(v0.trip.entry));
+  // Privasi: hentian lain tiada nombor pesanan, nama, item atau token.
+  const txt = JSON.stringify(v0.trip);
+  for (const leak of ['Abu', 'Siti', 'P01', orders[1].token, 'A002', 'number']) assert.ok(!txt.includes(leak), leak);
+  assert.equal((await view(orders[2])).trip, null); // Zul seorang: satu hentian sahaja
+  // Amir sampai ke C5: penonton A2 nampak hentian itu siap.
+  await staff('POST', `/api/staff/orders/${orders[1].id}/deliver`, { method: 'cash' });
+  const v1 = await view(orders[0]);
+  assert.deepEqual(v1.trip.stops.map((x) => x.done), [false, true]);
+  assert.equal((await view(orders[1])).trip.stops.length, 2); // yang sudah sampai masih nampak trip sendiri
+});

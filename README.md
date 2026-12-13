@@ -301,6 +301,7 @@ Jadi selepas `git pull` + pasang semula, telefon penonton terus guna CSS/JS baru
 - Semua animasi dikurangkan bila telefon set "Kurangkan gerakan" (Reduce Motion).
 
 ## Warna kerusi dalam pelan dewan (telefon penonton)
+- **Trip crew (banyak hantaran dalam satu dewan).** Bila crew yang sama bawa beberapa pesanan ke dewan yang sama (diambil dalam 10 minit), peta penonton tunjuk laluan penuh crew melalui semua hentian, ikut susunan yang sama dengan peta runner. Hentian lain ditanda bulatan bernombor (1, 2, 3...) tanpa nombor pesanan, nama atau item (privasi); bertukar ✓ hijau bila sudah sampai. Mesej: "Crew hantar ke N kerusi dalam dewan ini. Anda hentian ke-K. D daripada N sudah sampai." Crew berjalan ikut masa tetapi berhenti di hentian seterusnya yang belum sampai, dan bergerak ke depan bila runner tanda sampai (kemas kini terus ke semua penonton dalam trip).
 - **Berkelip kuning:** crew sedang menuju (status "Sedang dihantar"). Semua kerusi kumpulan berkelip, dan setiap kerusi ada gelombang (cincin berdenyut) yang bergerak dari kerusi ke kerusi (peta penonton dan peta runner).
 - **Hijau:** pesanan sudah dihantar ke kerusi ini (pesanan pertama).
 - **Ungu:** pesanan ke-2 penonton yang sama ke kerusi yang sama (pelanggan ulang).

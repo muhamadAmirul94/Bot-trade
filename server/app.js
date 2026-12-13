@@ -124,6 +124,9 @@ function createApp(config) {
     staffChanged();
     if (orderId) {
       pushToCustomer(orderId);
+      // Trip crew: penonton lain dalam perjalanan yang sama nampak hentian ini dah sampai / crew dah keluar.
+      const row = O.getOrderRow(db, orderId);
+      if (row) for (const id of O.tripMates(db, row)) pushToCustomer(id);
       const r = db.prepare('SELECT showing_id FROM orders WHERE id = ?').get(orderId);
       if (r) pushSeats(r.showing_id);
     }

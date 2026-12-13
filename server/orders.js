@@ -376,6 +376,40 @@ function getOrderRow(db, id) {
 }
 
 /** Paparan untuk penonton: tiada maklumat dalaman. */
+/**
+ * Trip crew: pesanan lain yang dibawa crew yang sama ke dewan yang sama dalam satu perjalanan
+ * (diambil dalam 10 minit antara satu sama lain). Penonton hanya dapat lokasi kerusi dan sama ada
+ * sudah sampai: tiada nombor pesanan, nama atau item orang lain. Pintu ikut formula peta runner.
+ */
+const TRIP_WINDOW = 10 * 60000;
+function tripRows(db, order) {
+  if (!order.picked_at || ![STATUS.ON_THE_WAY, STATUS.DELIVERED].includes(order.status)) return [];
+  return db.prepare(
+    `SELECT id, seat, seats, status, picked_at FROM orders WHERE hall_code = ? AND runner_id IS ? AND picked_at BETWEEN ? AND ?
+     AND status IN ('on_the_way','delivered') AND (status = 'on_the_way' OR delivered_at >= ?) ORDER BY id`
+  ).all(order.hall_code, order.runner_id ?? null, order.picked_at - TRIP_WINDOW, order.picked_at + TRIP_WINDOW, order.picked_at - TRIP_WINDOW);
+}
+function tripOf(db, order) {
+  const rows = tripRows(db, order);
+  if (!rows.some((r) => r.id !== order.id)) return null;
+  const num = (x) => Number(String(x || '').replace(/^[A-Za-z]+/, '')) || 0;
+  const d = String(order.door || '').toLowerCase();
+  let entry = L.entrySide(order.door, order.seat, order.max_seat);
+  if (d.includes('kiri') && d.includes('kanan') && new Set(rows.map((r) => String(r.seat).toUpperCase())).size > 1) {
+    const avg = rows.reduce((a, r) => a + num(r.seat), 0) / rows.length;
+    entry = avg <= ((order.max_seat || 0) + 1) / 2 ? 'Kiri' : 'Kanan';
+  }
+  return {
+    entry,
+    picked_at: Math.min(...rows.map((r) => r.picked_at)),
+    stops: rows.map((r) => ({ seat: r.seat, seats: L.seatList(r.seat, r.seats), done: r.status === STATUS.DELIVERED, mine: r.id === order.id })),
+  };
+}
+/** Id pesanan dalam trip yang sama (untuk tolak kemas kini kepada penonton lain bila satu hentian berubah). */
+function tripMates(db, order) {
+  return tripRows(db, order).map((r) => r.id).filter((id) => id !== order.id);
+}
+
 function publicView(db, order, now = new Date()) {
   const settings = getSettings(db);
   return {
@@ -429,6 +463,7 @@ function publicView(db, order, now = new Date()) {
       delivered: order.delivered_at,
     },
     rows: hallRows(db, order.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' })),
+    trip: tripOf(db, order),
   };
 }
 
@@ -828,6 +863,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  tripMates,
   seatStatus,
   clearTestData,
   moveOrder,

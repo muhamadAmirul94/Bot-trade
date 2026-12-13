@@ -202,6 +202,8 @@
   let order = null;
   let layoutKey = '';
   let route = null;
+  // Trip crew (beberapa hentian dalam dewan yang sama): susunan hentian & pecahan laluan di setiap hentian.
+  let trip = null;
   let pos = 0;
   let anim = 0;
 
@@ -220,8 +222,12 @@
     map.dataset.seat = st;
     const lg = $('seatLegend');
     const n = (o.seats || [o.seat]).length;
+    const tripTxt = trip && st === 'go'
+      ? t('Crew hantar ke {n} kerusi dalam dewan ini. Anda hentian ke-{k}.', { n: trip.n, k: trip.mine + 1 })
+        + (trip.done.some(Boolean) ? ` ${t('{d} daripada {n} sudah sampai.', { d: trip.done.filter(Boolean).length, n: trip.n })}` : '')
+      : '';
     const txt = {
-      go: t(n > 1 ? 'Kerusi anda berkelip: crew sedang menuju ke {n} kerusi ini' : 'Kerusi anda berkelip: crew sedang menuju ke sini', { n }),
+      go: tripTxt || t(n > 1 ? 'Kerusi anda berkelip: crew sedang menuju ke {n} kerusi ini' : 'Kerusi anda berkelip: crew sedang menuju ke sini', { n }),
       done: t('Hijau: pesanan sudah dihantar ke kerusi ini'),
       again: t('Ungu: pesanan ke-2 anda ke kerusi ini. Terima kasih kerana pesan lagi!'),
       again3: t('Merah jambu: pesanan ke-{n} anda ke kerusi ini. Peminat popcorn sejati!', { n: o.visit }),
@@ -232,8 +238,9 @@
 
   // ---------- pelan dewan ----------
   function drawMap(o) {
-    const key = JSON.stringify([o.hall_name, o.rows, o.seat, o.seats, o.entry]);
-    if (key === layoutKey) return;
+    const multi = tripMulti(o);
+    const key = JSON.stringify([o.hall_name, o.rows, o.seat, o.seats, o.entry, multi && [o.trip.entry, o.trip.stops.map((x) => x.seat)]]);
+    if (key === layoutKey) { syncTrip(o); return; }
     layoutKey = key;
     const rows = o.rows.length ? o.rows : [{ row: 'A', from: 1, to: 10, missing: '' }];
     const W = 340;
@@ -247,7 +254,7 @@
     const rh = Math.min(allBean ? 34 : 22, Math.max(12, 220 / rows.length));
     const sh = rh * 0.72;
     const H = top + rows.length * rh + 40;
-    const left = (o.entry || o.door) !== 'Kanan';
+    const left = ((multi && o.trip.entry) || o.entry || o.door) !== 'Kanan';
     const aisleX = left ? 12 : W - 12;
     let seats = '';
     let labels = '';
@@ -255,6 +262,7 @@
     const myRow = String(o.seat || '').match(/^[A-Za-z]+/)?.[0] || '';
     const group = new Set(o.seats || [o.seat]); // kumpulan: semua kerusi menyala, crew hantar ke kerusi utama
     const pings = []; // gelombang pada setiap kerusi kumpulan
+    const spots = new Map(); // kedudukan setiap kerusi (untuk hentian trip crew)
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
     const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8); // nombor dalam kerusi, kecil supaya dua digit muat
     rows.forEach((r, i) => {
@@ -272,6 +280,7 @@
           const bw = span * 0.7;
           const bx = x0 + (span - bw) / 2;
           const by = top + i * rh + (rh - sh) / 2;
+          pair.forEach((k) => spots.set(`${r.row}${k}`, { x: bx + bw / 2 + (pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0), y: by, lane: top + i * rh, cy: by + sh * 0.45, r: Math.min(bw / 2, 9), i }));
           const me = pair.some((k) => `${r.row}${k}` === o.seat);
           if (me) {
             const k = Number(String(o.seat).replace(/^[A-Z]+/i, ''));
@@ -299,6 +308,7 @@
         const x = grid.x(n) + cw * 0.08;
         const sy = top + i * rh + (rh - sh) / 2;
         const me = `${r.row}${n}` === o.seat;
+        spots.set(`${r.row}${n}`, { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
         const lit = me || group.has(`${r.row}${n}`);
         if (lit) pings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2]);
@@ -319,9 +329,38 @@
     const near = (ky - target.lane) + ROW_COST * Math.abs(target.x - kx);
     const far = (ky - walkY) + Math.abs(otherX - kx) + (walkY - target.lane) + ROW_COST * Math.abs(target.x - otherX);
     const tail = `V${target.lane.toFixed(1)} H${target.x.toFixed(1)} V${target.y.toFixed(1)}`;
-    const d = far < near
+    let d = far < near
       ? `M${kx} ${ky} V${walkY.toFixed(1)} H${otherX} ${tail}`
       : `M${kx} ${ky} ${tail}`;
+    // Trip crew: laluan sama seperti peta runner, lalu semua hentian (baris paling dekat pintu dahulu,
+    // dalam baris yang sama ikut jarak dari lorong). Panjang laluan dikira terus (semua garisan lurus).
+    trip = null;
+    let tripMarks = '';
+    if (multi) {
+      const seen = new Map();
+      o.trip.stops.forEach((st) => {
+        const k = String(st.seat).toUpperCase();
+        const p = spots.get(k) || spots.get(st.seat);
+        if (!p) return;
+        if (!seen.has(k)) seen.set(k, { seat: k, p, mine: false });
+        if (st.mine) seen.get(k).mine = true;
+      });
+      const stops = [...seen.values()].sort((a, b) => (b.p.i - a.p.i) || (Math.abs(a.p.x - kx) - Math.abs(b.p.x - kx)));
+      if (stops.length > 1 && stops.some((x) => x.mine)) {
+        let cx = kx, cy = ky, len = 0, cur = null;
+        d = `M${kx} ${ky}`;
+        const go = (axis, v) => { if (axis === 'V') { len += Math.abs(v - cy); cy = v; } else { len += Math.abs(v - cx); cx = v; } d += ` ${axis}${v.toFixed(1)}`; };
+        const at = [];
+        stops.forEach(({ p }) => {
+          if (cur && cur.lane === p.lane) { go('V', cur.lane); go('H', p.x); go('V', p.y); }
+          else { if (cur) { go('V', cur.lane); go('H', kx); } go('V', p.lane); go('H', p.x); go('V', p.y); }
+          at.push(len); cur = p;
+        });
+        trip = { seats: stops.map((x) => x.seat), frac: at.map((x) => x / len), mine: stops.findIndex((x) => x.mine), done: stops.map(() => false), n: stops.length, picked: o.trip.picked_at };
+        // Hentian lain: bulatan bernombor tanpa nombor pesanan/nama (privasi); ✓ hijau bila sudah sampai.
+        tripMarks = stops.map((st, k) => st.mine ? '' : `<g class="trip-stop" data-k="${k}" transform="translate(${st.p.x.toFixed(1)} ${(st.p.cy - st.p.r - 5).toFixed(1)})"><circle r="6" fill="#f4f1f2" stroke="#3b2a00" stroke-width=".8"/><text class="ts-n" dy=".36em" text-anchor="middle" font-size="7.5" font-weight="900" fill="#3b2a00">${k + 1}</text><text class="ts-ok" dy=".36em" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">✓</text></g>`).join('');
+      }
+    }
     // Kotak label candy bar: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
     const kText = 'CANDY BAR';
     const kW = 30 + kText.length * 8;
@@ -348,6 +387,7 @@
         <g transform="translate(0 -26)"><rect x="-17" y="-6.5" width="34" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">#${esc(o.number)}</text></g></g></g>` : ''}
       <path class="route-glow" d="${d}" fill="none" stroke="#ffcc33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
       <path id="route" d="${d}" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-dasharray="5 5" stroke-linejoin="round"/>
+      ${tripMarks}
       <g id="crew" class="crew-map tap-crew" transform="translate(${kx} ${ky + 6})"><circle class="hit" cx="0" cy="-16" r="20" fill="transparent"/><g id="crewFlip" transform="scale(${left ? 0.95 : -0.95} 0.95)">${crew(true)}</g>
         ${tipBubble(tipDx(kx))}</g>`;
     route = $('route');
@@ -355,6 +395,16 @@
     $('map').classList.remove('arrived');
     facing = left ? 1 : -1;
     pos = 0;
+    syncTrip(o);
+  }
+  const tripMulti = (o) => !!(o.trip && ['on_the_way', 'delivered'].includes(o.status) && new Set(o.trip.stops.map((x) => String(x.seat).toUpperCase())).size > 1);
+  // Kemas kini hentian yang sudah sampai (tanpa lukis semula peta, supaya crew tidak bermula semula).
+  function syncTrip(o) {
+    if (!trip || !o.trip) return;
+    const doneSeat = new Set(o.trip.stops.filter((x) => x.done).map((x) => String(x.seat).toUpperCase()));
+    trip.done = trip.seats.map((k) => doneSeat.has(k));
+    trip.picked = o.trip.picked_at;
+    document.querySelectorAll('#map .trip-stop').forEach((g) => g.classList.toggle('done', trip.done[Number(g.dataset.k)]));
   }
 
   // Letak crew pada laluan; pusing menghadap arah jalan (kiri/kanan).
@@ -382,6 +432,15 @@
 
   // Dalam perjalanan: crew berjalan perlahan dari candy bar ke arah kerusi (anggaran, bukan GPS).
   function walkProgress(o) {
+    if (trip) {
+      // Ikut masa seperti peta runner, tetapi crew berhenti di hentian seterusnya yang belum sampai
+      // (bergerak ke depan bila runner tanda sampai) dan tidak melepasi kerusi anda.
+      const span = (90 + 45 * (trip.n - 1)) * 1000;
+      const ft = 0.04 + 0.96 * Math.min(1, (Date.now() - (trip.picked || Date.now())) / span);
+      const lo = Math.max(0, ...trip.frac.filter((_, k) => trip.done[k]));
+      const next = trip.frac.find((_, k) => !trip.done[k] && k <= trip.mine);
+      return Math.min(Math.max(ft, lo), next ?? trip.frac[trip.mine]);
+    }
     const since = Date.now() - (o.times.on_the_way || Date.now());
     const span = Math.max(90, (o.eta_minutes || 3) * 60) * 1000;
     return 0.12 + 0.76 * Math.min(1, since / span);
@@ -524,7 +583,8 @@
 
     drawMap(o);
     paintSeatState(o);
-    const f = { new: 0, preparing: 0, ready: 0.05, on_the_way: 0.8, delivered: 1, cancelled: 0 }[o.status];
+    let f = { new: 0, preparing: 0, ready: 0.05, on_the_way: 0.8, delivered: 1, cancelled: 0 }[o.status];
+    if (trip && o.status === 'delivered') f = trip.frac[trip.mine]; // trip: crew berhenti di kerusi anda
     moveDot(f, o);
 
     // Masa tambahan dari staff: tunjuk minit dan sebab; goyang dan getar bila baru diberi.
