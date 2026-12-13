@@ -2519,3 +2519,47 @@ body.staff-page .e-crew-img { height: 240px !important; }
 #map .trip-stop:not(.done) circle { animation: tripStop 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes tripStop { 50% { transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { #map .trip-stop circle { animation: none; } }
+
+/* ---------- Tab peringkat (mod fokus) ----------
+   Tiada pesanan: tiga kolum. Ada pesanan: tab Baru / Sedang sedia / Hantar, satu peringkat penuh. */
+.stage-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px 20px 0; position: relative; z-index: 1; }
+.st-tab { --c: var(--sd-gold, #ffcc33); --c2: #ffb300; --ink2: #2a1c00;
+  display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 14px; border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .045); color: #fff;
+  font: inherit; font-size: 17px; font-weight: 800; letter-spacing: -.01em; cursor: pointer; text-align: left;
+  transition: background .25s, color .25s, box-shadow .25s, opacity .25s, transform .15s; -webkit-tap-highlight-color: transparent; }
+.st-tab:active { transform: scale(.97); }
+.st-tab.t-prep { --c: var(--sd-orange, #f08a24); --c2: #ff7a1a; --ink2: #2b1300; }
+.st-tab.t-out { --c: var(--sd-green, #2fbf71); --c2: #1fb755; --ink2: #04260f; }
+.st-tab img, .st-tab .st-ico { width: 30px; height: 30px; object-fit: contain; font-size: 24px; line-height: 30px; text-align: center; flex: none; }
+.st-tab span:not(.st-ico) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tab b { margin-left: auto; flex: none; min-width: 36px; padding: 3px 10px; border-radius: 99px; text-align: center; font-size: 17px; background: rgba(13, 9, 11, .82); color: var(--c); }
+.st-tab.on { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 92%, #fff), var(--c2)); color: var(--ink2); border-color: transparent;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--c) 32%, transparent), inset 0 -2px 0 rgba(0, 0, 0, .12); }
+.st-tab.empty:not(.on) { opacity: .5; }
+.st-tab:not(.on):not(.empty) { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+/* Pesanan baru menunggu semasa staff di tab lain: tab Baru berdenyut; goyang bila pesanan baru masuk. */
+.st-tab.waiting { animation: stWait 1.4s ease-in-out infinite; }
+.st-tab.waiting b { background: var(--c); color: var(--ink2); }
+.st-tab.bump { animation: stBump .6s ease-in-out 2, stWait 1.4s ease-in-out 1.2s infinite; }
+@keyframes stWait { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 45%, transparent), 0 0 26px color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 22%, transparent); } }
+@keyframes stBump { 20% { transform: rotate(-2deg) scale(1.03); } 40% { transform: rotate(2deg) scale(1.03); } 60% { transform: rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) { .st-tab.waiting, .st-tab.bump { animation: none; box-shadow: 0 0 0 3px var(--c); } }
+
+body.focus .cols { grid-template-columns: minmax(0, 1fr) !important; }
+body.focus .col:not(.on) { display: none; }
+body.focus .col > h2 { display: none; }
+body.focus .col.on { min-height: 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .07); border-radius: 22px; }
+body.focus .col.on > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; align-items: start; }
+body.focus .col.on .ticket { margin-bottom: 0; }
+body.focus .col.on > div > .col-empty { grid-column: 1 / -1; }
+#mine.off-stage { display: none; }
+@media (max-width: 760px) {
+  .stage-tabs { gap: 6px; padding: 12px 12px 0; }
+  .st-tab { flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 4px; font-size: 13px; text-align: center; }
+  .st-tab img, .st-tab .st-ico { width: 22px; height: 22px; font-size: 18px; line-height: 22px; }
+  .st-tab b { margin: 0; position: absolute; top: -6px; right: -4px; min-width: 26px; padding: 1px 7px; font-size: 13px; }
+  .st-tab { position: relative; }
+  .st-tab span:not(.st-ico) { max-width: 100%; }
+}
+@media (min-width: 761px) and (max-width: 1699px) { .stage-tabs { padding: 12px 16px 0; } .st-tab { min-height: 50px; font-size: 16px; } }

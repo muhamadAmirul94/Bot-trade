@@ -383,6 +383,7 @@ window.SP_EN = {
   'Purata masa sampai': 'Average delivery time',
   'Menunggu pesanan seterusnya…': 'Waiting for the next order…',
   'Tiada yang sedang disedia': 'Nothing being prepared',
+  'Peringkat pesanan': 'Order stages',
   'Belum ada yang perlu dihantar': 'Nothing to deliver yet',
   '👀 Ketik crew untuk lihat apa yang dibawa': '👀 Tap the crew to see what they are bringing',
   'Okay!': 'Okay!',

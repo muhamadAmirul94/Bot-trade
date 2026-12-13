@@ -51,6 +51,12 @@
   <div class="pk-list" id="pkList"></div>
 </section>
 <div class="od-bar" id="overdue" role="alert" hidden></div>
+<!-- Tab peringkat: muncul bila ada pesanan. Satu peringkat dipapar penuh supaya lebih tersusun. -->
+<nav class="stage-tabs" id="stageTabs" hidden aria-label="Peringkat pesanan" data-i18n-label>
+  <button type="button" class="st-tab t-new" data-stage="new"><img src="/img/staff/bell.webp" alt=""><span data-i18n>Baru</span><b id="t-new">0</b></button>
+  <button type="button" class="st-tab t-prep" data-stage="prep"><img src="/img/staff/popcorn-bucket.webp" alt=""><span data-i18n>Sedang sedia</span><b id="t-prep">0</b></button>
+  <button type="button" class="st-tab t-out" data-stage="out"><svg class="st-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 21h24" stroke="#32d66b" stroke-width="2.6" stroke-linecap="round"/><path d="M6.5 19.5a9.5 9.5 0 0 1 19 0z" fill="#e9fff1" stroke="#32d66b" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="8.2" r="1.8" fill="#32d66b"/><path d="M10.5 16a6 6 0 0 1 3.5-4" stroke="#32d66b" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span data-i18n>Hantar</span><b id="t-out">0</b></button>
+</nav>
 <div class="cols">
   <section class="col col-new"><h2><span class="col-ico" aria-hidden="true"><img src="/img/staff/bell.webp" alt=""></span><span data-i18n>Baru</span><b class="cnt" id="h-new">0</b></h2><div id="c-new"></div></section>
   <section class="col col-prep"><h2><span class="col-ico" aria-hidden="true"><img src="/img/staff/popcorn-bucket.webp" alt=""></span><span data-i18n>Sedang sedia</span><b class="cnt" id="h-prep">0</b></h2><div id="c-prep"></div></section>
@@ -816,6 +822,7 @@
     $('h-new').textContent = groups.new.length;
     $('h-prep').textContent = groups.prep.length;
     $('h-out').textContent = groups.out.length + mine.length;
+    applyStage({ new: groups.new.length, prep: groups.prep.length, out: groups.out.length + mine.length }, fresh.length > 0);
     document.querySelector('.col-new').classList.toggle('has', groups.new.length > 0);
     countTo($('sNew'), groups.new.length);
     countTo($('sPrep'), groups.new.length + groups.prep.length);
@@ -902,6 +909,54 @@
     }
   });
   $('hsQ').addEventListener('input', () => { clearTimeout(hs.timer); hs.timer = setTimeout(() => { hs.q = $('hsQ').value.trim(); hsLoad(); }, 250); });
+  // ---------- tab peringkat (mod fokus) ----------
+  // Tiada pesanan: tiga kolum (Baru | Sedang sedia | Hantar). Ada pesanan: satu peringkat dipapar penuh
+  // dengan tab di atas. Pesanan pertama masuk -> tab Baru. Tekan "Mula sedia" -> tab Sedang sedia;
+  // "Siap, hantar"/"Ambil & hantar" -> tab Hantar. Pesanan baru masuk semasa di tab lain: tab Baru
+  // berkelip (tidak tukar sendiri, supaya staff tidak terganggu); staff tekan tab Baru.
+  let stage = null;
+  let wantStage = null;
+  let stageCounts = { new: 0, prep: 0, out: 0 };
+  const STAGES = ['new', 'prep', 'out'];
+  function applyStage(c, fresh) {
+    stageCounts = c;
+    const total = c.new + c.prep + c.out;
+    if (!total) stage = null;
+    else {
+      // Selepas staff tekan butang: tukar ke tab tujuan bila pesanan sudah sampai ke situ (tunggu ≤5 saat).
+      if (wantStage && c[wantStage.k]) { stage = wantStage.k; wantStage = null; }
+      if (!stage || !c[stage]) stage = STAGES.find((k) => c[k]);
+    }
+    if (wantStage && Date.now() > wantStage.until) wantStage = null;
+    paintStage(fresh);
+  }
+  function paintStage(fresh) {
+    const on = !!stage;
+    document.body.classList.toggle('focus', on);
+    $('stageTabs').hidden = !on;
+    STAGES.forEach((k) => {
+      $(`t-${k}`).textContent = stageCounts[k];
+      const tab = document.querySelector(`.st-tab[data-stage="${k}"]`);
+      tab.classList.toggle('on', stage === k);
+      tab.classList.toggle('empty', !stageCounts[k]);
+      tab.setAttribute('aria-pressed', String(stage === k));
+      document.querySelector(`.col-${k}`).classList.toggle('on', stage === k);
+    });
+    const tn = document.querySelector('.st-tab.t-new');
+    const wait = on && stage !== 'new' && stageCounts.new > 0;
+    tn.classList.toggle('waiting', wait);
+    if (!wait) tn.classList.remove('bump');
+    else if (fresh) { tn.classList.remove('bump'); void tn.offsetWidth; tn.classList.add('bump'); }
+    $('mine').classList.toggle('off-stage', on && stage !== 'out');
+  }
+  $('stageTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-stage]');
+    if (!b) return;
+    stage = b.dataset.stage;
+    paintStage(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
   // Pesanan berubah semasa panel terbuka: muat semula (digabung).
   let hsLive = null;
   const hsRefresh = () => { if ($('histPanel').hidden || hs.day !== 'today' || hsLive) return; hsLive = setTimeout(() => { hsLive = null; hsLoad(); }, 1500); };
@@ -921,9 +976,14 @@
     const dl = e.target.closest('[data-delay]');
     if (dl) { openDelay(dl.dataset.delay); return; }
     try {
-      if (adv) { adv.disabled = true; await advance(adv.dataset.adv); }
+      if (adv) {
+        adv.disabled = true;
+        const ao = board && board.orders.find((x) => String(x.id) === adv.dataset.adv);
+        wantStage = { k: ao && ao.status === 'new' ? 'prep' : 'out', until: Date.now() + 5000 };
+        await advance(adv.dataset.adv);
+      }
       // Siap dan terus bawa: preparing -> ready -> on_the_way (dipegang oleh saya).
-      if (go) { go.disabled = true; await advance(go.dataset.go); await advance(go.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (go) { go.disabled = true; wantStage = { k: 'out', until: Date.now() + 5000 }; await advance(go.dataset.go); await advance(go.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }
       if (can) {
         const reason = prompt(t('Sebab batal (cth. item habis):'));
         if (reason === null) return;
