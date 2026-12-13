@@ -217,6 +217,10 @@ function openDb(file) {
   db.exec(`CREATE TABLE IF NOT EXISTS hall_layout_history (
     id INTEGER PRIMARY KEY, hall_code TEXT NOT NULL, saved_at INTEGER NOT NULL, saved_by TEXT NOT NULL DEFAULT '', data TEXT NOT NULL)`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_hlh_hall ON hall_layout_history(hall_code, saved_at)');
+  // Kerusi rosak / ditutup sementara oleh admin. until = NULL: sehingga dibuka semula.
+  db.exec(`CREATE TABLE IF NOT EXISTS seat_off (
+    hall_code TEXT NOT NULL, seat TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', until INTEGER,
+    created_at INTEGER NOT NULL, created_by TEXT NOT NULL DEFAULT '', PRIMARY KEY (hall_code, seat))`);
   // Item yang dicadangkan di halaman tambahan (add-on) sebelum sahkan. Tiada yang ditanda = pilihan automatik.
   if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'addon')) db.exec('ALTER TABLE menu ADD COLUMN addon INTEGER NOT NULL DEFAULT 0');
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).

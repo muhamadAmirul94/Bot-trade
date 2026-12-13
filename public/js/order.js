@@ -981,12 +981,13 @@
   // Live: kerusi yang sudah ada pesanan orang lain di tayangan yang dipilih (kelabu di pelan).
   let mvSock = null;
   let mvBusy = new Set();
+  let mvOff = new Set(); // kerusi rosak / ditutup admin
   let mvBusyFor = 0;
   let mvClash = [];
   function mvWatch() {
     const sid = mvPick ? mvPick.id : 0;
     if (!mvSock || sid === mvBusyFor) return;
-    mvBusyFor = sid; mvBusy = new Set();
+    mvBusyFor = sid; mvBusy = new Set(); mvOff = new Set();
     mvSock.emit('seats:watch', sid);
   }
   function mvDrawPlan(list) {
@@ -994,12 +995,12 @@
     if (!mvPick || !mvPick.rows || !mvPick.rows.length) { box.hidden = true; mvClash = []; return; }
     mvWatch();
     box.hidden = false;
-    SP.seatPlan($('mvPlan'), mvPick.rows, new Set(list), mvSeat(), $('mvRow').value, { busy: mvBusy });
-    mvClash = list.filter((x) => mvBusy.has(x));
+    SP.seatPlan($('mvPlan'), mvPick.rows, new Set(list), mvSeat(), $('mvRow').value, { busy: mvBusy, off: mvOff });
+    mvClash = list.filter((x) => mvBusy.has(x) || mvOff.has(x));
     $('mvPick').hidden = !list.length;
     if (list.length) {
       const over = list.length > mvMax;
-      const warn = mvClash.length ? t('Kerusi {seat} sudah ada pesanan yang sedang diproses.', { seat: mvClash.join(', ') }) : over ? t('Maksimum {n} kerusi', { n: mvMax }) : '';
+      const warn = mvClash.length ? t(mvOff.has(mvClash[0]) ? 'Kerusi {seat} rosak / ditutup buat sementara waktu. Sila pilih kerusi lain.' : 'Kerusi {seat} sudah ada pesanan yang sedang diproses.', { seat: mvClash.join(', ') }) : over ? t('Maksimum {n} kerusi', { n: mvMax }) : '';
       $('mvPick').innerHTML = `<b>${esc(mvLabelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: mvSeat() }))}</span>${warn ? `<em>${esc(warn)}</em>` : ''}`;
       $('mvPick').classList.toggle('over', over || mvClash.length > 0);
     }
@@ -1285,6 +1286,7 @@
       // Kerusi pesanan sendiri bukan "orang lain": boleh kekal / tukar dalam kumpulan sendiri.
       const own = new Set(order && order.showing_id === m.showing ? (order.seats && order.seats.length ? order.seats : [order.seat]) : []);
       mvBusy = new Set([...(m.one ? m.taken || [] : []), ...(m.blocked || [])].filter((x) => !own.has(x)));
+      mvOff = new Set(m.off || []);
       if (!$('mvSheet') || !$('mvSheet').hidden) mvCheck();
     });
   }

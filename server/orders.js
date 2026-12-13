@@ -104,6 +104,19 @@ function groupSeats(hallLayout, seat, seats, settings) {
  * Status kerusi live untuk satu tayangan: kerusi yang ada pesanan aktif (taken) dan kerusi yang
  * disekat sementara kerana tiada orang semasa hantar (blocked). Dipapar di pelan penonton.
  */
+/** Kerusi dewan yang sedang ditutup admin (rosak dsb.). Pulang Map(kerusi -> { reason, until }). */
+function seatsOff(db, hallCode, now = new Date()) {
+  const out = new Map();
+  db.prepare('SELECT seat, reason, until FROM seat_off WHERE hall_code = ? AND (until IS NULL OR until > ?)').all(hallCode, now.getTime())
+    .forEach((r) => out.set(r.seat, { reason: r.reason, until: r.until }));
+  return out;
+}
+function assertSeatsOn(db, hallCode, seats, now) {
+  const off = seatsOff(db, hallCode, now);
+  const bad = seats.find((s) => off.has(s));
+  if (bad) throw new RuleError(`Kerusi ${bad} ditutup buat sementara waktu (rosak). Sila pilih kerusi lain.`, 'seat_off', { seat: bad });
+}
+
 function seatStatus(db, showingId, now = new Date()) {
   const settings = getSettings(db);
   const taken = new Set();
@@ -112,7 +125,9 @@ function seatStatus(db, showingId, now = new Date()) {
     .forEach((r) => L.seatList(r.seat, r.seats).forEach((x) => taken.add(x)));
   const since = now.getTime() - settings.seat_block_minutes * 60000;
   const blocked = db.prepare('SELECT seat FROM blocked_seats WHERE showing_id = ? AND created_at > ?').all(Number(showingId), since).map((r) => r.seat);
-  return { taken: [...taken], blocked, one: !!settings.one_order_per_seat };
+  const sh = db.prepare('SELECT hall_code FROM showings WHERE id = ?').get(Number(showingId));
+  const off = sh ? [...seatsOff(db, sh.hall_code, now).keys()] : [];
+  return { taken: [...taken], blocked, off, one: !!settings.one_order_per_seat };
 }
 
 function createOrder(db, input, now = new Date()) {
@@ -129,6 +144,7 @@ function createOrder(db, input, now = new Date()) {
     const hallLayout = hallRows(db, showing.hall_code);
     const seat = L.validateSeat(hallLayout, input.seat);
     const all = groupSeats(hallLayout, seat, input.seats, settings);
+    assertSeatsOn(db, showing.hall_code, all, now);
 
     const blockQ = db.prepare('SELECT created_at FROM blocked_seats WHERE showing_id = ? AND seat = ?');
     for (const s of all) {
@@ -266,6 +282,7 @@ function moveOrder(db, id, input, now = new Date()) {
     }
     const seat = L.validateSeat(hallRows(db, showing.hall_code), input.seat);
     const all = groupSeats(hallRows(db, showing.hall_code), seat, input.seats, settings);
+    assertSeatsOn(db, showing.hall_code, all, now);
     const before = L.seatList(o.seat, o.seats);
     if (showing.id === o.showing_id && all.join(',') === before.join(',')) {
       throw new RuleError('Itu kerusi yang sama. Pilih dewan atau kerusi lain.', 'move_same');
@@ -896,6 +913,7 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  seatsOff,
   clientRows,
   saveLayoutHistory,
   tripMates,

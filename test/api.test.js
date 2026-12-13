@@ -1455,3 +1455,41 @@ test('editor pelan dewan: simpan, lorong, sekat kerusi pesanan aktif, sejarah da
   const anon = env.client();
   assert.equal((await anon('GET', '/api/admin/halls/D3/layout')).status, 401);
 });
+
+test('kerusi rosak: admin tutup sementara, penonton tidak boleh pesan, buka semula / tamat tempoh', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const shows = (await env.client()('GET', '/api/public/showings')).body;
+  const s3 = shows.find((s) => s.hall_code === 'D3');
+  const r0 = s3.rows[1];
+  const a = `${r0.row}${r0.from}`, b = `${r0.row}${r0.from + 1}`;
+  assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: [] })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: 'ZZ99' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: a, until: NOW.getTime() - 1 })).status, 400);
+  let r = await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: `${a}, ${b}`, reason: 'Rosak', until: NOW.getTime() + 3600000 });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.list.length, 2);
+  assert.deepEqual(require('../server/orders').seatStatus(env.db, s3.id, NOW).off.sort(), [a, b].sort());
+  const order = (seat, seats) => env.client()('POST', '/api/public/orders', { showingId: s3.id, seat, seats, items: [{ code: 'P01', qty: 1 }], payment: 'cash' });
+  r = await order(a);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.code, 'seat_off');
+  const c = `${r0.row}${r0.from + 2}`;
+  assert.equal((await order(c, [c, b])).body.code, 'seat_off'); // kumpulan termasuk kerusi rosak
+  // Buka semula b lebih awal
+  r = await admin('DELETE', `/api/admin/seat-off/D3/${b}`);
+  assert.equal(r.body.list.length, 1);
+  assert.ok((await order(b)).body.id);
+  // Tanpa had masa: kekal sehingga dibuka
+  await admin('POST', '/api/admin/seat-off', { hall: 'D3', seats: c, until: null });
+  assert.equal((await admin('GET', '/api/admin/seat-off')).body.list.find((x) => x.seat === c).until, null);
+  assert.equal((await order(c)).body.code, 'seat_off');
+  // Tamat tempoh: kerusi a dibuka sendiri
+  env.db.prepare("UPDATE seat_off SET until = ? WHERE seat = ?").run(NOW.getTime() - 1000, a);
+  assert.ok((await order(a)).body.id);
+  // Penonton biasa tidak boleh guna API admin
+  assert.equal((await env.client()('POST', '/api/admin/seat-off', { hall: 'D3', seats: a })).status, 401);
+});

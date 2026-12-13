@@ -550,7 +550,8 @@
    * dapat animasi "pop"; kerusi yang baru diambil orang lain berkelip sekejap (bandingan dengan lukisan lepas).
    */
   function seatPlan(svg, rows, picked, main, row, opts = {}) {
-    const busySet = opts.busy || new Set();
+    const offSet = opts.off || new Set(); // kerusi rosak / ditutup admin (kelabu gelap + ✕)
+    const busySet = new Set([...(opts.busy || []), ...offSet]);
     const prevOn = svg._spOn, prevBusy = svg._spBusy;
     svg._spOn = new Set(picked); svg._spBusy = new Set(busySet);
     const missOf = (r) => new Set(String(r.missing || '').split(/[,\s]+/).filter(Boolean).map(Number));
@@ -566,7 +567,7 @@
       const id = `${r.row}${n}`;
       const on = picked.has(id);
       const busy = busySet.has(id);
-      const cls = `${on ? ' on' : ''}${id === main ? ' main' : ''}${busy ? ' busy' : ''}${on && prevOn && !prevOn.has(id) ? ' pop' : ''}${busy && prevBusy && !prevBusy.has(id) ? ' now-busy' : ''}`;
+      const cls = `${on ? ' on' : ''}${id === main ? ' main' : ''}${busy ? ' busy' : ''}${offSet.has(id) ? ' off' : ''}${on && prevOn && !prevOn.has(id) ? ' pop' : ''}${busy && prevBusy && !prevBusy.has(id) ? ' now-busy' : ''}`;
       return draw(id, cls);
     };
     let g = '';
@@ -586,8 +587,9 @@
           const on = ids.some((id) => picked.has(id));
           const isMain = ids.includes(main);
           const busy = ids.some((id) => busySet.has(id));
+          const off = ids.every((id) => offSet.has(id));
           const was = (set) => set && ids.some((id) => set.has(id));
-          const cls = `${on ? ' on' : ''}${isMain ? ' main' : ''}${busy ? ' busy' : ''}${on && prevOn && !was(prevOn) ? ' pop' : ''}${busy && prevBusy && !was(prevBusy) ? ' now-busy' : ''}`;
+          const cls = `${on ? ' on' : ''}${isMain ? ' main' : ''}${busy ? ' busy' : ''}${off ? ' off' : ''}${on && prevOn && !was(prevOn) ? ' pop' : ''}${busy && prevBusy && !was(prevBusy) ? ' now-busy' : ''}`;
           const span = cw * 2;
           const bw = span * 0.62, bh = rh * 0.62;
           const bx = grid.x(n) + (span - bw) / 2, by = y + (rh - bh) / 2;
@@ -607,7 +609,7 @@
           const x = grid.x(n);
           return `<g class="sp-seat${cls}" data-s="${esc(id)}">
           ${seatIcon(x + 1.1, y + 1.5, cw - 2.2, rh - 3, '', '', ['sb', 'sd'])}
-          ${cw >= 11 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + 1.5 + (rh - 3) * 0.36).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(7.5, cw * 0.5).toFixed(1)}">${n}</text>` : ''}</g>`;
+          ${cw >= 11 ? `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + 1.5 + (rh - 3) * 0.36).toFixed(1)}" dy=".35em" text-anchor="middle" font-size="${Math.min(7.5, cw * 0.5).toFixed(1)}">${offSet.has(id) ? '✕' : n}</text>` : ''}</g>`;
         });
       }
     });

@@ -83,6 +83,8 @@ const STATIC = {
   'Kod dewan hanya huruf dan nombor (maks 10), cth. C7.': 'Hall code must be letters and numbers only (max 10), e.g. C7.',
   'Ada pesanan aktif pada kerusi yang dibuang.': 'There are active orders on removed seats.',
   'Versi tidak dijumpai.': 'Version not found.',
+  'Pilih sekurang-kurangnya satu kerusi.': 'Choose at least one seat.',
+  'Tarikh tamat mesti pada masa hadapan.': 'The end time must be in the future.',
   'Sahkan PIN dan kod OTP dahulu untuk ubah pelan dewan.': 'Confirm the PIN and OTP code first to change hall layouts.',
   'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum ubah pelan dewan.': 'Set up the authenticator app first (Security tab) before changing hall layouts.',
 };
@@ -95,6 +97,7 @@ const groupEn = (name) => {
 
 const DYNAMIC = {
   seat_row: (p) => `Row ${p.row} does not exist in this hall.`,
+  seat_off: (p) => `Seat ${p.seat} is temporarily closed (out of order). Please choose another seat.`,
   seat_number: (p) => `Seat ${p.seat} does not exist in this hall.`,
   sold_out: (p) => `${p.item} is sold out.`,
   option: (p) => `Please choose a ${groupEn(p.group)} for ${p.item}.`,
@@ -108,6 +111,7 @@ const DYNAMIC = {
 // Ralat bertulis dengan nilai di dalamnya (tiada code/params).
 const PATTERNS = [
   [/^Kod (.+) sudah digunakan\.$/, (c) => `Code ${c} is already in use.`],
+  [/^Kerusi (.+) tiada dalam dewan ini\.$/, (x) => `Seat ${x} does not exist in this hall.`],
   [/^Baris (\d+): nama baris mesti huruf, cth\. A atau AA\.$/, (n) => `Row ${n}: the row name must be letters, e.g. A or AA.`],
   [/^Baris (\w+) berganda\.$/, (r) => `Row ${r} is duplicated.`],
   [/^Baris (\w+): kerusi Dari dan Hingga mesti nombor 1–60, dan Hingga >= Dari\.$/, (r) => `Row ${r}: seat From and To must be numbers 1–60, and To >= From.`],

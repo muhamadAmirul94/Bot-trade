@@ -158,6 +158,13 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 4. Buka `/poster`, cetak, dan tampal di kerusi, lobi atau skrin iklan.
 5. Jadual tayangan boleh diimport semula setiap minggu. Tayangan yang sama dikemas kini, tidak berganda.
 
+### Kerusi rosak / ditutup sementara (Admin → Dewan & jadual)
+
+- Pilih dewan, **ketik kerusi pada pelan** (atau taip cth. F5, F6), pilih **tempoh** (2 jam, 1/3/7/30 hari, tarikh & masa tertentu, atau sehingga dibuka semula) dan sebab (Rosak, Kotor / basah, Penyelenggaraan ...), tekan **Tutup kerusi**.
+- Penonton nampak kerusi itu gelap dengan ✕ ("Rosak / ditutup") dan tidak boleh pesan atau tukar ke kerusi itu (pelayan pun tolak). Pelan penonton yang sedang terbuka dikemas kini serta-merta.
+- Kerusi dibuka sendiri bila tempoh tamat. Tekan **Buka semula** dalam senarai untuk buka lebih awal.
+- Tidak perlu PIN + OTP (tugas harian); susun atur dewan tidak berubah.
+
 ### Editor pelan dewan (Admin → Dewan & jadual)
 
 - Tekan **Sunting pelan** pada mana-mana dewan, atau **+ Tambah dewan** untuk dewan baru. Tak perlu Excel.

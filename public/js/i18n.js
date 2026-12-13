@@ -384,6 +384,8 @@ window.SP_EN = {
   'Menunggu pesanan seterusnya…': 'Waiting for the next order…',
   'Tiada yang sedang disedia': 'Nothing being prepared',
   'Peringkat pesanan': 'Order stages',
+  'Rosak / ditutup': 'Out of order',
+  'Kerusi {seat} rosak / ditutup buat sementara waktu. Sila pilih kerusi lain.': 'Seat {seat} is out of order for now. Please choose another seat.',
   '{n} dalam dewan ini': '{n} in this hall',
   '{n} di {hall}': '{n} in {hall}',
   'Crew sedang hantar {n} pesanan': 'Crew is delivering {n} orders',

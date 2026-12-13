@@ -166,6 +166,29 @@
     <p class="callout">Tekan <b>Sunting pelan</b> untuk ubah baris, kerusi dan lorong dewan secara visual. Versi lama disimpan dan boleh dipulihkan.</p>
     <div class="table-wrap"><table class="hall-tbl"><thead><tr><th>Kod</th><th>Nama</th><th>Pintu</th><th class="num">Baris</th><th class="num">Kerusi</th><th>Aktif</th><th>Pelan</th></tr></thead><tbody id="hallTbl"></tbody></table></div>
     </div>
+    <div class="panel so-panel">
+      <div class="panel-h"><h3>Kerusi rosak / ditutup <b class="pg-cnt" id="soCnt">0</b></h3></div>
+      <p class="callout">Tutup kerusi yang rosak buat sementara waktu. Penonton nampak kerusi itu kelabu dengan ✕ dan tidak boleh pesan ke situ. Kerusi dibuka sendiri bila tempoh tamat, atau tekan <b>Buka semula</b> bila-bila masa.</p>
+      <div class="so-grid">
+        <form id="soForm" class="stack" autocomplete="off">
+          <label class="field"><span class="small muted">Dewan</span><select class="input" name="hall" id="soHall"></select></label>
+          <label class="field"><span class="small muted">Kerusi (ketik pada pelan, atau taip cth. F5, F6)</span><input class="input" name="seats" id="soSeats" placeholder="F5, F6"></label>
+          <div class="seat-in" style="grid-template-columns:1fr 1fr">
+            <label class="field"><span class="small muted">Tempoh</span><select class="input" name="dur" id="soDur">
+              <option value="120">2 jam</option><option value="1440" selected>1 hari</option><option value="4320">3 hari</option><option value="10080">7 hari</option><option value="43200">30 hari</option><option value="date">Pilih tarikh &amp; masa</option><option value="none">Sehingga dibuka semula</option>
+            </select></label>
+            <label class="field"><span class="small muted">Sebab</span><input class="input" name="reason" list="soReasons" maxlength="80" placeholder="Rosak"></label>
+          </div>
+          <datalist id="soReasons"><option value="Rosak"><option value="Kotor / basah"><option value="Penyelenggaraan"><option value="Tempahan khas"></datalist>
+          <label class="field" id="soDateBox" hidden><span class="small muted">Dibuka semula pada</span><input class="input" type="datetime-local" name="until" id="soUntil"></label>
+          <p class="error" id="soErr" hidden></p>
+          <button class="btn primary" type="submit" id="soGo">Tutup kerusi</button>
+        </form>
+        <div class="so-map seat-plan"><svg id="soPlan" class="sp-svg" role="img" aria-label="Pelan dewan"></svg>
+          <div class="sp-legend" aria-hidden="true"><span><i class="lg-on"></i><span data-i18n>Dipilih</span></span><span><i class="lg-off"></i><span>Rosak / ditutup</span></span></div></div>
+      </div>
+      <div class="table-wrap"><table class="so-tbl"><thead><tr><th>Dewan</th><th>Kerusi</th><th>Sebab</th><th>Dibuka semula</th><th>Oleh</th><th></th></tr></thead><tbody id="soTbl"></tbody></table></div>
+    </div>
     <div class="panel ad-tbl">
     <div class="panel-h"><h3>Jadual tayangan <small>(hari ini dan akan datang)</small> <b class="pg-cnt" id="showCnt"></b></h3></div>
     <div class="table-wrap"><table><thead><tr><th>Tarikh</th><th>Dewan</th><th>Filem</th><th>Mula</th><th>Tamat</th><th>Terima order sekarang</th></tr></thead><tbody id="showTbl"></tbody></table></div>
@@ -476,5 +499,6 @@
 <script src="/js/art.js"></script>
 <script src="/js/admin.js"></script>
 <script src="/js/hall-editor.js"></script>
+<script src="/js/seat-off.js"></script>
 </body>
 </html>

@@ -23,6 +23,7 @@
     sending: false,
     taken: new Set(), // kerusi ada pesanan aktif (live)
     blocked: new Set(), // kerusi disekat sementara (live)
+    off: new Set(), // kerusi rosak / ditutup admin (live)
     one: true, // satu pesanan aktif setiap kerusi
     clash: [],
   };
@@ -287,15 +288,15 @@
     box.hidden = false;
     const main = seatValue();
     const busy = new Set([...state.taken, ...state.blocked]);
-    SP.seatPlan($('seatPlan'), state.showing.rows, picked, main, $('seatRow').value, { busy });
+    SP.seatPlan($('seatPlan'), state.showing.rows, picked, main, $('seatRow').value, { busy, off: state.off });
     const list = [...picked];
     // Kerusi yang dipilih tapi sudah ada pesanan aktif / disekat: pelayan akan tolak, jadi beritahu awal.
-    state.clash = list.filter((x) => state.blocked.has(x) || (state.one && state.taken.has(x)));
+    state.clash = list.filter((x) => state.off.has(x) || state.blocked.has(x) || (state.one && state.taken.has(x)));
     $('seatPick').hidden = !list.length;
     if (list.length) {
       const over = list.length > state.groupMax;
       const warn = state.clash.length
-        ? t(state.blocked.has(state.clash[0]) ? 'Kerusi {seat} disekat sebentar. Cuba lagi dalam beberapa minit.' : 'Kerusi {seat} sudah ada pesanan yang sedang diproses.', { seat: state.clash.join(', ') })
+        ? t(state.off.has(state.clash[0]) ? 'Kerusi {seat} rosak / ditutup buat sementara waktu. Sila pilih kerusi lain.' : state.blocked.has(state.clash[0]) ? 'Kerusi {seat} disekat sebentar. Cuba lagi dalam beberapa minit.' : 'Kerusi {seat} sudah ada pesanan yang sedang diproses.', { seat: state.clash.join(', ') })
         : over ? t('Maksimum {n} kerusi', { n: state.groupMax }) : '';
       $('seatPick').innerHTML = `<b>${esc(labelOf(list))}</b> <span>${esc(t(list.length > 1 ? '{n} kerusi · hantar ke {seat}' : '1 kerusi', { n: list.length, seat: main }))}</span>${warn ? `<em>${esc(warn)}</em>` : ''}`;
       $('seatPick').classList.toggle('over', over || state.clash.length > 0);
@@ -306,7 +307,7 @@
 
   // ---------- live: kerusi yang sudah ada pesanan, dan beritahu staff penonton sedang memilih ----------
   function watchSeats() {
-    state.taken = new Set(); state.blocked = new Set();
+    state.taken = new Set(); state.blocked = new Set(); state.off = new Set();
     if (sock) sock.emit('seats:watch', state.showing ? state.showing.id : 0);
   }
   function sendPicking(force) {
@@ -331,7 +332,7 @@
     sock.on('connect', () => { if (state.showing) sock.emit('seats:watch', state.showing.id); sendPicking(true); });
     sock.on('seats', (m) => {
       if (!state.showing || !m || m.showing !== state.showing.id) return;
-      state.taken = new Set(m.taken || []); state.blocked = new Set(m.blocked || []); state.one = !!m.one;
+      state.taken = new Set(m.taken || []); state.blocked = new Set(m.blocked || []); state.off = new Set(m.off || []); state.one = !!m.one;
       if (state.step === 'seat') drawPlan();
     });
     // Denyut: staff buang penonton yang senyap 2 minit (tutup tab / tinggal telefon).

@@ -715,6 +715,54 @@ function createApp(config) {
     res.json({ ok: true });
   }));
 
+  // ---------- kerusi rosak / ditutup sementara ----------
+  // Admin tutup kerusi (cth. rosak) untuk tempoh tertentu atau sehingga dibuka semula. Penonton nampak kerusi
+  // itu kelabu dan tidak boleh pesan; pelan penonton yang sedang terbuka dikemas kini serta-merta.
+  const pushHallSeats = (hall) => {
+    for (const room of io.sockets.adapter.rooms.keys()) {
+      if (!room.startsWith('seats:')) continue;
+      const sh = db.prepare('SELECT hall_code FROM showings WHERE id = ?').get(Number(room.slice(6)));
+      if (sh && sh.hall_code === hall) pushSeats(room.slice(6));
+    }
+  };
+  const offList = () => db.prepare(`SELECT o.*, h.name AS hall_name FROM seat_off o JOIN halls h ON h.code = o.hall_code
+      WHERE o.until IS NULL OR o.until > ? ORDER BY h.code, o.seat`).all(now().getTime());
+  admin.get('/halls/:code/rows', wrap((req, res) => res.json({ rows: O.clientRows(db, String(req.params.code).toUpperCase()) })));
+  admin.get('/seat-off', wrap((req, res) => {
+    db.prepare('DELETE FROM seat_off WHERE until IS NOT NULL AND until <= ?').run(now().getTime() - 7 * 86400000);
+    res.json({ list: offList(), now: now().getTime() });
+  }));
+  admin.post('/seat-off', express.json(), wrap((req, res) => {
+    const b = req.body || {};
+    const hall = String(b.hall || '').toUpperCase();
+    const rows = O.hallRows(db, hall);
+    if (!rows.length) return res.status(404).json({ error: 'Dewan tidak dijumpai.' });
+    const seats = [...new Set((Array.isArray(b.seats) ? b.seats : String(b.seats || '').split(/[,\s]+/)).map((x) => String(x).trim().toUpperCase()).filter(Boolean))].slice(0, 200);
+    if (!seats.length) throw new L.RuleError('Pilih sekurang-kurangnya satu kerusi.', 'seat_off_none');
+    for (const x of seats) {
+      try { L.validateSeat(rows, x); } catch { throw new L.RuleError(`Kerusi ${x} tiada dalam dewan ini.`, 'seat_off_bad'); }
+    }
+    let until = null;
+    if (b.until !== null && b.until !== undefined && b.until !== '') {
+      until = Number(b.until);
+      if (!Number.isFinite(until) || until <= now().getTime()) throw new L.RuleError('Tarikh tamat mesti pada masa hadapan.', 'seat_off_until');
+    }
+    const reason = String(b.reason || '').trim().slice(0, 80);
+    const by = (user(req) || {}).name || 'Admin';
+    const up = db.prepare(`INSERT INTO seat_off (hall_code, seat, reason, until, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(hall_code, seat) DO UPDATE SET reason = excluded.reason, until = excluded.until, created_at = excluded.created_at, created_by = excluded.created_by`);
+    db.transaction(() => seats.forEach((x) => up.run(hall, x, reason, until, now().getTime(), by)))();
+    pushHallSeats(hall);
+    res.json({ ok: true, list: offList() });
+  }));
+  // Buka semula sebelum tempoh tamat.
+  admin.delete('/seat-off/:hall/:seat', wrap((req, res) => {
+    const hall = String(req.params.hall).toUpperCase();
+    db.prepare('DELETE FROM seat_off WHERE hall_code = ? AND seat = ?').run(hall, String(req.params.seat).toUpperCase());
+    pushHallSeats(hall);
+    res.json({ ok: true, list: offList() });
+  }));
+
   // ---------- editor pelan dewan ----------
   const DOORS = ['Kiri', 'Kanan', 'Kiri & Kanan'];
   /** Semak & bersihkan susun atur dari editor. Pulang { hall, rows } atau buang RuleError. */
