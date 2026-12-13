@@ -259,7 +259,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
 | big_order_items | 5 | amaran pesanan besar |
 | staff_voice | 0 | suara sebut pesanan baru |
 
-- **Backup**: muat turun .db, **Padam data test** (kata laluan/PIN admin + taip PADAM, backup automatik dahulu).
+- **Backup**: muat turun .db, **Padam data test** (kata laluan/PIN admin + taip PADAM + kod OTP/kod pemulihan `code`; tanpa authenticator → 400 `no_totp`, OTP salah → 403 `otp`; backup automatik dahulu).
 - **Keselamatan** (tab sendiri, Dis 2026): kata laluan admin + OTP aplikasi authenticator (TOTP). Lihat bahagian 12.
 
 ### Reka bentuk panel admin premium sinematik (Dis 2026)

@@ -910,7 +910,14 @@
   const f = document.getElementById('clearForm');
   if (!f) return;
   const btn = document.getElementById('clearBtn');
-  const ready = () => { btn.disabled = !(f.pin.value && f.confirm.value.trim().toUpperCase() === 'PADAM'); };
+  let totpOn = true;
+  const ready = () => { btn.disabled = !(totpOn && f.pin.value && f.code.value.trim() && f.confirm.value.trim().toUpperCase() === 'PADAM'); };
+  // Padam data perlukan authenticator: tunjuk amaran jika belum disediakan.
+  SP.api('/api/admin/security').then((st) => {
+    totpOn = !!st.totp;
+    document.getElementById('clearNoTotp').hidden = totpOn;
+    ready();
+  }).catch(() => {});
   f.addEventListener('input', ready);
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -920,7 +927,7 @@
     if (!confirm('Padam SEMUA pesanan dan laporan? Tindakan ini tidak boleh dibatalkan (backup akan disimpan).')) return;
     btn.disabled = true;
     try {
-      const r = await SP.api('/api/admin/clear-test-data', { method: 'POST', body: { pin: f.pin.value, confirm: f.confirm.value } });
+      const r = await SP.api('/api/admin/clear-test-data', { method: 'POST', body: { pin: f.pin.value, confirm: f.confirm.value, code: f.code.value } });
       ok.textContent = `Siap. ${r.orders} pesanan dipadam${r.seats ? `, ${r.seats} sekatan kerusi` : ''}${r.devices ? `, ${r.devices} sekatan telefon` : ''}. Backup: ${r.backup}`;
       ok.hidden = false;
       f.reset();

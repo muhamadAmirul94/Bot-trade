@@ -830,6 +830,9 @@ function createApp(config) {
     if (tooMany(req, res)) return;
     if (!sec.checkSecret(String(b.pin || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'pin' }); }
     if (String(b.confirm || '').trim().toUpperCase() !== 'PADAM') return res.status(400).json({ error: 'Taip PADAM untuk sahkan.', code: 'confirm' });
+    // Lapisan kedua: kod OTP dari telefon pemilik (atau kod pemulihan). Tanpa authenticator, padam disekat.
+    if (!sec.hasTotp()) return res.status(400).json({ error: 'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum padam data.', code: 'no_totp' });
+    if (!sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
     const dir = config.backupDir || path.join(dataDir, 'backup');
     fs.mkdirSync(dir, { recursive: true });
     const d = new Date();

@@ -360,6 +360,7 @@
     'Tidak dipadam: menu, gambar, dewan, susun atur kerusi, staff, tetapan dan QR. Backup penuh disimpan dahulu secara automatik.': 'Not deleted: menu, pictures, halls, seat layouts, staff, settings and QR. A full backup is saved automatically first.',
     'Kata laluan / PIN admin': 'Admin password / PIN',
     'Padam semua data test': 'Delete all test data',
+    'Kod OTP dari authenticator (atau kod pemulihan)': 'OTP code from the authenticator (or a recovery code)',
     'Data test dipadam. Pesanan seterusnya: A001': 'Test data deleted. Next order: A001',
 
     // ---------- keselamatan ----------
@@ -447,6 +448,8 @@
       'All changes take effect immediately after you tap <b>Save settings</b>.',
     'Padam <b>semua pesanan</b> (termasuk rating, laporan jualan dan sekatan kerusi/telefon) supaya mula bersih untuk operasi sebenar. Nombor pesanan bermula semula dari <b>A001</b>.':
       'Delete <b>all orders</b> (including ratings, sales reports and seat/phone blocks) to start clean for real operations. Order numbers restart from <b>A001</b>.',
+    'Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Padam data memerlukan kod OTP dari telefon pemilik.':
+      "Set up the authenticator app in the <b>Security</b> tab first. Deleting data needs an OTP code from the owner's phone.",
     'Taip <b>PADAM</b> untuk sahkan':
       'Type <b>PADAM</b> to confirm',
     'Kata laluan admin dilindungi dengan kod OTP dari aplikasi authenticator di telefon pemilik. Staff yang tahu PIN atau terjumpa iPad yang sudah log masuk <b>tidak boleh</b> tukar kata laluan tanpa telefon itu.':

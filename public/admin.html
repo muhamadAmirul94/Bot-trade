@@ -247,6 +247,8 @@
       <form id="clearForm" class="stack" autocomplete="off">
         <label class="field"><span class="small muted">Kata laluan / PIN admin</span><input class="input" type="password" name="pin" autocomplete="current-password" required></label>
         <label class="field"><span class="small muted">Taip <b>PADAM</b> untuk sahkan</span><input class="input" name="confirm" required placeholder="PADAM" autocapitalize="characters"></label>
+        <label class="field"><span class="small muted">Kod OTP dari authenticator (atau kod pemulihan)</span><input class="input sec-otp" name="code" required inputmode="numeric" autocomplete="one-time-code" placeholder="123456"></label>
+        <p class="callout warn small" id="clearNoTotp" hidden>Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Padam data memerlukan kod OTP dari telefon pemilik.</p>
         <button class="btn danger" type="submit" id="clearBtn" disabled>Padam semua data test</button>
         <p class="error" id="clearErr" hidden></p>
         <p class="ok-msg" id="clearOk" hidden></p>

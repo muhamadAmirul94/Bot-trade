@@ -65,6 +65,7 @@ const STATIC = {
   'Kod OTP salah. Pastikan jam telefon tepat dan cuba kod terbaru.': "Wrong OTP code. Make sure the phone's clock is correct and try the latest code.",
   'Sediakan aplikasi authenticator dahulu.': 'Set up the authenticator app first.',
   'Tiada fail.': 'No file.',
+  'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum padam data.': 'Set up the authenticator app first (Security tab) before deleting data.',
   'Pilih gambar PNG, JPG atau WebP.': 'Choose a PNG, JPG or WebP picture.',
   'Pilih gambar PNG atau JPG.': 'Choose a PNG or JPG picture.',
   'Dewan tidak dijumpai.': 'Hall not found.',

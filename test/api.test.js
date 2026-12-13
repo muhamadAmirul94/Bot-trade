@@ -1067,7 +1067,15 @@ test('admin padam data test: perlu PIN + PADAM, backup dibuat, nombor mula semul
   assert.equal((await runner('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'PADAM' })).status, 403);
   assert.equal((await admin('POST', '/api/admin/clear-test-data', { pin: '0000', confirm: 'PADAM' })).body.code, 'pin');
   assert.equal((await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'ya' })).body.code, 'confirm');
-  const r = await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'padam' });
+  // Wajib authenticator: belum disediakan -> disekat.
+  assert.equal((await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'PADAM', code: '123456' })).body.code, 'no_totp');
+  const { totpAt } = require('../server/security');
+  const s1 = (await admin('POST', '/api/admin/security/totp/start', { current: '9999' })).body;
+  const codes = (await admin('POST', '/api/admin/security/totp/confirm', { code: totpAt(s1.secret.replace(/\s/g, ''), Math.floor(NOW.getTime() / 30000)) })).body.recovery;
+  assert.equal(codes.length, 8);
+  assert.equal((await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'PADAM', code: '000000' })).body.code, 'otp');
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n, 2);
+  const r = await admin('POST', '/api/admin/clear-test-data', { pin: '9999', confirm: 'padam', code: codes[0] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.orders, 2);
   assert.ok(fs.existsSync(path.join(dataDir, 'backup', r.body.backup)));

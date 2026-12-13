@@ -204,7 +204,7 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 - Kotak merah **🗑️ Padam data test** di bawah Backup data.
 - Padam semua pesanan (termasuk rating, laporan jualan, sejarah) dan sekatan kerusi/telefon. Nombor pesanan bermula semula dari **A001**.
 - Tidak dipadam: menu, gambar, dewan, susun atur kerusi, jadual, staff, tetapan, QR dan DuitNow.
-- Keselamatan: perlu kata laluan/PIN admin dan taip `PADAM`, kemudian sahkan sekali lagi. Backup penuh disimpan dahulu sebagai `data/backup/sebelum-padam-TARIKH_MASA.db`.
+- Keselamatan: perlu kata laluan/PIN admin, taip `PADAM` dan **kod OTP dari aplikasi authenticator** (atau satu kod pemulihan), kemudian sahkan sekali lagi. Jika authenticator belum disediakan (tab Keselamatan), padam disekat. Backup penuh disimpan dahulu sebagai `data/backup/sebelum-padam-TARIKH_MASA.db`.
 - Nak kembalikan data lama (jika tersilap padam):
   ```
   sudo systemctl stop scanpesan
