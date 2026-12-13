@@ -69,6 +69,14 @@
       <div class="panel"><div class="panel-h"><h3>Tunai dikutip setiap staff</h3><span class="panel-tag">Tunai</span></div><div class="table-wrap"><table><thead><tr><th>Staff</th><th class="num">Tunai</th></tr></thead><tbody id="cashTbl"></tbody></table></div></div>
       <div class="panel"><div class="panel-h"><h3>Item paling laris</h3><span class="panel-tag gold">Top</span></div><div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Kuantiti</th><th class="num">Jualan</th></tr></thead><tbody id="itemTbl"></tbody></table></div></div>
     </div>
+    <div class="panel recon" id="recon">
+      <div class="panel-h"><h3>🏦 Padanan bayaran</h3><a class="btn sm ghost" id="reconCsv" href="#" download>⬇ Muat turun CSV</a></div>
+      <p class="small muted" style="margin:0 0 12px">Semak setiap bayaran DuitNow dengan penyata bank (rujukan = nombor pesanan, cth. A012) dan tunai dengan laci. Tanda <b>Sepadan</b> bila sudah disemak. Bayaran yang belum ditanda perlu disiasat.</p>
+      <div class="recon-sum" id="reconSum"></div>
+      <p class="callout warn small" id="reconSwitch" hidden></p>
+      <div class="chips seg recon-f" id="reconF" role="group" aria-label="Tapis"><button type="button" data-f="all" class="on">Semua</button><button type="button" data-f="todo">Belum disemak</button><button type="button" data-f="qr">DuitNow</button><button type="button" data-f="cash">Tunai</button></div>
+      <div class="table-wrap"><table class="recon-tbl"><thead><tr><th>Masa</th><th>Pesanan</th><th>Kerusi</th><th>Cara bayar</th><th class="num">Jumlah</th><th>Dikutip oleh</th><th>Sepadan</th></tr></thead><tbody id="reconTbl"></tbody></table></div>
+    </div>
     <div class="rate-card panel">
       <div class="panel-h"><h3>⭐ Rating penonton</h3></div>
       <div class="rate-sum" id="rateSum"></div>

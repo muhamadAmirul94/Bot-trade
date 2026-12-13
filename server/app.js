@@ -10,6 +10,7 @@ const { adminSecurity, limiter, hashPass, checkPass } = require('./security');
 
 const { getSettings, saveSettings, getScanKey, rotateScanKey, getCinemaName, setCinemaName } = require('./db');
 const O = require('./orders');
+const Pay = require('./payments');
 const L = require('./logic');
 const { translateError } = require('./i18n');
 const { importWorkbook } = require('./importExcel');
@@ -145,7 +146,8 @@ function createApp(config) {
 
   // ---------- awam (penonton) ----------
   const api = express.Router();
-  api.use(express.json({ limit: '50kb' }));
+  // rawBody untuk webhook gateway (tandatangan dikira atas bait asal).
+  api.use(express.json({ limit: '50kb', verify: (req, res, buf) => { if (req.url.startsWith('/pay/')) req.rawBody = buf; } }));
 
   api.get('/public/showings', wrap((req, res) => res.json(O.orderableShowings(db, now()))));
 
@@ -347,6 +349,38 @@ function createApp(config) {
     const r = O.nudgeOrder(db, row.id, now());
     notify(r.id);
     res.json(O.publicView(db, r, now()));
+  }));
+
+  // ---------- payment gateway (soket; lalai 'manual' = tiada bayaran online) ----------
+  const payProvider = () => Pay.get(config.paymentProvider || process.env.PAYMENT_PROVIDER || 'manual');
+  api.get('/public/pay-info', (req, res) => res.json({ online: !!payProvider().online, provider: payProvider().name }));
+  // Penonton minta bil gateway untuk pesanan sendiri; pulang url halaman bayar gateway.
+  api.post('/public/orders/:id/pay', wrap(async (req, res) => {
+    const row = O.getOrderRow(db, req.params.id);
+    const b = req.body || {};
+    if (!row || !safeEqual(row.token, String(b.t || ''))) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
+    const p = payProvider();
+    if (!p.online) return res.status(400).json({ error: 'Bayaran online belum disediakan.', code: 'no_gateway' });
+    if (row.paid) return res.status(400).json({ error: 'Pesanan ini sudah dibayar.', code: 'paid' });
+    if (row.status === 'cancelled') return res.status(400).json({ error: 'Pesanan ini sudah dibatalkan.', code: 'state' });
+    const base = config.publicUrl || `${req.protocol}://${req.get('host')}`;
+    const out = await p.create(O.publicView(db, row, now()), { returnUrl: `${base}/pesanan?id=${row.id}&t=${encodeURIComponent(row.token)}`, callbackUrl: `${base}/api/pay/webhook/${p.name}` });
+    if (!out || !out.url || !out.ref) throw new Error('Gateway tidak pulangkan url / rujukan.');
+    db.prepare('UPDATE orders SET pay_ref = ?, pay_provider = ? WHERE id = ?').run(String(out.ref), p.name, row.id);
+    res.json({ url: out.url });
+  }));
+  // Webhook gateway: penyedia sahkan tandatangan; pesanan ditanda dibayar bila rujukan + jumlah sepadan.
+  api.post('/pay/webhook/:provider', express.raw({ type: (req) => !req.is('json'), limit: '50kb' }), wrap(async (req, res) => {
+    const p = payProvider();
+    if (!p.online || p.name !== req.params.provider || typeof p.verify !== 'function') return res.status(404).json({ error: 'Tidak dijumpai.' });
+    const raw = req.rawBody || (Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+    const v = await p.verify(req, raw);
+    if (!v) return res.status(400).json({ error: 'Tandatangan webhook tidak sah.', code: 'signature' });
+    if (v.paid) {
+      const row = O.markPaidOnline(db, p.name, v.ref, v.amount_cents, now());
+      notify(row.id);
+    }
+    res.json({ ok: true });
   }));
 
   // Penonton tambah item ke pesanan sendiri (token pesanan membuktikan pemilik). Ikut tempoh pesan lagi yang sama.
@@ -626,6 +660,25 @@ function createApp(config) {
   admin.get('/report', wrap((req, res) => {
     const d = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : L.localDateString(now());
     res.json(O.dailyReport(db, d));
+  }));
+
+  // Padanan bayaran: pengurus semak DuitNow dengan penyata bank dan tunai dengan laci, kemudian tanda sepadan.
+  const dayOf = (q) => (/^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : L.localDateString(now()));
+  admin.get('/reconcile', wrap((req, res) => res.json(O.reconcileReport(db, dayOf(req.query.date)))));
+  admin.post('/reconcile', express.json(), wrap((req, res) => {
+    const b = req.body || {};
+    let ids = Array.isArray(b.ids) ? b.ids.slice(0, 2000) : [];
+    if (!ids.length && b.date && b.method) ids = O.reconcileReport(db, dayOf(b.date)).rows.filter((r) => r.method === b.method && !r.recon_at).map((r) => r.id);
+    const n = O.setReconciled(db, ids, b.ok !== false, (user(req) || {}).name || 'Admin', now());
+    res.json({ ok: true, changed: n });
+  }));
+  admin.get('/reconcile.csv', wrap((req, res) => {
+    const r = O.reconcileReport(db, dayOf(req.query.date));
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    const lines = [['Tarikh', 'Masa', 'Pesanan', 'Dewan', 'Kerusi', 'Cara bayar', 'Pilihan penonton', 'Jumlah (RM)', 'Dikutip oleh', 'Rujukan', 'Sepadan', 'Disemak oleh'].map(q).join(',')];
+    for (const x of r.rows) lines.push([r.date, hm(x.at), x.number, x.hall_code, x.seat, x.method, x.chosen, (x.cents / 100).toFixed(2), x.collector, x.ref || x.number, x.recon_at ? 'Ya' : 'Belum', x.recon_by].map(q).join(','));
+    res.type('text/csv').attachment(`padanan-bayaran-${r.date}.csv`).send('\ufeff' + lines.join('\r\n'));
   }));
 
   admin.get('/trend', wrap((req, res) => {

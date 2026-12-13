@@ -35,6 +35,7 @@ const { server } = createApp({
   staffPin,
   sessionSecret: sessionSecret(),
   publicUrl: process.env.PUBLIC_URL || '',
+  paymentProvider: process.env.PAYMENT_PROVIDER || 'manual',
 });
 
 scheduleBackups(db, backupDir, Number(process.env.BACKUP_KEEP_DAYS || 14));

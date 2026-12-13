@@ -624,15 +624,16 @@ function advanceOrder(db, id, user, now = new Date()) {
 /** Staff tandakan sampai dan bayaran diterima. */
 function deliverOrder(db, id, user, method, now = new Date()) {
   if (!STAFF_ROLES.includes(user.role)) throw new RuleError('Hanya staff boleh tandakan hantaran.', 'role');
-  if (!['qr', 'cash'].includes(method)) throw new RuleError('Pilih cara bayaran yang diterima.', 'payment');
   const o = requireOrder(db, id);
+  if (!o.paid && !['qr', 'cash'].includes(method)) throw new RuleError('Pilih cara bayaran yang diterima.', 'payment');
   if (o.status !== STATUS.ON_THE_WAY) throw new RuleError('Ambil pesanan dahulu sebelum tandakan sampai.', 'state');
   if (user.role !== 'admin' && o.runner_id && o.runner_id !== user.staffId) {
     throw new RuleError('Pesanan ini dipegang oleh staff lain.', 'owner');
   }
+  // Sudah dibayar online (gateway): kekalkan cara bayar itu; staff hanya tandakan sampai.
   db.prepare(
     `UPDATE orders SET status = 'delivered', delivered_at = ?, paid = 1, paid_method = ?, collected_by = ? WHERE id = ? AND status = 'on_the_way'`
-  ).run(now.getTime(), method, user.staffId || null, o.id);
+  ).run(now.getTime(), o.paid && o.paid_method ? o.paid_method : method, o.paid ? o.collected_by : user.staffId || null, o.id);
   return getOrderRow(db, o.id);
 }
 
@@ -912,7 +913,69 @@ function dailyReport(db, dateStr) {
   };
 }
 
+/**
+ * Padanan bayaran untuk satu hari (ikut masa bayaran diterima = masa sampai): setiap pesanan yang dibayar,
+ * cara bayar, jumlah, siapa kutip dan sama ada pengurus sudah tanda sepadan dengan penyata bank / laci tunai.
+ */
+function reconcileReport(db, dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const from = new Date(y, m - 1, d).getTime();
+  const to = new Date(y, m - 1, d + 1).getTime();
+  const rows = db.prepare(
+    `SELECT o.id, o.hall_code, o.seat, o.seats, o.total_cents, o.payment_method, o.paid_method, o.delivered_at, o.recon_at, o.recon_by,
+            o.pay_ref, o.pay_provider, c.name AS collector_name
+     FROM orders o LEFT JOIN staff c ON c.id = o.collected_by
+     WHERE o.paid = 1 AND o.delivered_at >= ? AND o.delivered_at < ? ORDER BY o.delivered_at`
+  ).all(from, to).map((o) => ({
+    id: o.id, number: orderNumber(o.id), at: o.delivered_at, hall_code: o.hall_code, seat: L.seatLabel(o.seat, o.seats),
+    method: o.paid_method, chosen: o.payment_method, switched: o.paid_method !== o.payment_method && o.paid_method !== 'online',
+    cents: o.total_cents, collector: o.collector_name || (o.paid_method === 'online' ? '' : 'Admin'),
+    ref: o.pay_ref || '', provider: o.pay_provider || '', recon_at: o.recon_at || null, recon_by: o.recon_by || '',
+  }));
+  const totals = {};
+  for (const r of rows) {
+    const t = totals[r.method] || (totals[r.method] = { count: 0, cents: 0, checked_count: 0, checked_cents: 0 });
+    t.count += 1; t.cents += r.cents;
+    if (r.recon_at) { t.checked_count += 1; t.checked_cents += r.cents; }
+  }
+  const staff = new Map();
+  for (const r of rows.filter((x) => x.method !== 'online')) {
+    const s = staff.get(r.collector) || { name: r.collector, cash_cents: 0, qr_cents: 0, count: 0 };
+    s.count += 1;
+    if (r.method === 'cash') s.cash_cents += r.cents; else s.qr_cents += r.cents;
+    staff.set(r.collector, s);
+  }
+  return {
+    date: dateStr, rows, totals,
+    by_staff: [...staff.values()].sort((a, b) => b.cash_cents + b.qr_cents - (a.cash_cents + a.qr_cents)),
+    switched: rows.filter((r) => r.switched).length,
+    unchecked: rows.filter((r) => !r.recon_at).length,
+  };
+}
+
+/** Pengurus tanda (atau buang tanda) baris sepadan. ids: senarai id pesanan yang sudah dibayar. */
+function setReconciled(db, ids, ok, by, now = new Date()) {
+  const up = db.prepare('UPDATE orders SET recon_at = ?, recon_by = ? WHERE id = ? AND paid = 1');
+  let n = 0;
+  db.transaction(() => { for (const id of ids) n += up.run(ok ? now.getTime() : null, ok ? String(by || '').slice(0, 40) : '', Number(id)).changes; })();
+  return n;
+}
+
+/** Webhook gateway: tandakan dibayar online bila rujukan dan jumlah sepadan (idempoten). */
+function markPaidOnline(db, provider, ref, amountCents, now = new Date()) {
+  const o = ref ? db.prepare('SELECT * FROM orders WHERE pay_ref = ? AND pay_provider = ?').get(String(ref), String(provider)) : null;
+  if (!o) throw new RuleError('Rujukan bayaran tidak dijumpai.', 'pay_ref');
+  if (Number(amountCents) !== o.total_cents) throw new RuleError('Jumlah bayaran tidak sepadan dengan pesanan.', 'pay_amount');
+  if (o.paid) return o;
+  if (o.status === STATUS.CANCELLED) throw new RuleError('Pesanan ini sudah dibatalkan.', 'state');
+  db.prepare("UPDATE orders SET paid = 1, paid_method = 'online' WHERE id = ? AND paid = 0").run(o.id);
+  return getOrderRow(db, o.id);
+}
+
 module.exports = {
+  reconcileReport,
+  setReconciled,
+  markPaidOnline,
   seatsOff,
   clientRows,
   saveLayoutHistory,

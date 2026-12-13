@@ -2736,3 +2736,18 @@ body.staff-page.focus #mine { padding-top: 4px; margin-bottom: 14px; }
 .ow-left { display: block; margin-top: 8px; font-weight: 700; color: #ffe08a; font-variant-numeric: tabular-nums; }
 .ow-left.bad { color: #ff9aa9; font-weight: 600; }
 .scan-mine { margin-top: 14px; }
+
+/* Padanan bayaran (Admin › Hari ini) */
+.recon { margin-top: 16px; }
+.recon .panel-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.recon-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.rc-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); }
+.rc-tile b { font-size: 22px; }
+.rc-tile.ok { border-color: #2f6b42; background: #15291c; }
+.rc-tile .btn { align-self: flex-start; margin-top: 4px; }
+.recon-f { margin: 0 0 10px; width: max-content; max-width: 100%; overflow-x: auto; }
+.recon-tbl tr.ok td { opacity: .62; }
+.rc-sw { color: #ffb648; font-weight: 800; cursor: help; }
+.rc-chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.rc-chk input { width: 20px; height: 20px; accent-color: #2fb562; }
+.pay-ref { margin-top: 6px; font-size: 14px; color: #ffe08a; }

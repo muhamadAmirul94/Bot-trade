@@ -219,6 +219,11 @@ function openDb(file) {
   db.exec(`CREATE TABLE IF NOT EXISTS hall_layout_history (
     id INTEGER PRIMARY KEY, hall_code TEXT NOT NULL, saved_at INTEGER NOT NULL, saved_by TEXT NOT NULL DEFAULT '', data TEXT NOT NULL)`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_hlh_hall ON hall_layout_history(hall_code, saved_at)');
+  // Padanan bayaran (pengurus tanda baris sepadan dengan penyata bank) dan rujukan payment gateway (soket).
+  for (const [col, type] of [['recon_at', 'INTEGER'], ['recon_by', "TEXT NOT NULL DEFAULT ''"], ['pay_ref', "TEXT NOT NULL DEFAULT ''"], ['pay_provider', "TEXT NOT NULL DEFAULT ''"]]) {
+    if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS idx_orders_payref ON orders(pay_ref) WHERE pay_ref <> ''");
   // PIN staff sendiri (scrypt) dan versi sesi (naik bila PIN ditukar / dinyahaktif, sesi lama tamat).
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'pin_hash')) db.exec("ALTER TABLE staff ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'sver')) db.exec('ALTER TABLE staff ADD COLUMN sver INTEGER NOT NULL DEFAULT 0');

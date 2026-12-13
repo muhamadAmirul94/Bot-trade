@@ -10,12 +10,12 @@ const { createApp } = require('../server/app');
 const NOW = new Date(2026, 11, 14, 20, 50); // 14 Dis 2026, 8:50 PM
 const C01 = { Perisa: 'Caramel', 'Air 1': 'Coca-Cola', 'Air 2': 'Sprite' };
 
-async function setup() {
+async function setup(extra = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-'));
   const db = openDb(':memory:');
   // Ujian umum tanpa pas imbas QR; ada ujian khusus untuk pas di bawah.
   saveSettings(db, { scan_pass_minutes: 0, device_active_limit: 0 });
-  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW });
+  const { server } = createApp({ db, dataDir, adminPin: '9999', staffPin: '1111', sessionSecret: 'test', now: () => NOW, ...extra });
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -1650,4 +1650,113 @@ test('elak pesanan palsu: 10 minit selepas pesanan pertama sahaja boleh pesan la
   assert.equal((await order(6)).status, 201);
   min(30);
   assert.equal((await order(7)).status, 201);
+});
+
+test('padanan bayaran: senarai ikut cara bayar, tanda sepadan, CSV', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await env.client()('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const staff = env.client();
+  await staff('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: '1111' });
+  const done = async (seat, chosen, paid) => {
+    const g = env.client();
+    const c0 = (await g('POST', '/api/public/orders', { showingId: s3.id, seat, items: [{ code: 'P01', qty: 1 }], payment: chosen })).body;
+    const o = (await g('GET', `/api/public/orders/${c0.id}?t=${c0.token}`)).body;
+    for (let i = 0; i < 3; i++) await staff('POST', `/api/staff/orders/${o.id}/advance`, {});
+    assert.equal((await staff('POST', `/api/staff/orders/${o.id}/deliver`, { method: paid })).status, 200);
+    return o;
+  };
+  const a = await done('A2', 'qr', 'qr');
+  const b = await done('C5', 'cash', 'cash');
+  const c = await done('F12', 'cash', 'qr'); // penonton pilih tunai tetapi bayar DuitNow
+  await env.client()('POST', '/api/public/orders', { showingId: s3.id, seat: 'G3', items: [{ code: 'P01', qty: 1 }], payment: 'qr' }); // belum dibayar: tidak masuk
+  const date = require('../server/logic').localDateString(NOW);
+  let r = (await admin('GET', `/api/admin/reconcile?date=${date}`)).body;
+  assert.equal(r.rows.length, 3);
+  assert.equal(r.totals.qr.count, 2);
+  assert.equal(r.totals.cash.count, 1);
+  assert.equal(r.totals.qr.cents, a.total_cents + c.total_cents);
+  assert.equal(r.switched, 1);
+  assert.equal(r.unchecked, 3);
+  assert.equal(r.by_staff[0].name, 'Amir');
+  assert.equal(r.rows.find((x) => x.id === c.id).switched, true);
+  // Tanda semua DuitNow sepadan, kemudian buang tanda satu.
+  assert.equal((await admin('POST', '/api/admin/reconcile', { date, method: 'qr' })).body.changed, 2);
+  r = (await admin('GET', `/api/admin/reconcile?date=${date}`)).body;
+  assert.equal(r.totals.qr.checked_count, 2);
+  assert.equal(r.rows.find((x) => x.id === a.id).recon_by, 'Admin');
+  await admin('POST', '/api/admin/reconcile', { ids: [a.id], ok: false });
+  await admin('POST', '/api/admin/reconcile', { ids: [b.id] });
+  r = (await admin('GET', `/api/admin/reconcile?date=${date}`)).body;
+  assert.equal(r.totals.qr.checked_count, 1);
+  assert.equal(r.totals.cash.checked_count, 1);
+  const csv = await admin('GET', `/api/admin/reconcile.csv?date=${date}`);
+  assert.match(csv.headers.get('content-type'), /text\/csv/);
+  assert.match(csv.text, /Pesanan.*Cara bayar/);
+  assert.equal(csv.text.trim().split('\r\n').length, 4);
+  // Staff tidak boleh akses.
+  assert.equal((await staff('GET', `/api/admin/reconcile?date=${date}`)).status, 403);
+});
+
+test('soket payment gateway: lalai manual, penyedia palsu buat bil dan webhook tanda dibayar', async (t) => {
+  // Tanpa gateway: butang bayar online ditolak.
+  const env0 = await setup();
+  t.after(env0.close);
+  assert.equal((await env0.client()('GET', '/api/public/pay-info')).body.online, false);
+
+  const crypto = require('crypto');
+  const SECRET = 'rahsia-ujian';
+  require('../server/payments').register({
+    name: 'ujian',
+    online: true,
+    async create(order) { return { url: `https://gateway.contoh/bayar/${order.number}`, ref: `REF-${order.id}` }; },
+    verify(req, raw) {
+      const sig = crypto.createHmac('sha256', SECRET).update(raw).digest('hex');
+      if (req.get('x-signature') !== sig) return null;
+      const b = JSON.parse(raw.toString());
+      return { ref: b.ref, paid: b.status === 'paid', amount_cents: b.amount };
+    },
+  });
+  const env = await setup({ paymentProvider: 'ujian' });
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await env.client()('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const fan = env.client();
+  assert.equal((await fan('GET', '/api/public/pay-info')).body.online, true);
+  const o0 = (await fan('POST', '/api/public/orders', { showingId: s3.id, seat: 'A2', items: [{ code: 'P01', qty: 1 }], payment: 'qr' })).body;
+  const o = { ...(await fan('GET', `/api/public/orders/${o0.id}?t=${o0.token}`)).body, token: o0.token };
+  assert.equal((await fan('POST', `/api/public/orders/${o.id}/pay`, { t: 'salah' })).status, 404);
+  const pay = await fan('POST', `/api/public/orders/${o.id}/pay`, { t: o.token });
+  assert.equal(pay.body.url, `https://gateway.contoh/bayar/${o.number}`);
+
+  const hook = (body, sig) => fetch(`${env.base}/api/pay/webhook/ujian`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-signature': sig }, body });
+  const send = (obj, good = true) => { const raw = JSON.stringify(obj); return hook(raw, good ? crypto.createHmac('sha256', SECRET).update(raw).digest('hex') : 'palsu'); };
+  assert.equal((await send({ ref: `REF-${o.id}`, status: 'paid', amount: o.total_cents }, false)).status, 400); // tandatangan palsu
+  assert.equal((await send({ ref: `REF-${o.id}`, status: 'paid', amount: o.total_cents - 1 })).status, 400); // jumlah salah
+  assert.equal((await send({ ref: 'REF-x', status: 'paid', amount: o.total_cents })).status, 400);
+  assert.equal((await fetch(`${env.base}/api/pay/webhook/lain`, { method: 'POST' })).status, 404);
+  let v = (await fan('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
+  assert.equal(v.paid, false);
+  assert.equal((await send({ ref: `REF-${o.id}`, status: 'paid', amount: o.total_cents })).status, 200);
+  assert.equal((await send({ ref: `REF-${o.id}`, status: 'paid', amount: o.total_cents })).status, 200); // idempoten
+  v = (await fan('GET', `/api/public/orders/${o.id}?t=${o.token}`)).body;
+  assert.equal(v.paid, true);
+  assert.equal(v.paid_method, 'online');
+  assert.equal((await fan('POST', `/api/public/orders/${o.id}/pay`, { t: o.token })).body.code, 'paid');
+
+  // Staff hantar: cara bayar online kekal walaupun butang kutip dihantar.
+  const staff = env.client();
+  await staff('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: '1111' });
+  for (let i = 0; i < 3; i++) await staff('POST', `/api/staff/orders/${o.id}/advance`, {});
+  assert.equal((await staff('POST', `/api/staff/orders/${o.id}/deliver`, {})).status, 200);
+  const date = require('../server/logic').localDateString(NOW);
+  const r = (await admin('GET', `/api/admin/reconcile?date=${date}`)).body;
+  assert.equal(r.rows[0].method, 'online');
+  assert.equal(r.rows[0].ref, `REF-${o.id}`);
+  assert.equal(r.rows[0].switched, false);
 });

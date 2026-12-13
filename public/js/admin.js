@@ -257,8 +257,60 @@
       ${c.note ? `<p>“${esc(c.note)}”</p>` : '<p class="muted small">Tiada komen.</p>'}</div>`).join('') : '<p class="muted small">Tiada komen.</p>';
   }
 
+  // ---------- padanan bayaran (semak dengan penyata bank / laci tunai) ----------
+  let recon = null, reconF = 'all';
+  const PM = { qr: 'DuitNow QR', cash: 'Tunai', online: 'Online' };
+  async function loadRecon() {
+    const date = $('repDate').value || today();
+    $('reconCsv').href = `/api/admin/reconcile.csv?date=${date}`;
+    try { recon = await api(`/api/admin/reconcile?date=${date}`); } catch (e) { toast(e.message); return; }
+    paintRecon();
+  }
+  function paintRecon() {
+    const r = recon;
+    const order = ['qr', 'cash', 'online'].filter((m) => r.totals[m]);
+    $('reconSum').innerHTML = order.map((m) => {
+      const x = r.totals[m];
+      const all = x.checked_count === x.count;
+      return `<div class="rc-tile ${m}${all ? ' ok' : ''}"><span class="small muted">${esc(L(PM[m]))}</span><b>${rm(x.cents)}</b>
+        <span class="small">${esc(x.count === 1 ? L('1 bayaran') : L('{n} bayaran', { n: x.count }))} · ${all ? `✅ ${esc(L('Semua disemak'))}` : esc(L('Disemak {a}/{b}', { a: x.checked_count, b: x.count }))}</span>
+        ${all ? '' : `<button class="btn sm primary" type="button" data-rall="${m}">${esc(L('Tanda semua sepadan'))}</button>`}</div>`;
+    }).join('') || `<p class="muted small">${esc(L('Tiada bayaran diterima pada tarikh ini.'))}</p>`;
+    $('reconSwitch').hidden = !r.switched;
+    if (r.switched === 1) $('reconSwitch').textContent = L('1 pesanan dibayar dengan cara berbeza daripada pilihan penonton (ditanda ⇄). Semak dengan staff yang kutip.');
+    else if (r.switched) $('reconSwitch').textContent = L('{n} pesanan dibayar dengan cara berbeza daripada pilihan penonton (ditanda ⇄). Semak dengan staff yang kutip.', { n: r.switched });
+    const rows = r.rows.filter((x) => reconF === 'all' || (reconF === 'todo' ? !x.recon_at : x.method === reconF));
+    $('reconTbl').innerHTML = rows.map((x) => `<tr class="${x.recon_at ? 'ok' : ''}"><td class="nowrap">${esc(SP.clock(x.at))}</td><td><b>#${esc(x.number)}</b></td><td>${esc(x.hall_code)} · ${esc(x.seat)}</td>
+      <td class="nowrap"><span class="tag ${x.method === 'cash' ? '' : 'qr'}">${esc(L(PM[x.method] || x.method))}</span>${x.switched ? ` <span class="rc-sw" title="${esc(L('Penonton pilih {m}', { m: L(PM[x.chosen]) }))}">⇄</span>` : ''}</td>
+      <td class="num">${rm(x.cents)}</td><td>${esc(x.collector)}</td>
+      <td><label class="rc-chk"><input type="checkbox" data-rid="${x.id}"${x.recon_at ? ' checked' : ''}><span class="small muted">${x.recon_at ? esc(x.recon_by) : ''}</span></label></td></tr>`).join('') ||
+      `<tr><td colspan="7" class="muted">${esc(L(r.rows.length ? 'Semua sudah disemak.' : 'Tiada bayaran.'))}</td></tr>`;
+  }
+  $('reconF').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-f]');
+    if (!b) return;
+    reconF = b.dataset.f;
+    $('reconF').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (recon) paintRecon();
+  });
+  $('recon').addEventListener('change', async (e) => {
+    const c = e.target.closest('[data-rid]');
+    if (!c) return;
+    try { await api('/api/admin/reconcile', { method: 'POST', body: { ids: [Number(c.dataset.rid)], ok: c.checked } }); } catch (err) { toast(err.message); }
+    loadRecon();
+  });
+  $('recon').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rall]');
+    if (!b) return;
+    const x = recon.totals[b.dataset.rall];
+    if (!confirm(L('Tanda {n} bayaran {m} ({amt}) sebagai sepadan? Pastikan jumlah sama dengan penyata bank / laci.', { n: x.count - x.checked_count, m: L(PM[b.dataset.rall]), amt: rm(x.cents - x.checked_cents) }))) return;
+    try { await api('/api/admin/reconcile', { method: 'POST', body: { date: recon.date, method: b.dataset.rall } }); } catch (err) { toast(err.message); }
+    loadRecon();
+  });
+
   async function loadReport(withTrend = true) {
     if (withTrend) loadTrend();
+    loadRecon();
     try {
       const r = await api(`/api/admin/report?date=${$('repDate').value || today()}`);
       // [label, nilai, warna, ikon] — nilai sentiasa dari laporan pelayan.

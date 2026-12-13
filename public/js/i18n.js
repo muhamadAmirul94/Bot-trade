@@ -112,6 +112,7 @@ window.SP_EN = {
   'Boleh pesan lagi sehingga {time} ({n} minit selepas pesanan pertama). Selepas itu, imbas QR sekali lagi.': 'You can order again until {time} ({n} minutes after your first order). After that, scan the QR again.',
   'Masa {n} minit untuk pesan lagi sudah tamat. Imbas QR di panggung untuk pesan semula.': 'Your {n} minutes to order again are up. Scan the QR in the cinema to order again.',
   'Lihat pesanan saya': 'View my orders',
+  'Tulis {n} di ruangan rujukan semasa bayar.': 'Type {n} in the reference field when you pay.',
   'Masa untuk pesan lagi sudah tamat. Tekan butang di atas dan imbas QR di panggung untuk pesan semula.': 'Time to order again is up. Tap the button above and scan the QR in the cinema to order again.',
   'Boleh pesan lagi dalam masa {time}': 'You can order again within {time}',
   'Imbas QR staff bila makanan sampai': "Scan the staff's QR when your food arrives",

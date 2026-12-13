@@ -164,6 +164,19 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 - Sahkan sekali sahaja: semua bahagian itu terbuka. Bar hijau **🔓 Mod admin terbuka** di bawah skrin tunjuk baki masa; terkunci sendiri selepas 10 minit tanpa digunakan (setiap perubahan memanjangkan masa). Tekan **Kunci sekarang** bila siap.
 - Perlu sediakan authenticator di tab Keselamatan dahulu. Matikan / hidupkan "Aktif" staff tidak perlu kunci (supaya boleh sekat staff dengan cepat).
 
+### Padanan bayaran (Admin → Hari ini)
+
+- Senarai setiap bayaran yang diterima pada tarikh itu: masa, nombor pesanan, kerusi, cara bayar (DuitNow / Tunai / Online), jumlah dan staff yang kutip.
+- Pengurus semak DuitNow dengan **penyata bank** (rujukan = nombor pesanan, cth. A012; penonton diminta tulis nombor ini di ruangan rujukan) dan tunai dengan **laci**, kemudian tanda **Sepadan**. Butang **Tanda semua sepadan** untuk satu cara bayar bila jumlah sudah sama.
+- Pesanan yang dibayar dengan cara lain daripada pilihan penonton ditanda ⇄ (contoh pilih tunai, bayar DuitNow) untuk disemak dengan staff.
+- Tapis: Semua / Belum disemak / DuitNow / Tunai. **Muat turun CSV** untuk Excel atau pihak akaun.
+
+### Payment gateway (soket, menunggu keputusan HQ)
+
+- Lalai `PAYMENT_PROVIDER=manual`: tiada bayaran online, sama seperti sekarang.
+- Gateway (iPay88, Billplz, Curlec, Stripe ...) ditambah sebagai satu penyedia dalam `server/payments.js` (`create` buat bil, `verify` sahkan tandatangan webhook). Endpoint sudah tersedia: `POST /api/public/orders/:id/pay` (pulang url halaman bayar) dan `POST /api/pay/webhook/<penyedia>` (tanda dibayar bila rujukan + jumlah sepadan, idempoten). Pesanan dibayar online kekal "Online" bila staff tandakan sampai dan muncul dalam padanan bayaran dengan rujukan gateway.
+- Bila HQ pilih gateway: tulis penyedia itu, tambah butang "Bayar online" pada halaman pesanan, set `PAYMENT_PROVIDER`.
+
 ### Staff & PIN sendiri (Admin → Staff)
 
 - Tekan **+ Tambah staff**: nama (seperti staff taip semasa log masuk), peranan Dapur/Runner, **PIN 4 hingga 8 nombor**, telefon dan syif (pilihan). PIN disimpan dalam bentuk hash (scrypt), admin pun tidak boleh baca semula, hanya tukar.
