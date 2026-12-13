@@ -820,6 +820,7 @@
     $('stedPinLbl').textContent = st ? SP.t('PIN baru (biarkan kosong jika tidak tukar)') : SP.t('PIN (4 hingga 8 nombor)');
     f.elements.pin.required = !st;
     $('stedClearRow').hidden = !(st && st.has_pin);
+    $('stedDel').hidden = !st;
     if (st) {
       f.elements.name.value = st.name;
       f.elements.role.value = st.role;
@@ -853,6 +854,20 @@
       $('stedErr').textContent = err.message;
       $('stedErr').hidden = false;
     } finally { $('stedGo').disabled = false; }
+  });
+  $('stedDel').addEventListener('click', async () => {
+    const st = data.staff.find((x) => x.id === stedId);
+    if (!st || !confirm(L('Padam {name} daripada senarai staff? Nama ini tidak boleh log masuk lagi. Sejarah pesanan lama masih disimpan.', { name: st.name }))) return;
+    $('stedDel').disabled = true;
+    try {
+      await window.SP_guard(() => api(`/api/admin/staff/${st.id}`, { method: 'DELETE' }));
+      closeSted();
+      toast(L('{name} dipadam.', { name: st.name }));
+      await loadOverview();
+    } catch (err) {
+      $('stedErr').textContent = err.message;
+      $('stedErr').hidden = false;
+    } finally { $('stedDel').disabled = false; }
   });
   $('staffSignup').addEventListener('click', async (e) => {
     e.preventDefault();

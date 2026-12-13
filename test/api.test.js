@@ -1760,3 +1760,46 @@ test('soket payment gateway: lalai manual, penyedia palsu buat bil dan webhook t
   assert.equal(r.rows[0].ref, `REF-${o.id}`);
   assert.equal(r.rows[0].switched, false);
 });
+
+test('admin padam staff: tanpa sejarah dipadam terus, ada sejarah disembunyikan, sedang hantar ditolak', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const add = (name) => admin('POST', '/api/admin/staff', { name, role: 'runner', pin: '4321' });
+  assert.equal((await add('Baru')).body.code, 'locked');
+  await adminUnlock(admin);
+  const baru = (await add('Baru')).body;
+  const amir = (await add('Amir')).body;
+  // Tiada sejarah: dipadam terus.
+  let r = await admin('DELETE', `/api/admin/staff/${baru.id}`);
+  assert.equal(r.body.mode, 'deleted');
+  assert.equal(env.db.prepare('SELECT COUNT(*) n FROM staff WHERE id = ?').get(baru.id).n, 0);
+
+  // Amir pegang pesanan dalam perjalanan: tidak boleh padam.
+  const s3 = (await env.client()('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const o = (await env.client()('POST', '/api/public/orders', { showingId: s3.id, seat: 'A2', items: [{ code: 'P01', qty: 1 }], payment: 'cash' })).body;
+  const s = env.client();
+  await s('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: '4321' });
+  for (let i = 0; i < 3; i++) await s('POST', `/api/staff/orders/${o.id}/advance`, {});
+  r = await admin('DELETE', `/api/admin/staff/${amir.id}`);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'busy');
+  await s('POST', `/api/staff/orders/${o.id}/deliver`, { method: 'cash' });
+
+  // Ada sejarah: disembunyikan, sesi tamat, laporan lama masih tunjuk nama, nama asal boleh diguna semula.
+  r = await admin('DELETE', `/api/admin/staff/${amir.id}`);
+  assert.equal(r.body.mode, 'archived');
+  assert.equal((await s('GET', '/api/staff/orders')).status, 401);
+  assert.equal((await env.client()('POST', '/api/auth/login', { role: 'runner', name: 'Amir', pin: '4321' })).status, 401);
+  const ov = (await admin('GET', '/api/admin/overview')).body;
+  assert.ok(!ov.staff.some((x) => x.id === amir.id));
+  const date = require('../server/logic').localDateString(NOW);
+  assert.equal((await admin('GET', `/api/admin/reconcile?date=${date}`)).body.rows[0].collector, 'Amir (dipadam)');
+  assert.equal((await add('Amir')).status, 200);
+  assert.equal((await admin('DELETE', `/api/admin/staff/${amir.id}`)).status, 404);
+  // Admin tidak boleh dipadam di sini.
+  const adm = env.db.prepare("INSERT INTO staff (name, role) VALUES ('Boss', 'admin')").run().lastInsertRowid;
+  assert.equal((await admin('DELETE', `/api/admin/staff/${adm}`)).status, 400);
+});

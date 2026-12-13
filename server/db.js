@@ -226,6 +226,7 @@ function openDb(file) {
   db.exec("CREATE INDEX IF NOT EXISTS idx_orders_payref ON orders(pay_ref) WHERE pay_ref <> ''");
   // PIN staff sendiri (scrypt) dan versi sesi (naik bila PIN ditukar / dinyahaktif, sesi lama tamat).
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'pin_hash')) db.exec("ALTER TABLE staff ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
+  if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'deleted')) db.exec('ALTER TABLE staff ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0');
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'sver')) db.exec('ALTER TABLE staff ADD COLUMN sver INTEGER NOT NULL DEFAULT 0');
   // Kerusi rosak / ditutup sementara oleh admin. until = NULL: sehingga dibuka semula.
   db.exec(`CREATE TABLE IF NOT EXISTS seat_off (

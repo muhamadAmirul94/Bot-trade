@@ -180,7 +180,8 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 ### Staff & PIN sendiri (Admin → Staff)
 
 - Tekan **+ Tambah staff**: nama (seperti staff taip semasa log masuk), peranan Dapur/Runner, **PIN 4 hingga 8 nombor**, telefon dan syif (pilihan). PIN disimpan dalam bentuk hash (scrypt), admin pun tidak boleh baca semula, hanya tukar.
-- **Sunting**: ubah nama/peranan/syif, tetapkan PIN baru, atau buang PIN sendiri (kembali ke PIN bersama). Tukar PIN atau matikan **Aktif** terus menamatkan sesi staff itu yang sedang log masuk.
+- **Sunting**: ubah nama/peranan/syif, tetapkan PIN baru, atau buang PIN sendiri (kembali ke PIN bersama).
+- **🗑 Padam staff** (dalam Sunting): staff tanpa sejarah pesanan dipadam terus. Staff yang pernah hantar/kutip/batal pesanan disembunyikan dan dinyahaktif; laporan lama tunjuk "Nama (dipadam)" dan nama asal boleh ditambah semula. Staff yang sedang pegang pesanan aktif tidak boleh dipadam. Tukar PIN atau matikan **Aktif** terus menamatkan sesi staff itu yang sedang log masuk.
 - Staff yang ada PIN sendiri **tidak boleh** guna PIN bersama. Staff lama tanpa PIN sendiri masih guna `STAFF_PIN`.
 - Suis **Benarkan nama baru log masuk sendiri**: hidup (asal) = nama baru dengan PIN bersama dicipta sendiri seperti dahulu; mati = hanya staff dalam senarai boleh log masuk. Cadangan: tambah semua staff dengan PIN sendiri, kemudian matikan suis ini.
 - 8 kali PIN salah untuk nama yang sama = disekat 15 minit (ikut nama, bukan IP, supaya staff lain di rangkaian panggung tidak terjejas).

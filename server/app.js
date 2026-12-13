@@ -427,7 +427,7 @@ function createApp(config) {
 
   // ---------- log masuk staff ----------
   api.get('/auth/staff', wrap((req, res) => {
-    res.json(db.prepare(`SELECT id, name, role FROM staff WHERE active = 1 ORDER BY role, name`).all());
+    res.json(db.prepare(`SELECT id, name, role FROM staff WHERE active = 1 AND deleted = 0 ORDER BY role, name`).all());
   }));
 
   api.post('/auth/login', wrap((req, res) => {
@@ -650,7 +650,7 @@ function createApp(config) {
         const v = photoVersion(m.code);
         return { ...m, photo: v ? `/api/public/menu-photo/${encodeURIComponent(m.code)}?v=${v}` : null };
       }),
-      staff: db.prepare("SELECT id, name, role, phone, shift, active, pin_hash <> '' AS has_pin FROM staff ORDER BY role, name").all(),
+      staff: db.prepare("SELECT id, name, role, phone, shift, active, pin_hash <> '' AS has_pin FROM staff WHERE deleted = 0 ORDER BY role, name").all(),
       settings: { ...getSettings(db), cinema_name: getCinemaName(db) },
       duitnow: fs.existsSync(duitnowFile),
       orderable: O.orderableShowings(db, now()).map((s) => s.id),
@@ -1026,9 +1026,29 @@ function createApp(config) {
       .run(v.name, v.role, v.phone, v.shift, hashPass(v.pin)).lastInsertRowid;
     res.json(staffRow(id));
   }));
+  // Padam staff. Tiada sejarah pesanan: dipadam terus. Ada sejarah (hantar / kutip / batal): disembunyikan dan
+  // dinyahaktif, nama ditanda "(dipadam)" supaya laporan lama masih tunjuk siapa, dan nama asal boleh diguna semula.
+  admin.delete('/staff/:id', needUnlock, wrap((req, res) => {
+    const id = Number(req.params.id);
+    const cur = db.prepare('SELECT id, name, role FROM staff WHERE id = ? AND deleted = 0').get(id);
+    if (!cur) return res.status(404).json({ error: 'Staff tidak dijumpai.' });
+    if (cur.role === 'admin') return res.status(400).json({ error: 'Akaun admin diurus di Tetapan > Keselamatan.' });
+    const busy = db.prepare(`SELECT COUNT(*) n FROM orders WHERE runner_id = ? AND status IN (${L.ACTIVE_STATUSES.map(() => '?').join(',')})`).get(id, ...L.ACTIVE_STATUSES).n;
+    if (busy) return res.status(409).json({ error: 'Staff ini sedang pegang pesanan aktif. Selesaikan atau pindahkan pesanan itu dahulu.', code: 'busy' });
+    const used = db.prepare('SELECT 1 FROM orders WHERE runner_id = ? OR collected_by = ? OR cancelled_by = ? LIMIT 1').get(id, id, id);
+    if (!used) {
+      db.prepare('DELETE FROM staff WHERE id = ?').run(id);
+      return res.json({ ok: true, mode: 'deleted' });
+    }
+    let name = `${cur.name} (dipadam)`;
+    if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE').get(name)) name = `${cur.name} (dipadam ${id})`;
+    db.prepare("UPDATE staff SET deleted = 1, active = 0, sver = sver + 1, pin_hash = '', phone = '', shift = '', name = ? WHERE id = ?").run(name, id);
+    res.json({ ok: true, mode: 'archived' });
+  }));
+
   admin.put('/staff/:id', needUnlock, express.json(), wrap((req, res) => {
     const id = Number(req.params.id);
-    const cur = db.prepare('SELECT id, role FROM staff WHERE id = ?').get(id);
+    const cur = db.prepare('SELECT id, role FROM staff WHERE id = ? AND deleted = 0').get(id);
     if (!cur) return res.status(404).json({ error: 'Staff tidak dijumpai.' });
     if (cur.role === 'admin') return res.status(400).json({ error: 'Akaun admin diurus di Tetapan > Keselamatan.' });
     const b = req.body || {};
