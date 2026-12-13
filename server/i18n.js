@@ -77,6 +77,12 @@ const STATIC = {
   'Format Pilihan tidak sah. Contoh: Perisa: Caramel / Butter; Air: Coca-Cola / Sprite': 'Invalid choices format. Example: Perisa: Caramel / Butter; Air: Coca-Cola / Sprite',
   'Kod item hanya huruf dan nombor, cth. CB11.': 'Item code must be letters and numbers only, e.g. CB11.',
   'Ralat sistem. Sila cuba lagi.': 'System error. Please try again.',
+  'Nama dewan wajib diisi.': 'Hall name is required.',
+  'Tambah sekurang-kurangnya satu baris kerusi.': 'Add at least one seat row.',
+  'Maksimum 40 baris.': 'Maximum 40 rows.',
+  'Kod dewan hanya huruf dan nombor (maks 10), cth. C7.': 'Hall code must be letters and numbers only (max 10), e.g. C7.',
+  'Ada pesanan aktif pada kerusi yang dibuang.': 'There are active orders on removed seats.',
+  'Versi tidak dijumpai.': 'Version not found.',
 };
 
 const groupEn = (name) => {
@@ -100,6 +106,10 @@ const DYNAMIC = {
 // Ralat bertulis dengan nilai di dalamnya (tiada code/params).
 const PATTERNS = [
   [/^Kod (.+) sudah digunakan\.$/, (c) => `Code ${c} is already in use.`],
+  [/^Baris (\d+): nama baris mesti huruf, cth\. A atau AA\.$/, (n) => `Row ${n}: the row name must be letters, e.g. A or AA.`],
+  [/^Baris (\w+) berganda\.$/, (r) => `Row ${r} is duplicated.`],
+  [/^Baris (\w+): kerusi Dari dan Hingga mesti nombor 1–60, dan Hingga >= Dari\.$/, (r) => `Row ${r}: seat From and To must be numbers 1–60, and To >= From.`],
+  [/^Baris (\w+): semua kerusi dibuang\. Padam baris itu sahaja\.$/, (r) => `Row ${r}: all seats are removed. Delete the row instead.`],
   [/^Maksimum (\d+) gambar promosi\. Padam satu dahulu\.$/, (n) => `Maximum ${n} promo pictures. Delete one first.`],
 ];
 

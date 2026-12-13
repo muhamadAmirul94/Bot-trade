@@ -162,8 +162,9 @@
   <section class="adm" data-pane="halls" hidden>
     <div class="pg-head"><div><p class="pg-kick">Operasi</p><h2>Dewan &amp; jadual</h2><p class="pg-sub">Matikan "Aktif" untuk tutup pesanan bagi dewan itu.</p></div></div>
     <div class="panel ad-tbl">
-    <div class="panel-h"><h3>Dewan <b class="pg-cnt" id="hallCnt"></b></h3></div>
-    <div class="table-wrap"><table class="hall-tbl"><thead><tr><th>Kod</th><th>Nama</th><th>Pintu</th><th class="num">Baris</th><th class="num">Kerusi</th><th>Aktif</th></tr></thead><tbody id="hallTbl"></tbody></table></div>
+    <div class="panel-h"><h3>Dewan <b class="pg-cnt" id="hallCnt"></b></h3><button class="btn small primary" id="hallAdd" type="button">+ Tambah dewan</button></div>
+    <p class="callout">Tekan <b>Sunting pelan</b> untuk ubah baris, kerusi dan lorong dewan secara visual. Versi lama disimpan dan boleh dipulihkan.</p>
+    <div class="table-wrap"><table class="hall-tbl"><thead><tr><th>Kod</th><th>Nama</th><th>Pintu</th><th class="num">Baris</th><th class="num">Kerusi</th><th>Aktif</th><th>Pelan</th></tr></thead><tbody id="hallTbl"></tbody></table></div>
     </div>
     <div class="panel ad-tbl">
     <div class="panel-h"><h3>Jadual tayangan <small>(hari ini dan akan datang)</small> <b class="pg-cnt" id="showCnt"></b></h3></div>
@@ -413,10 +414,51 @@
   </div>
 </div>
 
+<!-- Editor pelan dewan (visual) -->
+<div class="sheet-bg" id="hed" hidden>
+  <div class="sheet hed" role="dialog" aria-modal="true" aria-labelledby="hedTitle">
+    <div class="sheet-inner">
+      <div class="hed-top"><h2 id="hedTitle">Sunting pelan dewan</h2><span class="hed-stat" id="hedStat"></span></div>
+      <div class="hed-grid">
+        <div class="hed-side">
+          <form class="stack" id="hedForm" autocomplete="off">
+            <div class="seat-in" style="grid-template-columns:1fr 2fr">
+              <label class="field"><span class="small muted">Kod</span><input class="input" name="code" maxlength="10" placeholder="C7"></label>
+              <label class="field"><span class="small muted">Nama dewan</span><input class="input" name="name" maxlength="40" placeholder="Cinema 7"></label>
+            </div>
+            <div class="seat-in" style="grid-template-columns:1.3fr 1fr">
+              <label class="field"><span class="small muted">Pintu masuk</span><select class="input" name="door"><option value="Kiri">Kiri</option><option value="Kanan">Kanan</option><option value="Kiri &amp; Kanan">Kiri &amp; Kanan</option></select></label>
+              <label class="field"><span class="small muted">Jenis</span><input class="input" name="type" maxlength="20" placeholder="2D / Deluxe"></label>
+            </div>
+            <label class="field"><span class="small muted">Nota</span><input class="input" name="note" maxlength="200" placeholder="cth. Pintu kiri di belah kerusi 1"></label>
+          </form>
+          <div class="hed-rows-h"><b>Baris kerusi</b><small>Baris paling atas = paling dekat skrin</small></div>
+          <div class="hed-rows" id="hedRows"></div>
+          <div class="hed-add"><button type="button" class="btn small ghost" id="hedAddRow">+ Tambah baris</button><button type="button" class="btn small ghost" id="hedAdd5">+ 5 baris</button></div>
+          <div class="hed-aisle"><div><b>Lorong</b><small id="hedAisleTxt"></small></div><button type="button" class="btn small ghost" id="hedAuto">Auto</button></div>
+          <details class="hed-hist" id="hedHistBox"><summary><b>Versi lama</b> <span class="pg-cnt" id="hedHistCnt">0</span></summary><div id="hedHist"></div></details>
+        </div>
+        <div class="hed-main">
+          <p class="hed-tip">Ketik kerusi untuk buang atau kembalikan (contohnya tiang atau ruang kosong). Ketik celah di jalur atas untuk letak atau buang lorong.</p>
+          <div class="hed-canvas"><svg id="hedSvg" role="img" aria-label="Pratonton pelan dewan"></svg></div>
+          <div class="hed-legend"><span><i class="lg-seat"></i>Kerusi</span><span><i class="lg-miss"></i>Dibuang</span><span><i class="lg-aisle"></i>Lorong</span></div>
+        </div>
+      </div>
+      <p class="error" id="hedErr" hidden></p>
+      <div class="row" style="margin-top:16px;flex-wrap:wrap">
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" id="hedCancel">Batal</button>
+        <button type="button" class="btn primary" id="hedSave">Simpan pelan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="/js/i18n.js"></script>
 <script src="/js/i18n-admin.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/art.js"></script>
 <script src="/js/admin.js"></script>
+<script src="/js/hall-editor.js"></script>
 </body>
 </html>

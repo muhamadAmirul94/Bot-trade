@@ -12,6 +12,25 @@ function hallRows(db, hallCode) {
   return db.prepare('SELECT row, seat_from, seat_to, missing, seat_type FROM seat_rows WHERE hall_code = ? ORDER BY sort, row').all(hallCode);
 }
 
+/** Susun atur untuk pelan dewan di pelayar: setiap baris membawa lorong dewan (kosong = auto). */
+function clientRows(db, hallCode) {
+  const h = db.prepare('SELECT aisles FROM halls WHERE code = ?').get(hallCode);
+  const aisles = (h && h.aisles) || '';
+  return hallRows(db, hallCode).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '', ...(aisles ? { aisles } : {}) }));
+}
+
+/** Simpan susun atur semasa dewan ke sejarah (maks 20 versi setiap dewan). */
+function saveLayoutHistory(db, hallCode, by, now = Date.now()) {
+  const h = db.prepare('SELECT code, name, door, type, note, aisles FROM halls WHERE code = ?').get(hallCode);
+  if (!h) return;
+  const rows = hallRows(db, hallCode);
+  if (!rows.length) return;
+  db.prepare('INSERT INTO hall_layout_history (hall_code, saved_at, saved_by, data) VALUES (?, ?, ?, ?)')
+    .run(hallCode, now, String(by || '').slice(0, 60), JSON.stringify({ hall: h, rows }));
+  db.prepare(`DELETE FROM hall_layout_history WHERE hall_code = ? AND id NOT IN
+    (SELECT id FROM hall_layout_history WHERE hall_code = ? ORDER BY saved_at DESC, id DESC LIMIT 20)`).run(hallCode, hallCode);
+}
+
 function menuMap(db) {
   const map = new Map();
   for (const m of db.prepare('SELECT * FROM menu').all()) map.set(m.code, m);
@@ -21,7 +40,7 @@ function menuMap(db) {
 /** Tayangan yang boleh terima pesanan sekarang, untuk skrin pertama penonton. */
 function orderableShowings(db, now = new Date()) {
   const settings = getSettings(db);
-  const rowsOf = (code) => hallRows(db, code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' }));
+  const rowsOf = (code) => clientRows(db, code);
 
   // Mod tanpa jadual: setiap dewan aktif (yang ada susun atur) dibuka sepanjang waktu operasi.
   if (!settings.use_schedule) {
@@ -476,7 +495,7 @@ function publicView(db, order, now = new Date()) {
       on_the_way: order.picked_at,
       delivered: order.delivered_at,
     },
-    rows: hallRows(db, order.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' })),
+    rows: clientRows(db, order.hall_code),
     trip: tripOf(db, order),
   };
 }
@@ -553,7 +572,7 @@ function staffOrders(db, now = new Date()) {
     }
     if (o.status === 'ready' || o.status === 'on_the_way') {
       if (!hallCache.has(o.hall_code)) {
-        hallCache.set(o.hall_code, hallRows(db, o.hall_code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || '' })));
+        hallCache.set(o.hall_code, clientRows(db, o.hall_code));
       }
       v.rows = hallCache.get(o.hall_code);
     }
@@ -877,6 +896,8 @@ function dailyReport(db, dateStr) {
 }
 
 module.exports = {
+  clientRows,
+  saveLayoutHistory,
   tripMates,
   seatStatus,
   clearTestData,

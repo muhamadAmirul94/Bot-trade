@@ -211,6 +211,12 @@ function openDb(file) {
     if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_orders_group ON orders(group_id)');
+  // Lorong dewan yang ditetapkan admin (editor pelan): "2,16" = lorong selepas kerusi 2 dan 16. Kosong = auto ikut baris depan.
+  if (!db.prepare('PRAGMA table_info(halls)').all().some((c) => c.name === 'aisles')) db.exec("ALTER TABLE halls ADD COLUMN aisles TEXT NOT NULL DEFAULT ''");
+  // Versi lama susun atur dewan (sebelum disunting / diimport), untuk pulihkan semula.
+  db.exec(`CREATE TABLE IF NOT EXISTS hall_layout_history (
+    id INTEGER PRIMARY KEY, hall_code TEXT NOT NULL, saved_at INTEGER NOT NULL, saved_by TEXT NOT NULL DEFAULT '', data TEXT NOT NULL)`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_hlh_hall ON hall_layout_history(hall_code, saved_at)');
   // Item yang dicadangkan di halaman tambahan (add-on) sebelum sahkan. Tiada yang ditanda = pilihan automatik.
   if (!db.prepare('PRAGMA table_info(menu)').all().some((c) => c.name === 'addon')) db.exec('ALTER TABLE menu ADD COLUMN addon INTEGER NOT NULL DEFAULT 0');
   // Kod rahsia dalam QR poster. Pesanan hanya dibenarkan selepas imbas QR (lihat scan_pass_minutes).

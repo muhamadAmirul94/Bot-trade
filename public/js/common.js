@@ -526,14 +526,17 @@
   /**
    * Grid kerusi dengan lorong macam pelan TGV (blok kiri | tengah | kanan).
    * Lorong dikesan dari baris paling depan: kalau baris depan lebih pendek (cth A3-16 dalam dewan 1-18),
-   * kerusi 1-2 dan 17-18 jadi blok kiri/kanan. Pulang { max, cw, x(n), aisles }; x(n) = tepi kiri ruang kerusi n.
+   * kerusi 1-2 dan 17-18 jadi blok kiri/kanan. Jika admin tetapkan lorong dalam editor pelan (rows[i].aisles = "2,16"),
+   * itu yang dipakai. Pulang { max, cw, x(n), aisles }; x(n) = tepi kiri ruang kerusi n.
    */
   function seatGrid(rows, W, side, gap = 0.9) {
     const max = Math.max(...rows.map((r) => r.to));
     const f = rows[0] || {};
     const bean = /beanie|bean bag|beanbag/i.test(f.type || '');
     const aisles = [];
-    if (!bean && rows.length > 1) {
+    const set = String(f.aisles || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < max);
+    if (set.length && !bean) aisles.push(...new Set(set));
+    else if (!bean && rows.length > 1) {
       if (f.from > 1) aisles.push(f.from - 1);
       if (f.to < max) aisles.push(f.to);
     }

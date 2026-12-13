@@ -3,6 +3,7 @@
 const ExcelJS = require('exceljs');
 const { saveSettings } = require('./db');
 const { toMinutes, parseMissing, parseOptions } = require('./logic');
+const { saveLayoutHistory } = require('./orders');
 
 function cellValue(v) {
   if (v === null || v === undefined) return null;
@@ -179,6 +180,7 @@ async function importWorkbook(db, buffer) {
       const del = db.prepare('DELETE FROM seat_rows WHERE hall_code = ?');
       const ins = db.prepare('INSERT INTO seat_rows (hall_code, row, seat_from, seat_to, missing, seat_type, sort) VALUES (?, ?, ?, ?, ?, ?, ?)');
       for (const [hall, list] of byHall) {
+        saveLayoutHistory(db, hall, 'Import Excel');
         del.run(hall);
         list.forEach((x, i) => ins.run(hall, x.row, x.from, x.to, x.missing, x.type, i));
         counts.seat_rows += list.length;

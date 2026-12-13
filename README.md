@@ -158,6 +158,14 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 4. Buka `/poster`, cetak, dan tampal di kerusi, lobi atau skrin iklan.
 5. Jadual tayangan boleh diimport semula setiap minggu. Tayangan yang sama dikemas kini, tidak berganda.
 
+### Editor pelan dewan (Admin → Dewan & jadual)
+
+- Tekan **Sunting pelan** pada mana-mana dewan, atau **+ Tambah dewan** untuk dewan baru. Tak perlu Excel.
+- Sebelah kiri: kod, nama, pintu masuk, jenis, nota, dan senarai baris (nama baris, kerusi dari–hingga, Biasa/Beanie). Butang ↑ ↓ susun baris (baris paling atas = paling dekat skrin), ✕ padam baris, **+ Tambah baris** / **+ 5 baris** salin julat baris terakhir.
+- Sebelah kanan: pratonton pelan sebenar (sama dengan telefon penonton dan peta crew). **Ketik kerusi** untuk buang/kembalikan (tiang, ruang kosong). **Ketik celah di jalur atas** untuk letak atau buang lorong. Butang **Auto** kembali ke lorong automatik (ikut baris depan).
+- Bila simpan, jika ada pesanan aktif pada kerusi yang dibuang, admin diminta sahkan dahulu.
+- Setiap kali simpan (atau import Excel), pelan lama disimpan sebagai **versi lama** (maks 20 setiap dewan) dan boleh **Pulihkan**.
+
 ## Peraturan yang sudah ada
 
 - Kerusi disemak ikut susun atur dewan. Kerusi yang tiada (contoh F9) akan ditolak.

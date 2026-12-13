@@ -1387,3 +1387,51 @@ test('trip crew: hantaran di dewan lain ditunjuk sebagai nama dewan + bilangan s
   const v2 = (await mine.g('GET', `/api/public/orders/${mine.id}?t=${mine.token}`)).body;
   assert.equal(v2.trip.elsewhere[0].done, 1);
 });
+
+test('editor pelan dewan: simpan, lorong, sekat kerusi pesanan aktif, sejarah dan pulih', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const before = (await admin('GET', '/api/admin/halls/D3/layout')).body;
+  assert.ok(before.rows.length > 0);
+  const n0 = before.history.length;
+  // Dewan baru
+  const rows = [{ row: 'A', from: 1, to: 8, missing: [] }, { row: 'B', from: 1, to: 8, missing: [4] }];
+  let r = await admin('PUT', '/api/admin/halls/C9/layout', { create: true, name: 'Cinema 9', door: 'Kanan', rows, aisles: [2, 6] });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.hall.aisles, '2,6');
+  assert.equal(r.body.rows[1].missing, '4');
+  r = await admin('PUT', '/api/admin/halls/C9/layout', { create: true, name: 'X', rows });
+  assert.equal(r.status, 409); // kod sudah ada
+  r = await admin('PUT', '/api/admin/halls/C9/layout', { name: 'X', rows: [{ row: 'A', from: 5, to: 2 }] });
+  assert.equal(r.status, 400);
+  r = await admin('PUT', '/api/admin/halls/C9/layout', { name: 'X', rows: [{ row: 'A', from: 1, to: 5 }, { row: 'a', from: 1, to: 5 }] });
+  assert.equal(r.status, 400); // baris berganda
+  // Pesanan aktif di D3: buang kerusi itu perlu pengesahan
+  const shows = (await env.client()('GET', '/api/public/showings')).body;
+  const s3 = shows.find((s) => s.hall_code === 'D3');
+  const row0 = before.rows[0];
+  const seat = `${row0.row}${row0.from}`;
+  const o = (await env.client()('POST', '/api/public/orders', { showingId: s3.id, seat, items: [{ code: 'P01', qty: 1 }], payment: 'cash' })).body;
+  assert.ok(o.id);
+  const cut = before.rows.map((x, i) => (i === 0 ? { ...x, from: x.from + 1 } : x));
+  r = await admin('PUT', '/api/admin/halls/D3/layout', { ...before.hall, rows: cut });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.stranded[0].seat, seat);
+  r = await admin('PUT', '/api/admin/halls/D3/layout', { ...before.hall, rows: cut, force: true, aisles: '3' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.history.length, n0 + 1); // versi lama disimpan
+  // Penonton nampak lorong baru dalam pelan
+  const pub = (await env.client()('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  assert.equal(pub.rows[0].aisles, '3');
+  // Pulih versi sebelum (perlu force sebab layout lama ... tetap ada kerusi pesanan -> tiada sekatan)
+  r = await admin('POST', `/api/admin/halls/D3/layout/restore/${r.body.history[0].id}`, {});
+  assert.equal(r.status, 200);
+  assert.equal(r.body.rows[0].from, row0.from);
+  assert.equal(r.body.hall.aisles, '');
+  // Bukan admin tidak boleh
+  const anon = env.client();
+  assert.equal((await anon('GET', '/api/admin/halls/D3/layout')).status, 401);
+});

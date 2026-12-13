@@ -713,6 +713,104 @@ function createApp(config) {
     res.json({ ok: true });
   }));
 
+  // ---------- editor pelan dewan ----------
+  const DOORS = ['Kiri', 'Kanan', 'Kiri & Kanan'];
+  /** Semak & bersihkan susun atur dari editor. Pulang { hall, rows } atau buang RuleError. */
+  function layoutInput(b) {
+    const name = String(b.name || '').trim().slice(0, 40);
+    if (!name) throw new L.RuleError('Nama dewan wajib diisi.', 'hall');
+    const door = DOORS.includes(b.door) ? b.door : 'Kiri';
+    const list = Array.isArray(b.rows) ? b.rows : [];
+    if (!list.length) throw new L.RuleError('Tambah sekurang-kurangnya satu baris kerusi.', 'hall');
+    if (list.length > 40) throw new L.RuleError('Maksimum 40 baris.', 'hall');
+    const seen = new Set();
+    const rows = list.map((r, i) => {
+      const row = String(r.row || '').trim().toUpperCase();
+      const from = Number(r.from), to = Number(r.to);
+      if (!/^[A-Z]{1,2}$/.test(row)) throw new L.RuleError(`Baris ${i + 1}: nama baris mesti huruf, cth. A atau AA.`, 'hall');
+      if (seen.has(row)) throw new L.RuleError(`Baris ${row} berganda.`, 'hall');
+      seen.add(row);
+      if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > 60) {
+        throw new L.RuleError(`Baris ${row}: kerusi Dari dan Hingga mesti nombor 1–60, dan Hingga >= Dari.`, 'hall');
+      }
+      const missing = [...L.parseMissing(Array.isArray(r.missing) ? r.missing.join(',') : r.missing)].filter((n) => n >= from && n <= to).sort((a, c) => a - c);
+      if (missing.length >= to - from + 1) throw new L.RuleError(`Baris ${row}: semua kerusi dibuang. Padam baris itu sahaja.`, 'hall');
+      const type = /beanie|bean bag|beanbag/i.test(String(r.type || '')) ? 'Beanie' : 'Biasa';
+      return { row, from, to, missing: missing.join(','), type };
+    });
+    const max = Math.max(...rows.map((r) => r.to));
+    const aisles = [...L.parseMissing(Array.isArray(b.aisles) ? b.aisles.join(',') : b.aisles)].filter((n) => n < max).sort((a, c) => a - c).slice(0, 6).join(',');
+    return { hall: { name, door, type: String(b.type || '').trim().slice(0, 20), note: String(b.note || '').trim().slice(0, 200), aisles }, rows };
+  }
+  const seatSet = (rows) => {
+    const out = new Set();
+    for (const r of rows) {
+      const miss = L.parseMissing(r.missing);
+      for (let n = r.from; n <= r.to; n++) if (!miss.has(n)) out.add(`${r.row}${n}`);
+    }
+    return out;
+  };
+  const layoutOf = (code) => {
+    const hall = db.prepare('SELECT * FROM halls WHERE code = ?').get(code);
+    if (!hall) return null;
+    const rows = O.hallRows(db, code).map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type || 'Biasa' }));
+    const history = db.prepare('SELECT id, saved_at, saved_by, data FROM hall_layout_history WHERE hall_code = ? ORDER BY saved_at DESC, id DESC').all(code)
+      .map((h) => { const d = JSON.parse(h.data); return { id: h.id, saved_at: h.saved_at, saved_by: h.saved_by, rows: d.rows.length, seats: d.rows.reduce((a, r) => a + L.rowSeatCount(r), 0) }; });
+    return { hall, rows, history };
+  };
+  /** Pesanan aktif dewan ini yang kerusinya tiada dalam susun atur baru. */
+  const strandedOrders = (code, rows) => {
+    const ok = seatSet(rows);
+    return db.prepare(`SELECT id, seat, seats FROM orders WHERE hall_code = ? AND status IN (${L.ACTIVE_STATUSES.map(() => '?').join(',')})`).all(code, ...L.ACTIVE_STATUSES)
+      .filter((o) => L.seatList(o.seat, o.seats).some((x) => !ok.has(String(x).toUpperCase())))
+      .map((o) => ({ number: O.orderNumber ? O.orderNumber(o.id) : o.id, seat: o.seat }));
+  };
+  function writeLayout(code, { hall, rows }, by) {
+    db.transaction(() => {
+      O.saveLayoutHistory(db, code, by, Date.now());
+      db.prepare(`INSERT INTO halls (code, name, door, type, status, note, aisles) VALUES (?, ?, ?, ?, 'Aktif', ?, ?)
+        ON CONFLICT(code) DO UPDATE SET name = excluded.name, door = excluded.door, type = excluded.type, note = excluded.note, aisles = excluded.aisles`)
+        .run(code, hall.name, hall.door, hall.type, hall.note, hall.aisles);
+      db.prepare('DELETE FROM seat_rows WHERE hall_code = ?').run(code);
+      const ins = db.prepare('INSERT INTO seat_rows (hall_code, row, seat_from, seat_to, missing, seat_type, sort) VALUES (?, ?, ?, ?, ?, ?, ?)');
+      rows.forEach((r, i) => ins.run(code, r.row, r.from, r.to, r.missing, r.type, i));
+    })();
+  }
+
+  admin.get('/halls/:code/layout', wrap((req, res) => {
+    const out = layoutOf(String(req.params.code).toUpperCase());
+    if (!out) return res.status(404).json({ error: 'Dewan tidak dijumpai.' });
+    res.json(out);
+  }));
+
+  // Simpan susun atur (dewan baru: create = true). Kerusi pesanan aktif yang hilang perlu pengesahan (force).
+  admin.put('/halls/:code/layout', express.json({ limit: '200kb' }), wrap((req, res) => {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{1,10}$/.test(code)) throw new L.RuleError('Kod dewan hanya huruf dan nombor (maks 10), cth. C7.', 'hall');
+    const b = req.body || {};
+    const exists = !!db.prepare('SELECT 1 FROM halls WHERE code = ?').get(code);
+    if (b.create && exists) return res.status(409).json({ error: `Kod ${code} sudah digunakan.` });
+    if (!b.create && !exists) return res.status(404).json({ error: 'Dewan tidak dijumpai.' });
+    const lay = layoutInput(b);
+    const lost = exists ? strandedOrders(code, lay.rows) : [];
+    if (lost.length && !b.force) return res.status(409).json({ error: 'Ada pesanan aktif pada kerusi yang dibuang.', stranded: lost });
+    writeLayout(code, lay, (user(req) || {}).name || 'Admin');
+    res.json({ ok: true, ...layoutOf(code) });
+  }));
+
+  // Pulihkan versi lama (versi semasa disimpan ke sejarah dahulu).
+  admin.post('/halls/:code/layout/restore/:id', express.json(), wrap((req, res) => {
+    const code = String(req.params.code).toUpperCase();
+    const h = db.prepare('SELECT data FROM hall_layout_history WHERE id = ? AND hall_code = ?').get(Number(req.params.id), code);
+    if (!h) return res.status(404).json({ error: 'Versi tidak dijumpai.' });
+    const d = JSON.parse(h.data);
+    const lay = layoutInput({ ...d.hall, rows: d.rows.map((r) => ({ row: r.row, from: r.seat_from, to: r.seat_to, missing: r.missing, type: r.seat_type })) });
+    const lost = strandedOrders(code, lay.rows);
+    if (lost.length && !(req.body && req.body.force)) return res.status(409).json({ error: 'Ada pesanan aktif pada kerusi yang dibuang.', stranded: lost });
+    writeLayout(code, lay, (user(req) || {}).name || 'Admin');
+    res.json({ ok: true, ...layoutOf(code) });
+  }));
+
   admin.post('/staff/:id/active', express.json(), wrap((req, res) => {
     db.prepare('UPDATE staff SET active = ? WHERE id = ?').run(req.body && req.body.active ? 1 : 0, Number(req.params.id));
     res.json({ ok: true });

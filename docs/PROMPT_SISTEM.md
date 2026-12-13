@@ -57,6 +57,7 @@ public/
   order.html + js/order.js      halaman jejak pesanan penonton
   dapur.html + js/staff.js      SATU skrin staff (dapur + runner), /runner dialih ke /dapur
   admin.html + js/admin.js      admin
+  js/hall-editor.js  editor pelan dewan visual (Admin › Dewan & jadual): GET/PUT /api/admin/halls/:code/layout (create, force), POST .../layout/restore/:id; 409 `stranded` = pesanan aktif pada kerusi dibuang
   poster.html                   poster QR untuk cetak
   login.html
   js/common.js    SP.*: pelan kerusi, ikon kerusi, maskot popcorn, bunyi, siren
@@ -72,6 +73,8 @@ pasang/linux/      pasang.sh, pulih.sh, backup-luar.sh, reset-admin.sh
 
 - **halls**: code, name, door (Kiri/Kanan), type (cth. Beanie), status (Aktif), note
 - **seat_rows**: hall_code, row (A, B, ...), seat_from, seat_to, missing ("9,10"), seat_type, sort
+- **halls.aisles**: "2,16" = lorong selepas kerusi 2 dan 16 (editor pelan); kosong = auto dari baris depan (`SP.seatGrid`). Dihantar ke pelayar dalam setiap baris (`O.clientRows` → `rows[i].aisles`).
+- **hall_layout_history**: id, hall_code, saved_at, saved_by, data (JSON {hall, rows}); `O.saveLayoutHistory` dipanggil sebelum editor simpan/pulih dan sebelum import Excel ganti susun atur; simpan 20 terakhir.
 - **showings**: id, date, hall_code, film, start, end (unik: date+hall+start)
 - **menu**: code, name, category, price_cents, size, description, allergens, available, sort,
   options ("Air: Coke / Sprite; Saiz: M / L"), art, addon

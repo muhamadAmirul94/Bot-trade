@@ -279,6 +279,7 @@
   }
 
   // ---------- data utama ----------
+  window.SP_reloadOverview = () => loadOverview();
   async function loadOverview() {
     try { data = await api('/api/admin/overview'); } catch (e) { toast(e.message); return; }
     const cnt = (id, n) => { const el = $(id); if (el) el.textContent = n; };
@@ -292,8 +293,9 @@
       <td><button class="btn small ghost" data-edit="${esc(m.code)}">Sunting</button></td></tr>`).join('') ||
       '<tr><td colspan="7" class="muted">Belum ada menu. Tekan "Tambah item" atau import template Excel.</td></tr>';
     $('hallTbl').innerHTML = data.halls.map((h) => `<tr class="${h.status === 'Aktif' ? '' : 'off'}"><td><span class="code-pill">${esc(h.code)}</span></td><td>${esc(h.name)}</td><td>${esc(h.door)}</td><td class="num">${h.rows}</td>
-      <td class="num">${h.seats}${h.rows ? '' : ' <span class="tag late">Tiada susun atur</span>'}</td><td>${sw(h.status === 'Aktif', `data-hall="${esc(h.code)}" aria-label="Aktif: ${esc(h.name)}"`)}</td></tr>`).join('') ||
-      '<tr><td colspan="6" class="muted">Belum ada dewan. Import template Excel.</td></tr>';
+      <td class="num">${h.seats}${h.rows ? '' : ' <span class="tag late">Tiada susun atur</span>'}</td><td>${sw(h.status === 'Aktif', `data-hall="${esc(h.code)}" aria-label="Aktif: ${esc(h.name)}"`)}</td>
+      <td><button class="btn small ghost" type="button" data-plan="${esc(h.code)}">Sunting pelan</button></td></tr>`).join('') ||
+      '<tr><td colspan="7" class="muted">Belum ada dewan. Tekan "Tambah dewan" atau import template Excel.</td></tr>';
     const open = new Set(data.orderable);
     $('showTbl').innerHTML = data.showings.map((s) => `<tr><td class="nowrap">${esc(s.date)}</td><td>${esc(s.hall_code)}</td><td>${esc(s.film)}</td><td>${esc(s.start)}</td><td>${esc(s.end)}</td>
       <td>${open.has(s.id) ? '<span class="tag qr">Ya</span>' : '<span class="muted small">Tidak</span>'}</td></tr>`).join('') ||
