@@ -449,20 +449,13 @@
   }
 
   // ---------- langkah 3: tambahan (add-on) ----------
-  // Cadangan automatik (jika admin tidak tanda mana-mana item Add-on): minuman/snek dan item murah
-  // (RM12 ke bawah) yang belum ada dalam troli, paling laris dahulu.
-  const ADDON_CAT = /minum|drink|snek|snack|add|tambah|sos|sauce|dessert|manis/i;
+  // Halaman "Nak tambah apa-apa lagi?": SEMUA item ala carte (apa-apa kategori selain set Combo/Bundle/Duo/Set/Pakej)
+  // ditambah item yang admin tanda Add-on (Admin › Menu, contohnya satu combo), ikut susunan menu.
+  // Item yang sudah dalam troli tetap ditunjuk (dengan kuantiti) supaya penonton boleh tambah/kurang di situ.
+  const SET_CAT = /combo|bundle|duo|set\b|pakej|package|meal/i;
   function pickAddons() {
-    const inCart = new Set(cartLines().map((l) => l.m.code));
-    // Admin pilih sendiri (suis Add-on di Admin › Menu): guna item yang ditanda, ikut susunan menu.
-    const chosen = state.menu.filter((m) => m.addon);
-    if (chosen.length) return chosen.filter((m) => !inCart.has(m.code)).slice(0, 8);
-    return state.menu
-      .filter((m) => m.available !== false && !inCart.has(m.code) && (ADDON_CAT.test(m.category) || m.price_cents <= 1200))
-      .map((m) => ({ m, score: (ADDON_CAT.test(m.category) ? 2 : 0) + (SP.art.badges(m).includes('hot') ? 1 : 0) - m.price_cents / 100000 }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map((x) => x.m);
+    const ok = (m) => m.available !== false;
+    return state.menu.filter((m) => ok(m) && (m.addon || !SET_CAT.test(m.category || '')));
   }
   function renderAddons() {
     $('addonItems').innerHTML = state.addons.map(itemCard).join('');

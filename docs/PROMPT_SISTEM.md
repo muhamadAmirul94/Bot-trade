@@ -109,7 +109,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
    seperti susun atur TGV. Kerusi yang sudah ada pesanan / disekat jadi kelabu secara **live**. Pertembungan
    kerusi tunjuk amaran dan matikan butang Teruskan.
 4. **Menu** dengan pilihan (opsyen), gambar/ilustrasi, troli.
-5. **Tambahan (add-on)**: sehingga 6 cadangan item yang belum dalam troli.
+- Watak crew penonton (`SP.art.crew` dalam art.js; peta dewan, candy bar, popup, peta runner) guna `/img/crew-sm.webp` (gambar crew sama) dalam `<image>` SVG: bawa popcorn + air, berjalan (lantun + goyang, SMIL), lompat gembira bila sampai.
+5. **Tambahan (add-on)**: semua item ala carte (kategori bukan Combo/Bundle/Duo/Set/Pakej, `SET_CAT` dalam customer.js) + item bertanda Add-on, termasuk yang sudah dalam troli.
 6. **Sahkan**: nama (pilihan, diingat), nota, cara bayar QR/tunai.
 7. **Halaman jejak**:
    - tiket, bar progress 4 bahagian dengan **maskot popcorn** ikut status: new=terima order, preparing=masak
@@ -210,8 +211,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   mod tanpa jadual = "Pesanan tutup dalam" (semasa buka) / "Pesanan dibuka dalam" (semasa tutup); mod jadual =
   "Tayangan seterusnya · dewan". Tiada pil jika buka 24 jam. Warna: hijau > 60 min, oren ≤ 60, merah berdenyut ≤ 15,
   biru = belum buka. Bar kemajuan ikut tempoh. Config dimuat semula setiap 5 min dan bila undur sampai 0.
-- Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew-wave.svg` (kolum Baru kosong: bellhop SVG baju biru gelap, tangan melambai + berkelip dalam SVG), `popcorn-bucket`
-  (Sedang sedia kosong / ikon), `crew-runner.svg` (Hantar kosong: runner baju biru gelap dengan dulang popcorn + air; badan/dulang beralun + berkelip dalam SVG), `bell`, `check`, `stopwatch.svg`,
+- Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew.webp` (gambar crew sebenar: baju seragam biru gelap, lanyard & tag "Crew"; kolum Baru kosong terapung lembut), `popcorn-bucket`
+  (Sedang sedia kosong / ikon), kolum Hantar kosong: `crew.webp` sama + `popcorn-bucket` di depan tangan (`.e-carry`), `bell`, `check`, `stopwatch.svg`,
   `cinema-hall` (latar landskap) dan `bg-portrait` (latar telefon).
 - Header: JustScan.my + TGV TAIPING, label Staff, titik Live berdenyut, jam digital besar + tarikh (setiap
   saat), BM|EN, Bunyi (hijau hidup / merah mati / emas perlu ketik — keadaan dalam `data-state` sebab

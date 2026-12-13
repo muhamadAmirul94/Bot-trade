@@ -245,73 +245,56 @@
   }
   const cleanDesc = (d) => String(d || '').replace(/[.,]?\s*\b(best ?seller|paling laris|new|baru)\b\.?/gi, '').trim();
 
-  // Watak crew kartun (kaki di y=0, menghadap kanan). tray: bawa dulang popcorn; 'cheer': tangan diangkat, melompat gembira.
-  // 'walk': bawa dulang + animasi SMIL (kaki melangkah, badan beralun, dulang bergoyang, bijirin popcorn melompat,
-  // garis laju di belakang). SMIL berjalan di Safari iPhone; animasi CSS pada SVG tidak selalu.
+  // Watak crew (gambar crew sebenar: baju seragam biru gelap, tag "Crew"). Kaki di y=0, tinggi ~36 unit.
+  // true: bawa popcorn + air di depan tangan; false: berdiri (candy bar); 'walk': berjalan (badan melantun,
+  // bergoyang kiri-kanan, garis laju, bijirin popcorn melompat); 'cheer': melompat gembira + bintang & hati.
+  // Animasi guna SVG SMIL supaya berjalan di Safari iPhone juga (animasi CSS pada SVG tidak selalu).
+  const CREW_IMG = '/img/crew-sm.webp';
+  const CH = 36, CW = +(CH * 378 / 1205).toFixed(2);
+  const crewImg = () => `<image href="${CREW_IMG}" x="${-CW / 2}" y="${-CH}" width="${CW}" height="${CH}" preserveAspectRatio="xMidYMax meet"/>`;
+  const SPL = 'calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"';
+  // Popcorn + air dipegang di depan tangan (tangan pada ~y=-17).
+  const snack = (walk) => {
+    const kern = (x, y, d, bg) => `<circle cx="${x}" cy="${y}" r="1" fill="#ffe9a8" opacity="0"><animate attributeName="cy" values="${y};${y - 6};${y - 2}" dur="${d}" begin="${bg}" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${d}" begin="${bg}" repeatCount="indefinite"/></circle>`;
+    return `<g transform="translate(0 -15.4) scale(.6) translate(0 17.6)">
+      <rect x="-6.4" y="-17.6" width="12.8" height="1.8" rx=".9" fill="#dfe3ea"/>
+      <path d="M-5.6 -17.4 L-5 -23.4 L.2 -23.4 L.8 -17.4 Z" fill="#fff"/>
+      <path d="M-3.6 -17.4 L-3.4 -23.4 M-1.4 -17.4 L-1.3 -23.4" stroke="#d42129" stroke-width="1.1"/>
+      <circle cx="-4.4" cy="-24.1" r="1.5" fill="#ffd86b"/><circle cx="-2.4" cy="-25.1" r="1.7" fill="#ffe9a8"/><circle cx="-.4" cy="-24.1" r="1.5" fill="#ffd86b"/>
+      <path d="M1.8 -17.4 L1.4 -22.6 H5.6 L5.2 -17.4 Z" fill="#d42129"/><path d="M1.6 -20.6 H5.4" stroke="#fff" stroke-width=".8"/>
+      <path d="M3.8 -22.6 L4.8 -25.6 H5.8" stroke="#ffcc33" stroke-width=".7" fill="none" stroke-linecap="round"/>
+      ${walk ? kern(-4, -25, '.96s', '0s') + kern(-1, -25, '.96s', '.48s') : ''}</g>`;
+  };
   function crew(tray = true) {
     if (tray === 'cheer') return crewCheer();
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const walk = tray === 'walk' && !calm;
     const st = '.48s';
-    const rot = (cx, cy, a, b, dur) => `<animateTransform attributeName="transform" type="rotate" values="${a} ${cx} ${cy};${b} ${cx} ${cy};${a} ${cx} ${cy}" dur="${dur}" repeatCount="indefinite"/>`;
-    const blink = calm ? '' : '<animate attributeName="ry" values="1.05;1.05;.15;1.05" keyTimes="0;.93;.96;1" dur="4s" repeatCount="indefinite"/>';
-    const kern = (x, y, d, b) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#ffe9a8" opacity="0"><animate attributeName="cy" values="${y};${y - 7};${y - 2}" dur="${d}" begin="${b}" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${d}" begin="${b}" repeatCount="indefinite"/></circle>`;
-    return `<ellipse cx="0" cy="0" rx="7.5" ry="2" fill="#000" opacity=".35">${walk ? '<animate attributeName="rx" values="7.5;6.4;7.5" dur=".24s" repeatCount="indefinite"/>' : ''}</ellipse>
-      ${walk ? `<g stroke="#ffcc33" stroke-width="1.1" stroke-linecap="round" opacity=".7"><path d="M-12 -20 h-5"><animate attributeName="opacity" values="0;.9;0" dur=".5s" repeatCount="indefinite"/></path><path d="M-11 -14 h-7"><animate attributeName="opacity" values="0;.9;0" dur=".5s" begin=".25s" repeatCount="indefinite"/></path></g>` : ''}
-      <path class="leg l" d="M-2.6 -11 L-3 -1.2" stroke="#1b2033" stroke-width="3.4" stroke-linecap="round">${walk ? rot(-2.6, -11, -26, 26, st) : ''}</path>
-      <path class="leg r" d="M2.6 -11 L3 -1.2" stroke="#1b2033" stroke-width="3.4" stroke-linecap="round">${walk ? rot(2.6, -11, 26, -26, st) : ''}</path>
-      <g class="bob"><g>${walk ? '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.5;0 0" dur=".24s" repeatCount="indefinite"/>' : ''}
-        <path d="M-7.5 -10 Q-8 -22.5 0 -22.5 Q8 -22.5 7.5 -10 Z" fill="#22397a"/>
-        <rect x="-7.6" y="-13" width="15.2" height="3" fill="#ffcc33"/>
-        <path d="M-2.4 -22.4 L0 -18.6 L2.4 -22.4 Z" fill="#ffcc33"/>
-        ${tray ? `<g>${walk ? rot(11.6, -19.2, -5, 5, st) : ''}<path d="M4.5 -18 Q8.5 -15.5 11.5 -19" stroke="#22397a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-        <circle cx="11.6" cy="-19.2" r="1.7" fill="#f6c9a0"/>
-        <rect x="6.5" y="-21.6" width="13" height="2.2" rx="1.1" fill="#f4f1f2"/>
-        <path d="M9 -21.4 L9.8 -28.4 L16.4 -28.4 L15.6 -21.4 Z" fill="#fff"/>
-        <path d="M11.4 -21.4 L11.6 -28.4 M13.9 -21.4 L14.1 -28.4" stroke="#c21a3a" stroke-width="1.3"/>
-        <circle cx="10.6" cy="-29.2" r="1.8" fill="#ffd86b"/><circle cx="13.1" cy="-30.4" r="2" fill="#ffe9a8"/><circle cx="15.5" cy="-29.2" r="1.8" fill="#ffd86b"/>
-        ${walk ? kern(11, -31, '.96s', '0s') + kern(15, -31, '.96s', '.48s') : ''}</g>` : ''}
-        <circle cx="0" cy="-28.5" r="6.8" fill="#f6c9a0"/>
-        <circle cx="-3.8" cy="-26.4" r="1.3" fill="#ff8a8a" opacity=".55"/><circle cx="4.4" cy="-26.4" r="1.3" fill="#ff8a8a" opacity=".55"/>
-        <g><ellipse cx="-2" cy="-29" rx="1.05" ry="1.05" fill="#2a1f24">${blink}</ellipse><ellipse cx="2.7" cy="-29" rx="1.05" ry="1.05" fill="#2a1f24">${blink}</ellipse></g>
-        <path d="M-1.6 -26 Q0.6 -24 2.8 -26" stroke="#2a1f24" stroke-width="1" fill="none" stroke-linecap="round"/>
-        <path d="M-7 -30 A7 7 0 0 1 7 -30 Z" fill="#14234f"/>
-        <path d="M4.2 -30.6 H10.6 a1.3 1.3 0 0 1 0 2.6 H4.2 Z" fill="#ffcc33"/>
-        <circle cx="-0.4" cy="-33" r="1.3" fill="#ffcc33"/>
+    return `<ellipse cx="0" cy="0" rx="6" ry="1.6" fill="#000" opacity=".35">${walk ? `<animate attributeName="rx" values="6;5;6" dur=".24s" repeatCount="indefinite"/>` : ''}</ellipse>
+      ${walk ? `<g stroke="#ffcc33" stroke-width="1.1" stroke-linecap="round" opacity=".7"><path d="M-9 -20 h-5"><animate attributeName="opacity" values="0;.9;0" dur=".5s" repeatCount="indefinite"/></path><path d="M-8 -14 h-7"><animate attributeName="opacity" values="0;.9;0" dur=".5s" begin=".25s" repeatCount="indefinite"/></path></g>` : ''}
+      <g class="bob"><g>${walk
+        ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur=".24s" repeatCount="indefinite" ${SPL}/>`
+        : calm ? '' : `<animateTransform attributeName="transform" type="translate" values="0 0;0 -.5;0 0" dur="2.8s" repeatCount="indefinite" ${SPL}/>`}
+        <g>${walk ? `<animateTransform attributeName="transform" type="rotate" values="-3 0 0;3 0 0;-3 0 0" dur="${st}" repeatCount="indefinite" ${SPL}/>` : ''}
+        ${crewImg()}${tray ? snack(walk) : ''}</g>
       </g></g>`;
   }
 
-  // Selepas berjaya hantar: tiada dulang, dua tangan diangkat melambai, senyum lebar, melompat.
+  // Selepas berjaya hantar: tiada dulang, melompat gembira dengan bintang berkelip dan hati terapung.
   function crewCheer() {
-    // Animasi SVG (SMIL) terus dalam gambar: berjalan di Safari iPhone juga, tidak bergantung pada CSS.
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hop = calm ? 6 : 20;
-    const dur = calm ? '1.4s' : '0.7s';
-    const ease = 'keySplines=".3 0 .5 1;.5 0 .7 1" calcMode="spline" keyTimes="0;.5;1"';
-    const wave = (cx, from, to) => `<animateTransform attributeName="transform" type="rotate" values="${from} ${cx} -18;${to} ${cx} -18;${from} ${cx} -18" dur="0.7s" repeatCount="indefinite"/>`;
-    return `<ellipse cx="0" cy="0" rx="7.5" ry="2" fill="#000" opacity=".35">
-        <animate attributeName="rx" values="7.5;4.2;7.5" dur="${dur}" repeatCount="indefinite" ${ease}/>
-        <animate attributeName="opacity" values=".35;.15;.35" dur="${dur}" repeatCount="indefinite" ${ease}/></ellipse>
+    const hop = calm ? 4 : 12;
+    const dur = calm ? '1.4s' : '0.8s';
+    return `<ellipse cx="0" cy="0" rx="6" ry="1.6" fill="#000" opacity=".35">
+        <animate attributeName="rx" values="6;3.6;6" dur="${dur}" repeatCount="indefinite" ${SPL}/>
+        <animate attributeName="opacity" values=".35;.15;.35" dur="${dur}" repeatCount="indefinite" ${SPL}/></ellipse>
       <g class="jump">
-      <animateTransform attributeName="transform" type="translate" values="0 0;0 -${hop};0 0" dur="${dur}" repeatCount="indefinite" ${ease}/>
-      <path d="M-2.6 -11 L-3.4 -1.6" stroke="#1b2033" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M2.6 -11 L3.4 -1.6" stroke="#1b2033" stroke-width="3.4" stroke-linecap="round"/>
-      <g><path d="M-5.5 -18 Q-10 -22 -10.5 -30" stroke="#22397a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="-10.6" cy="-30.6" r="1.9" fill="#f6c9a0"/>${calm ? '' : wave(-5.5, -14, 14)}</g>
-      <g><path d="M5.5 -18 Q10 -22 10.5 -30" stroke="#22397a" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="10.6" cy="-30.6" r="1.9" fill="#f6c9a0"/>${calm ? '' : wave(5.5, 14, -14)}</g>
-      <path d="M-7.5 -10 Q-8 -22.5 0 -22.5 Q8 -22.5 7.5 -10 Z" fill="#22397a"/>
-      <rect x="-7.6" y="-13" width="15.2" height="3" fill="#ffcc33"/>
-      <path d="M-2.4 -22.4 L0 -18.6 L2.4 -22.4 Z" fill="#ffcc33"/>
-      <circle cx="0" cy="-28.5" r="6.8" fill="#f6c9a0"/>
-      <circle cx="-3.8" cy="-26.4" r="1.4" fill="#ff8a8a" opacity=".75"/><circle cx="4.4" cy="-26.4" r="1.4" fill="#ff8a8a" opacity=".75"/>
-      <path d="M-3.2 -29.6 q1.2 -1.4 2.4 0 M1.6 -29.6 q1.2 -1.4 2.4 0" stroke="#2a1f24" stroke-width="1" fill="none" stroke-linecap="round"/>
-      <path d="M-2.4 -26.3 Q0.6 -22.6 3.6 -26.3 Z" fill="#7d0d22"/>
-      <path d="M-7 -30 A7 7 0 0 1 7 -30 Z" fill="#14234f"/>
-      <path d="M4.2 -30.6 H10.6 a1.3 1.3 0 0 1 0 2.6 H4.2 Z" fill="#ffcc33"/>
-      <circle cx="-0.4" cy="-33" r="1.3" fill="#ffcc33"/>
-      <g fill="#ffcc33"><animate attributeName="opacity" values=".2;1;.2" dur="0.7s" repeatCount="indefinite"/>
-        <path d="M-15 -36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/><path d="M15 -38 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 z"/></g>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -${hop};0 0" dur="${dur}" repeatCount="indefinite" ${SPL}/>
+      ${crewImg()}
+      <g fill="#ffcc33"><animate attributeName="opacity" values=".2;1;.2" dur="0.8s" repeatCount="indefinite"/>
+        <path d="M-12 -36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/><path d="M12 -38 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 z"/></g>
       </g>
-      ${calm ? '' : [[-9, '0s', '#ff6b8a'], [8, '.8s', '#ffcc33'], [1, '1.6s', '#ff8a9a']].map(([x, b, c]) => `<path d="M${x} -40 c-1.6 -2.4 -4.6 -.6 -2.6 1.8 l2.6 2.6 2.6 -2.6 c2 -2.4 -1 -4.2 -2.6 -1.8 z" fill="${c}" opacity="0">
+      ${calm ? '' : [[-9, '0s', '#ff6b8a'], [8, '.8s', '#ffcc33'], [1, '1.6s', '#ff8a9a']].map(([x, b, c]) => `<path d="M${x} -42 c-1.6 -2.4 -4.6 -.6 -2.6 1.8 l2.6 2.6 2.6 -2.6 c2 -2.4 -1 -4.2 -2.6 -1.8 z" fill="${c}" opacity="0">
         <animateTransform attributeName="transform" type="translate" values="0 0;${x > 0 ? 3 : -3} -14" dur="2.4s" begin="${b}" repeatCount="indefinite"/>
         <animate attributeName="opacity" values="0;1;0" dur="2.4s" begin="${b}" repeatCount="indefinite"/></path>`).join('')}`;
   }
