@@ -1381,7 +1381,7 @@ test('trip crew: hantaran di dewan lain ditunjuk sebagai nama dewan + bilangan s
   for (const o of [mine, far1, far2]) for (let i = 0; i < 3; i++) await staff('POST', `/api/staff/orders/${o.id}/advance`, {});
   const v = (await mine.g('GET', `/api/public/orders/${mine.id}?t=${mine.token}`)).body;
   assert.equal(v.trip.stops.length, 1); // dewan ini: kerusi sendiri sahaja
-  assert.deepEqual(v.trip.elsewhere, [{ hall: s5.hall_name, stops: 2, done: 0 }]);
+  assert.deepEqual(v.trip.elsewhere, [{ hall: s5.hall_name, stops: 2, orders: 2, done: 0 }]);
   assert.ok(!JSON.stringify(v.trip.elsewhere).includes('A1') && !JSON.stringify(v.trip).includes('Zara'));
   await staff('POST', `/api/staff/orders/${far1.id}/deliver`, { method: 'cash' });
   const v2 = (await mine.g('GET', `/api/public/orders/${mine.id}?t=${mine.token}`)).body;

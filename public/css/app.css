@@ -2511,14 +2511,17 @@ body.staff-page .e-crew-img { height: 240px !important; }
 @media (max-width: 760px) { body.staff-page .e-crew-img { height: 160px !important; } }
 @media (min-width: 761px) and (max-width: 1699px) { body.staff-page .e-crew-img { height: 170px !important; } }
 
-/* Trip crew di peta penonton: hentian lain bulatan kosong (tanpa maklumat pesanan); ✓ hijau bila sudah sampai. */
-#map .trip-stop .ts-ok { display: none; }
-#map .trip-stop circle { transition: fill .4s; }
-#map .trip-stop.done circle { fill: #2fbf71; stroke: #0f5c34; }
-#map .trip-stop.done .ts-ok { display: inline; }
-#map .trip-stop:not(.done) circle { animation: tripStop 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes tripStop { 50% { transform: scale(1.15); } }
-@media (prefers-reduced-motion: reduce) { #map .trip-stop circle { animation: none; } }
+/* Trip crew di peta penonton: kerusi pesanan lain menyala kuning + gelombang (seperti peta candy bar);
+   hijau bila sudah sampai. Tiada nombor/nama pesanan lain. */
+#map .trip-seat rect { animation: seatBlink 1s ease-in-out infinite; transition: fill .4s; }
+#map .trip-seat rect[fill="#d9a400"] { animation-name: seatBlinkDark; }
+#map[data-seat="go"] .trip-seat rect { animation: seatGo .8s ease-in-out infinite; }
+#map[data-seat="go"] .trip-seat rect[fill="#d9a400"] { animation-name: seatBlinkDark; }
+#map .trip-seat.done rect { animation: none !important; fill: #2fbf71; }
+#map .trip-seat.done rect[fill="#d9a400"] { fill: #1f8f52; }
+#map .trip-seat.done + text { fill: #04260f; }
+#map .trip-ping.done { display: none; }
+@media (prefers-reduced-motion: reduce) { #map .trip-seat rect { animation: none !important; } }
 
 /* ---------- Tab peringkat (mod fokus) ----------
    Tiada pesanan: tiga kolum. Ada pesanan: tab Baru / Sedang sedia / Hantar, satu peringkat penuh. */

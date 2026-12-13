@@ -47,10 +47,10 @@
 
   // Gelombang (cincin berdenyut) pada setiap kerusi kumpulan, bukan kerusi utama sahaja.
   // k: kedudukan dalam kumpulan, supaya gelombang bergerak dari kerusi ke kerusi (bukan serentak).
-  const pingAt = (x, cy, r, k = 0) => {
+  const pingAt = (x, cy, r, k = 0, other = null) => {
     const d = ((k * 0.2) % 1.6).toFixed(2);
     const c = (dl) => `<circle r="${(r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:${dl}s"/>`;
-    return `<g class="seat-ping" aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})">${c(d)}${c((+d + 0.8).toFixed(2))}</g>`;
+    return `<g class="seat-ping${other ? ' trip-ping' : ''}"${other ? ` data-t="${other}"` : ''} aria-hidden="true" transform="translate(${x.toFixed(1)} ${cy.toFixed(1)})">${c(d)}${c((+d + 0.8).toFixed(2))}</g>`;
   };
 
   // Babak candy bar: mesin popcorn meletup, air sedang diisi, crew mencedok. Tiga keadaan: new, preparing, ready.
@@ -225,14 +225,13 @@
     let tripTxt = '';
     if (st === 'go') {
       if (trip) {
-        tripTxt = t('Crew hantar ke {n} kerusi dalam dewan ini.', { n: trip.n });
-        const d = trip.done.filter(Boolean).length;
-        if (d) tripTxt += ` ${t('{d} daripada {n} sudah sampai.', { d, n: trip.n })}`;
+        tripTxt = t('Crew perlu hantar {n} pesanan dalam dewan ini.', { n: trip.orders });
+        if (trip.ordersDone) tripTxt += ` ${t('{d} daripada {n} sudah sampai.', { d: trip.ordersDone, n: trip.orders })}`;
       }
       // Dewan lain dalam trip yang sama: nama dewan + bilangan kerusi (tiada maklumat pesanan).
       const ex = (o.trip && o.trip.elsewhere) || [];
       if (ex.length) {
-        const list = ex.map((h) => `${t('{n} kerusi di {hall}', { n: h.stops, hall: h.hall })}${h.done ? ` (${t('{d} sudah sampai', { d: h.done })})` : ''}`).join(', ');
+        const list = ex.map((h) => `${t('{n} pesanan di {hall}', { n: h.orders, hall: h.hall })}${h.done ? ` (${t('{d} sudah sampai', { d: h.done })})` : ''}`).join(', ');
         tripTxt += `${tripTxt ? ' ' : ''}${t(trip ? 'Crew juga hantar ke {list}.' : 'Crew juga hantar ke {list}, jadi mungkin singgah di sana dahulu.', { list })}`;
       }
     }
@@ -273,6 +272,10 @@
     const group = new Set(o.seats || [o.seat]); // kumpulan: semua kerusi menyala, crew hantar ke kerusi utama
     const pings = []; // gelombang pada setiap kerusi kumpulan
     const spots = new Map(); // kedudukan setiap kerusi (untuk hentian trip crew)
+    // Kerusi pesanan lain dalam trip crew (dewan ini): menyala kuning + gelombang seperti peta candy bar.
+    // tripSeat: kerusi -> kerusi utama pesanan itu (untuk tanda hijau bila sudah sampai).
+    const tripSeat = new Map();
+    if (multi) o.trip.stops.filter((x) => !x.mine).forEach((x) => (x.seats || [x.seat]).forEach((k) => { if (!group.has(k)) tripSeat.set(String(k).toUpperCase(), String(x.seat).toUpperCase()); }));
     const fs = Math.max(6, Math.min(9.5, rh * 0.6));
     const nfs = Math.min(sh * 0.42, (cw * 0.84) / 1.8); // nombor dalam kerusi, kecil supaya dua digit muat
     rows.forEach((r, i) => {
@@ -297,12 +300,13 @@
             const half = pair.length > 1 ? (k === pair[0] ? -bw / 4 : bw / 4) : 0;
             target = { x: bx + bw / 2 + half, y: by, lane: top + i * rh, cy: by + sh * 0.45, r: Math.min(bw / 2, 9) };
           }
-          const lit = me || pair.some((k) => group.has(`${r.row}${k}`));
-          if (lit) pings.push([bx + bw / 2, by + sh * 0.45, Math.min(bw / 2, 9)]);
+          const other = !me && !pair.some((k) => group.has(`${r.row}${k}`)) ? pair.map((k) => tripSeat.get(`${r.row}${k}`.toUpperCase())).find(Boolean) : null;
+          const lit = me || pair.some((k) => group.has(`${r.row}${k}`)) || !!other;
+          if (lit) pings.push([bx + bw / 2, by + sh * 0.45, Math.min(bw / 2, 9), other]);
           const fill = lit ? '#ffcc33' : '#c995c0';
           const dark = lit ? '#d9a400' : '#9c6a94';
           const arm = Math.max(3, bw * 0.09);
-          seats += `<g${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ''}>
+          seats += `<g${me ? ' class="my-seat"' : other ? ` class="trip-seat" data-t="${other}"` : lit ? ' class="grp-seat"' : ''}>
             <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.62).toFixed(1)}" rx="${(sh * 0.2).toFixed(1)}" fill="${fill}"/>
             <rect x="${bx.toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${(sh * 0.5).toFixed(1)}" rx="${(sh * 0.16).toFixed(1)}" fill="${dark}"/>
             <rect x="${(bx + arm).toFixed(1)}" y="${(by + sh * 0.5).toFixed(1)}" width="${(bw - arm * 2).toFixed(1)}" height="${(sh * 0.3).toFixed(1)}" rx="${(sh * 0.1).toFixed(1)}" fill="${fill}"/>
@@ -320,10 +324,11 @@
         const me = `${r.row}${n}` === o.seat;
         spots.set(`${r.row}${n}`, { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2, i });
         if (me) target = { x: x + sw / 2, y: sy, lane: top + i * rh, cy: sy + sh / 2, r: Math.max(sw, sh) / 2 };
-        const lit = me || group.has(`${r.row}${n}`);
-        if (lit) pings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2]);
+        const other = !me && !group.has(`${r.row}${n}`) ? tripSeat.get(`${r.row}${n}`.toUpperCase()) : null;
+        const lit = me || group.has(`${r.row}${n}`) || !!other;
+        if (lit) pings.push([x + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2, other]);
         // Ikon kerusi wayang merah; kerusi dipilih kuning (CSS tukar warna ikut status hantar)
-        seats += `<g${me ? ' class="my-seat"' : lit ? ' class="grp-seat"' : ' class="cin-seat"'}>${SP.seatIcon(x, sy, sw, sh, lit ? '#ffcc33' : '#a3172f', lit ? '#d9a400' : '#650f1f')}</g>`;
+        seats += `<g${me ? ' class="my-seat"' : other ? ` class="trip-seat" data-t="${other}"` : lit ? ' class="grp-seat"' : ' class="cin-seat"'}>${SP.seatIcon(x, sy, sw, sh, lit ? '#ffcc33' : '#a3172f', lit ? '#d9a400' : '#650f1f')}</g>`;
         if (nfs >= 4) seats += `<text x="${(x + sw / 2).toFixed(1)}" y="${(sy + sh * 0.37).toFixed(1)}" dy=".36em" text-anchor="middle" font-size="${nfs.toFixed(1)}" font-weight="${lit ? 800 : 700}" fill="${lit ? '#3b2a00' : '#ffd6dd'}" fill-opacity="${lit ? 1 : 0.8}">${n}</text>`;
       }
     });
@@ -366,10 +371,8 @@
           else { if (cur) { go('V', cur.lane); go('H', kx); } go('V', p.lane); go('H', p.x); go('V', p.y); }
           at.push(len); cur = p;
         });
-        trip = { seats: stops.map((x) => x.seat), frac: at.map((x) => x / len), mine: stops.findIndex((x) => x.mine), done: stops.map(() => false), n: stops.length, picked: o.trip.picked_at };
-        // Hentian lain: bulatan kosong (tanpa nombor susunan: crew boleh hantar ikut mana-mana susunan; tiada
-        // nombor pesanan/nama untuk privasi); ✓ hijau bila sudah sampai.
-        tripMarks = stops.map((st, k) => st.mine ? '' : `<g class="trip-stop" data-k="${k}" transform="translate(${st.p.x.toFixed(1)} ${(st.p.cy - st.p.r - 5).toFixed(1)})"><circle r="5" fill="#f4f1f2" stroke="#3b2a00" stroke-width=".8"/><text class="ts-ok" dy=".36em" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">✓</text></g>`).join('');
+        trip = { seats: stops.map((x) => x.seat), frac: at.map((x) => x / len), mine: stops.findIndex((x) => x.mine), done: stops.map(() => false), n: stops.length, picked: o.trip.picked_at, orders: 0, ordersDone: 0 };
+
       }
     }
     // Kotak label candy bar: ruang untuk titik runner di hujung, lebar ikut panjang perkataan.
@@ -392,7 +395,7 @@
       ${seats}
       ${labels}
       ${kBox}<text x="${kLabelX}" y="${H - 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#7d0d22">${kText}</text>
-      ${pings.map(([x, cy, r], k) => pingAt(x, cy, r, k)).join('')}
+      ${pings.map(([x, cy, r, other], k) => pingAt(x, cy, r, k, other)).join('')}
       ${target.cy ? `<g class="seat-pin" aria-hidden="true" transform="translate(${target.x.toFixed(1)} ${(target.cy - target.r - 2).toFixed(1)})"><g class="pin-in">
         <path d="M0 0 C-2 -4 -6 -6.5 -6 -10.5 A6 6 0 0 1 6 -10.5 C6 -6.5 2 -4 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.2"/><circle cy="-10.5" r="2.3" fill="#fff"/>
         <g transform="translate(0 -26)"><rect x="-17" y="-6.5" width="34" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">#${esc(o.number)}</text></g></g></g>` : ''}
@@ -415,7 +418,10 @@
     const doneSeat = new Set(o.trip.stops.filter((x) => x.done).map((x) => String(x.seat).toUpperCase()));
     trip.done = trip.seats.map((k) => doneSeat.has(k));
     trip.picked = o.trip.picked_at;
-    document.querySelectorAll('#map .trip-stop').forEach((g) => g.classList.toggle('done', trip.done[Number(g.dataset.k)]));
+    // Bilangan pesanan (bukan kerusi) dalam trip di dewan ini; kerusi yang sudah sampai jadi hijau.
+    trip.orders = o.trip.stops.length;
+    trip.ordersDone = o.trip.stops.filter((x) => x.done).length;
+    document.querySelectorAll('#map [data-t]').forEach((g) => g.classList.toggle('done', doneSeat.has(g.dataset.t)));
   }
 
   // Letak crew pada laluan; pusing menghadap arah jalan (kiri/kanan).
@@ -445,15 +451,15 @@
   function walkProgress(o) {
     // Hantaran crew di dewan lain dalam trip yang sama: crew mungkin ke sana dahulu, jadi lebih perlahan.
     const ex = (o.trip && o.trip.elsewhere) || [];
-    const exN = ex.reduce((a, h) => a + h.stops, 0);
+    const exN = ex.reduce((a, h) => a + (h.orders || h.stops), 0);
     const exDone = ex.reduce((a, h) => a + h.done, 0);
     if (trip) {
       // Crew boleh hantar ikut mana-mana susunan: berjalan ikut masa (lebih lama bila banyak hentian),
       // maju sedikit setiap kali satu hentian sampai, dan tidak melepasi kerusi anda.
-      const n = trip.n + exN;
+      const n = (trip.orders || trip.n) + exN;
       const span = (90 + 45 * (n - 1)) * 1000;
       const ft = Math.min(1, (Date.now() - (trip.picked || Date.now())) / span);
-      const share = (trip.done.filter(Boolean).length + exDone) / n;
+      const share = (trip.ordersDone + exDone) / n;
       const mine = trip.frac[trip.mine];
       return Math.min(mine, 0.04 + (mine - 0.04) * Math.max(ft, share) * 0.97);
     }

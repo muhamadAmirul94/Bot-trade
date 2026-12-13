@@ -402,19 +402,21 @@ function tripOf(db, order) {
     const avg = rows.reduce((a, r) => a + num(r.seat), 0) / rows.length;
     entry = avg <= ((order.max_seat || 0) + 1) / 2 ? 'Kiri' : 'Kanan';
   }
-  // Dewan lain: satu baris setiap dewan, bilangan kerusi (unik) dan berapa yang sudah sampai.
+  // Dewan lain: satu baris setiap dewan: bilangan kerusi (unik), bilangan pesanan dan berapa pesanan sudah sampai.
   const other = new Map();
   all.filter((r) => r.hall_code !== order.hall_code).forEach((r) => {
-    if (!other.has(r.hall_code)) other.set(r.hall_code, { hall: r.hall_name, seats: new Map() });
+    if (!other.has(r.hall_code)) other.set(r.hall_code, { hall: r.hall_name, seats: new Map(), orders: 0, done: 0 });
+    const h = other.get(r.hall_code);
     const k = String(r.seat).toUpperCase();
-    const seats = other.get(r.hall_code).seats;
-    seats.set(k, (seats.get(k) ?? true) && r.status === STATUS.DELIVERED);
+    h.seats.set(k, (h.seats.get(k) ?? true) && r.status === STATUS.DELIVERED);
+    h.orders += 1;
+    if (r.status === STATUS.DELIVERED) h.done += 1;
   });
   return {
     entry,
     picked_at: Math.min(...all.map((r) => r.picked_at)),
     stops: rows.map((r) => ({ seat: r.seat, seats: L.seatList(r.seat, r.seats), done: r.status === STATUS.DELIVERED, mine: r.id === order.id })),
-    elsewhere: [...other.values()].map((h) => ({ hall: h.hall, stops: h.seats.size, done: [...h.seats.values()].filter(Boolean).length })),
+    elsewhere: [...other.values()].map((h) => ({ hall: h.hall, stops: h.seats.size, orders: h.orders, done: h.done })),
   };
 }
 /** Id pesanan dalam trip yang sama (untuk tolak kemas kini kepada penonton lain bila satu hentian berubah). */
