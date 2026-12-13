@@ -210,8 +210,8 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
   mod tanpa jadual = "Pesanan tutup dalam" (semasa buka) / "Pesanan dibuka dalam" (semasa tutup); mod jadual =
   "Tayangan seterusnya · dewan". Tiada pil jika buka 24 jam. Warna: hijau > 60 min, oren ≤ 60, merah berdenyut ≤ 15,
   biru = belum buka. Bar kemajuan ikut tempoh. Config dimuat semula setiap 5 min dan bila undur sampai 0.
-- Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew-wave` (kolum Baru kosong), `popcorn-bucket`
-  (Sedang sedia kosong / ikon), `crew-runner.svg` (Hantar kosong: runner kartun dengan dulang popcorn + air, gaya sama dengan bellhop), `bell`, `check`, `stopwatch.svg`,
+- Aset 3D berasingan di `public/img/staff/` (WebP lutsinar): `crew-wave.svg` (kolum Baru kosong: bellhop SVG baju biru gelap, tangan melambai + berkelip dalam SVG), `popcorn-bucket`
+  (Sedang sedia kosong / ikon), `crew-runner.svg` (Hantar kosong: runner baju biru gelap dengan dulang popcorn + air; badan/dulang beralun + berkelip dalam SVG), `bell`, `check`, `stopwatch.svg`,
   `cinema-hall` (latar landskap) dan `bg-portrait` (latar telefon).
 - Header: JustScan.my + TGV TAIPING, label Staff, titik Live berdenyut, jam digital besar + tarikh (setiap
   saat), BM|EN, Bunyi (hijau hidup / merah mati / emas perlu ketik — keadaan dalam `data-state` sebab

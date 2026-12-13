@@ -218,6 +218,7 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 - Bila pesanan sampai (runner tekan bayaran diterima), crew dalam pelan dewan penonton lepaskan dulang popcorn, angkat dua tangan melambai, senyum lebar dan melompat-lompat di kerusi dengan bintang berkelip. Animasi guna SVG terus (SMIL) supaya jalan di Safari iPhone; telefon dengan "Kurangkan Gerakan" dapat lompatan kecil yang perlahan.
 - Pin kerusi disorok supaya crew nampak jelas; laluan dimalapkan.
 - Gambar crew dalam popup "Sentuh saya!" pun ikut gaya gembira.
+- Semua watak crew (skrin staff dan page penonton) pakai baju seragam biru gelap dengan butang/jalur emas, ikut tema. Crew kosong di skrin staff ialah SVG beranimasi: tangan melambai, badan bernafas, dulang beralun, mata berkelip (lembut, ikut "Kurangkan Gerakan").
 
 ### Skrin "Terima kasih!" selepas bayaran
 

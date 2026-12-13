@@ -1746,12 +1746,12 @@ body.staff-page .col-empty { padding: 22px 10px 26px; gap: 4px; }
 .e-prep .e-img { height: 130px; margin: 20px 0 26px; }
 body.staff-page .col-empty b { font-size: 17px; opacity: 1; color: #fff; }
 body.staff-page .col-empty small { color: #b8aca3; font-size: 13.5px; }
-.e-wave3d { transform-origin: 50% 100%; animation: sdHello 3.2s ease-in-out infinite; }
-@keyframes sdHello { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-3deg) translateY(-3px); } 50% { transform: rotate(2deg) translateY(0); } }
-.e-bob3d { animation: sdBob 2.8s ease-in-out infinite; }
-@keyframes sdBob { 50% { transform: translateY(-7px) rotate(-2deg); } }
-.e-sway3d { transform-origin: 50% 100%; animation: sdSway 3.6s ease-in-out infinite; }
-@keyframes sdSway { 50% { transform: translateX(4px) rotate(1.5deg); } }
+/* Crew kosong: animasi bahagian badan ada dalam SVG; di sini cuma terapung perlahan & lembut */
+.e-wave3d, .e-sway3d { animation: sdFloat 3.4s cubic-bezier(.45, 0, .55, 1) infinite alternate; will-change: transform; }
+.e-sway3d { animation-duration: 3.8s; animation-delay: -1.2s; }
+@keyframes sdFloat { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+.e-bob3d { animation: sdBob 2.8s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+@keyframes sdBob { from { transform: translateY(0) rotate(0); } to { transform: translateY(-7px) rotate(-2deg); } }
 
 /* ---------- Kad pesanan ---------- */
 body.staff-page .ticket {
@@ -2209,9 +2209,9 @@ body.staff-page .picking h3 { font-size: 15px; font-weight: 800; color: #fff; }
 body.staff-page .picking .pk:not(.pk-add):not(.pk-again) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
 body.staff-page .picking .pk-sum { color: #f4f1f2; }
 @media (max-width: 1023px) { body.staff-page .picking { margin: 12px 12px 0; } }
-body.staff-page .e-out .e-img { height: 200px; margin-bottom: -10px; }
-@media (max-width: 1023px) { body.staff-page .e-out .e-img { height: 152px; } }
-@media (max-width: 760px) { body.staff-page .e-out .e-img { height: 140px; } }
+body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 200px; margin-bottom: -10px; }
+@media (max-width: 1023px) { body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 152px; } }
+@media (max-width: 760px) { body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 140px; } }
 
 /* Kad Hantar: satu butang "Kutip bayaran" ikut cara bayar pilihan penonton */
 .mc-collect { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 0; text-align: left; font-weight: 800; }
@@ -2469,7 +2469,7 @@ body.adm-page .ad-head .lang-seg span.on { background: var(--a-gold); color: #24
   body.staff-page .col-empty { padding: 14px 8px 18px; }
   .e-img { height: 110px; }
   .e-prep .e-img { height: 86px; margin: 12px 0 16px; }
-  body.staff-page .e-out .e-img { height: 124px; margin-bottom: -6px; }
+  body.staff-page .e-out .e-img, body.staff-page .e-new .e-img { height: 124px; margin-bottom: -6px; }
   body.staff-page .col-empty b { font-size: 15px; }
   /* Kad pesanan: sedikit lebih padat, masih jelas */
   body.staff-page .ticket { padding: 11px 12px; gap: 8px; margin-bottom: 10px; border-radius: 16px; }
