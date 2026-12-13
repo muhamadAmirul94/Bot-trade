@@ -222,10 +222,20 @@
     map.dataset.seat = st;
     const lg = $('seatLegend');
     const n = (o.seats || [o.seat]).length;
-    const tripTxt = trip && st === 'go'
-      ? t('Crew hantar ke {n} kerusi dalam dewan ini.', { n: trip.n })
-        + (trip.done.some(Boolean) ? ` ${t('{d} daripada {n} sudah sampai.', { d: trip.done.filter(Boolean).length, n: trip.n })}` : '')
-      : '';
+    let tripTxt = '';
+    if (st === 'go') {
+      if (trip) {
+        tripTxt = t('Crew hantar ke {n} kerusi dalam dewan ini.', { n: trip.n });
+        const d = trip.done.filter(Boolean).length;
+        if (d) tripTxt += ` ${t('{d} daripada {n} sudah sampai.', { d, n: trip.n })}`;
+      }
+      // Dewan lain dalam trip yang sama: nama dewan + bilangan kerusi (tiada maklumat pesanan).
+      const ex = (o.trip && o.trip.elsewhere) || [];
+      if (ex.length) {
+        const list = ex.map((h) => `${t('{n} kerusi di {hall}', { n: h.stops, hall: h.hall })}${h.done ? ` (${t('{d} sudah sampai', { d: h.done })})` : ''}`).join(', ');
+        tripTxt += `${tripTxt ? ' ' : ''}${t(trip ? 'Crew juga hantar ke {list}.' : 'Crew juga hantar ke {list}, jadi mungkin singgah di sana dahulu.', { list })}`;
+      }
+    }
     const txt = {
       go: tripTxt || t(n > 1 ? 'Kerusi anda berkelip: crew sedang menuju ke {n} kerusi ini' : 'Kerusi anda berkelip: crew sedang menuju ke sini', { n }),
       done: t('Hijau: pesanan sudah dihantar ke kerusi ini'),
@@ -433,16 +443,25 @@
 
   // Dalam perjalanan: crew berjalan perlahan dari candy bar ke arah kerusi (anggaran, bukan GPS).
   function walkProgress(o) {
+    // Hantaran crew di dewan lain dalam trip yang sama: crew mungkin ke sana dahulu, jadi lebih perlahan.
+    const ex = (o.trip && o.trip.elsewhere) || [];
+    const exN = ex.reduce((a, h) => a + h.stops, 0);
+    const exDone = ex.reduce((a, h) => a + h.done, 0);
     if (trip) {
       // Crew boleh hantar ikut mana-mana susunan: berjalan ikut masa (lebih lama bila banyak hentian),
       // maju sedikit setiap kali satu hentian sampai, dan tidak melepasi kerusi anda.
-      const span = (90 + 45 * (trip.n - 1)) * 1000;
+      const n = trip.n + exN;
+      const span = (90 + 45 * (n - 1)) * 1000;
       const ft = Math.min(1, (Date.now() - (trip.picked || Date.now())) / span);
-      const share = trip.done.filter(Boolean).length / trip.n;
+      const share = (trip.done.filter(Boolean).length + exDone) / n;
       const mine = trip.frac[trip.mine];
       return Math.min(mine, 0.04 + (mine - 0.04) * Math.max(ft, share) * 0.97);
     }
     const since = Date.now() - (o.times.on_the_way || Date.now());
+    if (exN) {
+      const span = (90 + 45 * exN) * 1000;
+      return 0.12 + 0.76 * Math.min(1, Math.max(since / span, exDone / (exN + 1)));
+    }
     const span = Math.max(90, (o.eta_minutes || 3) * 60) * 1000;
     return 0.12 + 0.76 * Math.min(1, since / span);
   }

@@ -1361,3 +1361,29 @@ test('trip crew: penonton nampak bilangan hentian dalam dewan tanpa maklumat pes
   assert.deepEqual(v1.trip.stops.map((x) => x.done), [false, true]);
   assert.equal((await view(orders[1])).trip.stops.length, 2); // yang sudah sampai masih nampak trip sendiri
 });
+
+test('trip crew: hantaran di dewan lain ditunjuk sebagai nama dewan + bilangan sahaja', async (t) => {
+  const env = await setup();
+  t.after(env.close);
+  const admin = env.client();
+  const staff = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const shows = (await env.client()('GET', '/api/public/showings')).body;
+  const s3 = shows.find((s) => s.hall_code === 'D3');
+  const s5 = shows.find((s) => s.hall_code !== 'D3');
+  for (const row of ['A', 'B']) env.db.prepare('INSERT INTO seat_rows (hall_code, row, seat_from, seat_to) VALUES (?, ?, 1, 10)').run(s5.hall_code, row);
+  const mk = async (sh, seat) => { const g = env.client(); return { ...(await g('POST', '/api/public/orders', { showingId: sh.id, seat, items: [{ code: 'P01', qty: 1 }], payment: 'cash', name: 'Zara' })).body, g }; };
+  const mine = await mk(s3, 'A2');
+  const far1 = await mk(s5, 'A1');
+  const far2 = await mk(s5, 'B3');
+  await staff('POST', '/api/auth/login', { role: 'kitchen', name: 'Amir', pin: '1111' });
+  for (const o of [mine, far1, far2]) for (let i = 0; i < 3; i++) await staff('POST', `/api/staff/orders/${o.id}/advance`, {});
+  const v = (await mine.g('GET', `/api/public/orders/${mine.id}?t=${mine.token}`)).body;
+  assert.equal(v.trip.stops.length, 1); // dewan ini: kerusi sendiri sahaja
+  assert.deepEqual(v.trip.elsewhere, [{ hall: s5.hall_name, stops: 2, done: 0 }]);
+  assert.ok(!JSON.stringify(v.trip.elsewhere).includes('A1') && !JSON.stringify(v.trip).includes('Zara'));
+  await staff('POST', `/api/staff/orders/${far1.id}/deliver`, { method: 'cash' });
+  const v2 = (await mine.g('GET', `/api/public/orders/${mine.id}?t=${mine.token}`)).body;
+  assert.equal(v2.trip.elsewhere[0].done, 1);
+});

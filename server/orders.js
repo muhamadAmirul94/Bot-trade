@@ -377,21 +377,24 @@ function getOrderRow(db, id) {
 
 /** Paparan untuk penonton: tiada maklumat dalaman. */
 /**
- * Trip crew: pesanan lain yang dibawa crew yang sama ke dewan yang sama dalam satu perjalanan
- * (diambil dalam 10 minit antara satu sama lain). Penonton hanya dapat lokasi kerusi dan sama ada
- * sudah sampai: tiada nombor pesanan, nama atau item orang lain. Pintu ikut formula peta runner.
+ * Trip crew: pesanan lain yang dibawa crew yang sama dalam satu perjalanan (diambil dalam 10 minit
+ * antara satu sama lain), di dewan ini dan di dewan lain. Penonton hanya dapat lokasi kerusi (dewan ini)
+ * atau nama dewan + bilangan (dewan lain), dan sama ada sudah sampai: tiada nombor pesanan, nama atau
+ * item orang lain. Pintu ikut formula peta runner.
  */
 const TRIP_WINDOW = 10 * 60000;
 function tripRows(db, order) {
   if (!order.picked_at || ![STATUS.ON_THE_WAY, STATUS.DELIVERED].includes(order.status)) return [];
   return db.prepare(
-    `SELECT id, seat, seats, status, picked_at FROM orders WHERE hall_code = ? AND runner_id IS ? AND picked_at BETWEEN ? AND ?
-     AND status IN ('on_the_way','delivered') AND (status = 'on_the_way' OR delivered_at >= ?) ORDER BY id`
-  ).all(order.hall_code, order.runner_id ?? null, order.picked_at - TRIP_WINDOW, order.picked_at + TRIP_WINDOW, order.picked_at - TRIP_WINDOW);
+    `SELECT o.id, o.seat, o.seats, o.status, o.picked_at, o.hall_code, h.name AS hall_name FROM orders o JOIN halls h ON h.code = o.hall_code
+     WHERE o.runner_id IS ? AND o.picked_at BETWEEN ? AND ?
+     AND o.status IN ('on_the_way','delivered') AND (o.status = 'on_the_way' OR o.delivered_at >= ?) ORDER BY o.id`
+  ).all(order.runner_id ?? null, order.picked_at - TRIP_WINDOW, order.picked_at + TRIP_WINDOW, order.picked_at - TRIP_WINDOW);
 }
 function tripOf(db, order) {
-  const rows = tripRows(db, order);
-  if (!rows.some((r) => r.id !== order.id)) return null;
+  const all = tripRows(db, order);
+  if (!all.some((r) => r.id !== order.id)) return null;
+  const rows = all.filter((r) => r.hall_code === order.hall_code);
   const num = (x) => Number(String(x || '').replace(/^[A-Za-z]+/, '')) || 0;
   const d = String(order.door || '').toLowerCase();
   let entry = L.entrySide(order.door, order.seat, order.max_seat);
@@ -399,10 +402,19 @@ function tripOf(db, order) {
     const avg = rows.reduce((a, r) => a + num(r.seat), 0) / rows.length;
     entry = avg <= ((order.max_seat || 0) + 1) / 2 ? 'Kiri' : 'Kanan';
   }
+  // Dewan lain: satu baris setiap dewan, bilangan kerusi (unik) dan berapa yang sudah sampai.
+  const other = new Map();
+  all.filter((r) => r.hall_code !== order.hall_code).forEach((r) => {
+    if (!other.has(r.hall_code)) other.set(r.hall_code, { hall: r.hall_name, seats: new Map() });
+    const k = String(r.seat).toUpperCase();
+    const seats = other.get(r.hall_code).seats;
+    seats.set(k, (seats.get(k) ?? true) && r.status === STATUS.DELIVERED);
+  });
   return {
     entry,
-    picked_at: Math.min(...rows.map((r) => r.picked_at)),
+    picked_at: Math.min(...all.map((r) => r.picked_at)),
     stops: rows.map((r) => ({ seat: r.seat, seats: L.seatList(r.seat, r.seats), done: r.status === STATUS.DELIVERED, mine: r.id === order.id })),
+    elsewhere: [...other.values()].map((h) => ({ hall: h.hall, stops: h.seats.size, done: [...h.seats.values()].filter(Boolean).length })),
   };
 }
 /** Id pesanan dalam trip yang sama (untuk tolak kemas kini kepada penonton lain bila satu hentian berubah). */
