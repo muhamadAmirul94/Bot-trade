@@ -57,7 +57,7 @@ public/
   order.html + js/order.js      halaman jejak pesanan penonton
   dapur.html + js/staff.js      SATU skrin staff (dapur + runner), /runner dialih ke /dapur
   admin.html + js/admin.js      admin
-  js/hall-editor.js  editor pelan dewan visual (Admin › Dewan & jadual): GET/PUT /api/admin/halls/:code/layout (create, force), POST .../layout/restore/:id; 409 `stranded` = pesanan aktif pada kerusi dibuang
+  js/hall-editor.js  editor pelan dewan visual (Admin › Dewan & jadual): GET/PUT /api/admin/halls/:code/layout (create, force), POST .../layout/restore/:id; 409 `stranded` = pesanan aktif pada kerusi dibuang. Kunci: POST /api/admin/halls/unlock {pin, code} (checkSecret + checkSecond, perlu TOTP) set `req.session.layoutUntil` (+10 min, gelongsor via `layoutOpen`); GET/POST /api/admin/halls/lock = status / kunci semula; editor & restore & import (`importWorkbook(db, buf, {allowLayout})`, tolak jika susun atur dewan sedia ada berubah → 403 `locked` + `halls`) perlukan kunci terbuka. Klien: `SP_layoutUnlock()` (modal #hlock) / `SP_layoutRelock()`
   poster.html                   poster QR untuk cetak
   login.html
   js/common.js    SP.*: pelan kerusi, ikon kerusi, maskot popcorn, bunyi, siren

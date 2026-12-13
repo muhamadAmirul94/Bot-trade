@@ -762,7 +762,13 @@
     $('importOut').innerHTML = '<p class="muted imp-busy">Mengimport…</p>';
     try {
       const buf = await file.arrayBuffer();
-      const r = await api('/api/admin/import', { method: 'POST', body: buf, raw: true }).catch((e) => e.data || { ok: false, errors: [e.message], counts: {} });
+      const send = () => api('/api/admin/import', { method: 'POST', body: buf, raw: true }).catch((e) => e.data || { ok: false, errors: [e.message], counts: {} });
+      let r = await send();
+      // Susun atur kerusi berubah: perlu PIN + OTP (sama seperti editor pelan), kemudian import semula.
+      if (r.locked && window.SP_layoutUnlock && (await window.SP_layoutUnlock())) {
+        r = await send();
+        window.SP_layoutRelock && window.SP_layoutRelock();
+      }
       const c = r.counts || {};
       const sum = `Dewan ${c.halls || 0}, baris kerusi ${c.seat_rows || 0}, tayangan ${c.showings || 0}, menu ${c.menu || 0}, staff ${c.staff || 0}, tetapan ${c.settings || 0}`;
       $('importOut').innerHTML = (r.ok ? `<p class="ok">Import selesai: ${esc(sum)}.</p>` : '') +

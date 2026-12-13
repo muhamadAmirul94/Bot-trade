@@ -83,6 +83,8 @@ const STATIC = {
   'Kod dewan hanya huruf dan nombor (maks 10), cth. C7.': 'Hall code must be letters and numbers only (max 10), e.g. C7.',
   'Ada pesanan aktif pada kerusi yang dibuang.': 'There are active orders on removed seats.',
   'Versi tidak dijumpai.': 'Version not found.',
+  'Sahkan PIN dan kod OTP dahulu untuk ubah pelan dewan.': 'Confirm the PIN and OTP code first to change hall layouts.',
+  'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum ubah pelan dewan.': 'Set up the authenticator app first (Security tab) before changing hall layouts.',
 };
 
 const groupEn = (name) => {

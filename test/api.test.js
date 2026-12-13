@@ -1394,6 +1394,23 @@ test('editor pelan dewan: simpan, lorong, sekat kerusi pesanan aktif, sejarah da
   const admin = env.client();
   await login(admin, 'admin', '9999');
   await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  // Terkunci: tanpa authenticator tidak boleh buka; selepas PIN + OTP baru boleh
+  assert.equal((await admin('GET', '/api/admin/halls/D3/layout')).body.code, 'locked');
+  assert.equal((await admin('POST', '/api/admin/halls/unlock', { pin: '9999', code: '123456' })).body.code, 'no_totp');
+  const { totpAt } = require('../server/security');
+  const s1 = (await admin('POST', '/api/admin/security/totp/start', { current: '9999' })).body;
+  const rec = (await admin('POST', '/api/admin/security/totp/confirm', { code: totpAt(s1.secret.replace(/\s/g, ''), Math.floor(NOW.getTime() / 30000)) })).body.recovery;
+  assert.equal((await admin('POST', '/api/admin/halls/unlock', { pin: '0000', code: rec[0] })).body.code, 'pin');
+  assert.equal((await admin('POST', '/api/admin/halls/unlock', { pin: '9999', code: '00000000' })).body.code, 'otp');
+  // Import Excel yang ubah susun atur juga terkunci
+  env.db.prepare("UPDATE seat_rows SET seat_to = seat_to + 1 WHERE hall_code = 'D3' AND sort = 0").run();
+  const imp = await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  assert.equal(imp.status, 403);
+  assert.deepEqual(imp.body.halls, ['D3']);
+  env.db.prepare("UPDATE seat_rows SET seat_to = seat_to - 1 WHERE hall_code = 'D3' AND sort = 0").run();
+  assert.equal((await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true)).status, 200);
+  assert.equal((await admin('POST', '/api/admin/halls/unlock', { pin: '9999', code: rec[1] })).status, 200);
+  assert.equal((await admin('GET', '/api/admin/halls/lock')).body.open, true);
   const before = (await admin('GET', '/api/admin/halls/D3/layout')).body;
   assert.ok(before.rows.length > 0);
   const n0 = before.history.length;
@@ -1431,6 +1448,9 @@ test('editor pelan dewan: simpan, lorong, sekat kerusi pesanan aktif, sejarah da
   assert.equal(r.status, 200);
   assert.equal(r.body.rows[0].from, row0.from);
   assert.equal(r.body.hall.aisles, '');
+  // Kunci semula
+  await admin('POST', '/api/admin/halls/lock', {});
+  assert.equal((await admin('PUT', '/api/admin/halls/D3/layout', { ...before.hall, rows: before.rows })).body.code, 'locked');
   // Bukan admin tidak boleh
   const anon = env.client();
   assert.equal((await anon('GET', '/api/admin/halls/D3/layout')).status, 401);

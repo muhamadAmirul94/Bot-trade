@@ -586,7 +586,9 @@ function createApp(config) {
 
   admin.post('/import', express.raw({ type: '*/*', limit: '10mb' }), wrap(async (req, res) => {
     if (!req.body || !req.body.length) return res.status(400).json({ error: 'Tiada fail.' });
-    const result = await importWorkbook(db, req.body);
+    // Import yang mengubah susun atur kerusi perlu kunci pelan dibuka (PIN + OTP), sama seperti editor.
+    const result = await importWorkbook(db, req.body, { allowLayout: layoutOpen(req) });
+    if (result.locked) return res.status(403).json({ ...result, code: 'locked' });
     seedDefaultPhotos();
     notify();
     res.status(result.ok ? 200 : 400).json(result);
@@ -777,7 +779,37 @@ function createApp(config) {
     })();
   }
 
+  // Kunci editor pelan: perlu kata laluan/PIN admin + kod OTP authenticator (atau kod pemulihan), sah 10 minit
+  // (dipanjangkan setiap kali digunakan). Staff yang tahu PIN sahaja tidak boleh ubah susun atur dewan.
+  const LAYOUT_MS = 10 * 60 * 1000;
+  const layoutOpen = (req) => {
+    const until = Number(req.session && req.session.layoutUntil) || 0;
+    if (until <= now().getTime()) return false;
+    req.session.layoutUntil = now().getTime() + LAYOUT_MS;
+    return true;
+  };
+  const layoutLocked = (res) => res.status(403).json({ error: 'Sahkan PIN dan kod OTP dahulu untuk ubah pelan dewan.', code: 'locked' });
+  admin.get('/halls/lock', wrap((req, res) => {
+    const until = Number(req.session.layoutUntil) || 0;
+    res.json({ open: until > now().getTime(), until, totp: sec.hasTotp() });
+  }));
+  admin.post('/halls/unlock', express.json(), wrap((req, res) => {
+    if (tooMany(req, res)) return;
+    const b = req.body || {};
+    if (!sec.hasTotp()) return res.status(400).json({ error: 'Sediakan aplikasi authenticator dahulu (tab Keselamatan) sebelum ubah pelan dewan.', code: 'no_totp' });
+    if (!sec.checkSecret(String(b.pin || ''))) { failed(req); return res.status(403).json({ error: 'Kata laluan / PIN admin salah.', code: 'pin' }); }
+    if (!sec.checkSecond(b.code, now().getTime())) { failed(req); return res.status(403).json({ error: 'Kod OTP atau kod pemulihan salah.', code: 'otp' }); }
+    secLimit.ok(ipOf(req));
+    req.session.layoutUntil = now().getTime() + LAYOUT_MS;
+    res.json({ ok: true, until: req.session.layoutUntil });
+  }));
+  admin.post('/halls/lock', wrap((req, res) => {
+    req.session.layoutUntil = 0;
+    res.json({ ok: true });
+  }));
+
   admin.get('/halls/:code/layout', wrap((req, res) => {
+    if (!layoutOpen(req)) return layoutLocked(res);
     const out = layoutOf(String(req.params.code).toUpperCase());
     if (!out) return res.status(404).json({ error: 'Dewan tidak dijumpai.' });
     res.json(out);
@@ -785,6 +817,7 @@ function createApp(config) {
 
   // Simpan susun atur (dewan baru: create = true). Kerusi pesanan aktif yang hilang perlu pengesahan (force).
   admin.put('/halls/:code/layout', express.json({ limit: '200kb' }), wrap((req, res) => {
+    if (!layoutOpen(req)) return layoutLocked(res);
     const code = String(req.params.code || '').trim().toUpperCase();
     if (!/^[A-Z0-9_-]{1,10}$/.test(code)) throw new L.RuleError('Kod dewan hanya huruf dan nombor (maks 10), cth. C7.', 'hall');
     const b = req.body || {};
@@ -800,6 +833,7 @@ function createApp(config) {
 
   // Pulihkan versi lama (versi semasa disimpan ke sejarah dahulu).
   admin.post('/halls/:code/layout/restore/:id', express.json(), wrap((req, res) => {
+    if (!layoutOpen(req)) return layoutLocked(res);
     const code = String(req.params.code).toUpperCase();
     const h = db.prepare('SELECT data FROM hall_layout_history WHERE id = ? AND hall_code = ?').get(Number(req.params.id), code);
     if (!h) return res.status(404).json({ error: 'Versi tidak dijumpai.' });

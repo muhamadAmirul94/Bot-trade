@@ -117,7 +117,7 @@ const SETTING_KEYS = [
   ['sekat kerusi', 'seat_block_minutes'],
 ];
 
-async function importWorkbook(db, buffer) {
+async function importWorkbook(db, buffer, opts = {}) {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(buffer);
@@ -139,6 +139,7 @@ async function importWorkbook(db, buffer) {
     return { ok: false, errors: ['Tiada tab yang dikenali. Guna template Template_Setup_Wayang.xlsx.'], counts };
   }
 
+  try {
   db.transaction(() => {
     if (halls) {
       const up = db.prepare(
@@ -176,6 +177,16 @@ async function importWorkbook(db, buffer) {
         const list = byHall.get(hall);
         if (list.some((x) => x.row === row)) { err('Susun_Atur_Kerusi', r._row, `Baris ${row} berganda untuk ${hall}.`); continue; }
         list.push({ row, from, to, missing, type: str(col(r, 'jenis kerusi')) || 'Biasa' });
+      }
+      // Tanpa kunci pelan dibuka: tolak import jika susun atur mana-mana dewan berubah (semua dibatalkan).
+      if (opts.allowLayout === false) {
+        const cur = db.prepare('SELECT row, seat_from AS "from", seat_to AS "to", missing, seat_type AS type FROM seat_rows WHERE hall_code = ? ORDER BY sort, row');
+        // Dewan yang belum ada susun atur (setup pertama / dewan baru) dibenarkan.
+        const changed = [...byHall].filter(([hall, list]) => {
+          const now = cur.all(hall).map((r) => ({ ...r, type: r.type || 'Biasa' }));
+          return now.length && JSON.stringify(now) !== JSON.stringify(list);
+        }).map(([hall]) => hall);
+        if (changed.length) throw Object.assign(new Error('layout_locked'), { halls: changed });
       }
       const del = db.prepare('DELETE FROM seat_rows WHERE hall_code = ?');
       const ins = db.prepare('INSERT INTO seat_rows (hall_code, row, seat_from, seat_to, missing, seat_type, sort) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -265,6 +276,10 @@ async function importWorkbook(db, buffer) {
       counts.settings = Object.keys(saveSettings(db, values)).length;
     }
   })();
+  } catch (e) {
+    if (e.message !== 'layout_locked') throw e;
+    return { ok: false, locked: true, halls: e.halls, errors: [`Susun atur kerusi berubah untuk ${e.halls.join(', ')}. Sahkan PIN dan kod OTP dahulu, kemudian import semula.`], counts: {} };
+  }
 
   return { ok: true, errors, counts };
 }

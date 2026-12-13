@@ -2689,3 +2689,11 @@ body.staff-page.focus #mine { padding-top: 4px; margin-bottom: 14px; }
 .trip-banner .tb-done { flex: none; display: grid; justify-items: center; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,.3); }
 .trip-banner .tb-done b { font-size: 20px; font-weight: 900; color: #fff; line-height: 1; }
 .trip-banner .tb-done small { font-size: 11px; color: #8ff0b8; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Kunci editor pelan dewan (PIN + OTP) */
+#hlock { z-index: 45; }
+.sheet.hlock { max-width: 480px; }
+@media (min-width: 600px) { #hlock { align-items: center; } .sheet.hlock { border-radius: 20px; } }
+.hl-head { display: flex; gap: 12px; align-items: flex-start; }
+.hl-head h2 { margin: 0; font-size: 20px; }
+.hl-ico { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(255,204,51,.14); font-size: 22px; }

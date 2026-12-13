@@ -162,6 +162,9 @@
     'Add-on': 'Add-on',
     'Sunting': 'Edit',
     // ---------- editor pelan dewan ----------
+    'Sahkan untuk ubah pelan dewan': 'Confirm to change hall layouts',
+    'Ubah susun atur kerusi memerlukan kata laluan/PIN admin dan kod OTP dari telefon pemilik. Kunci terbuka 10 minit dan dikunci semula bila editor ditutup.': "Changing seat layouts needs the admin password/PIN and an OTP code from the owner's phone. It stays unlocked for 10 minutes and locks again when the editor is closed.",
+    'Buka kunci': 'Unlock',
     '+ Tambah dewan': '+ Add hall',
     'Sunting pelan': 'Edit layout',
     'Pelan': 'Layout',
@@ -490,6 +493,7 @@
 
   // Perenggan bercampur tag (<b>, <code>): dipadan ikut innerHTML (ruang dinormalkan).
   const HTML = {
+    'Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Ubah pelan dewan memerlukan kod OTP dari telefon pemilik.': 'Set up the authenticator app in the <b>Security</b> tab first. Changing hall layouts needs an OTP code from the owner\'s phone.',
     'Tekan <b>Sunting pelan</b> untuk ubah baris, kerusi dan lorong dewan secara visual. Versi lama disimpan dan boleh dipulihkan.': 'Tap <b>Edit layout</b> to change the hall rows, seats and aisles visually. Older versions are kept and can be restored.',
     'Tekan <b>Sunting</b> untuk ubah nama, harga, pilihan dan gambar. Setiap item sudah ada ilustrasi automatik; boleh tukar ilustrasi atau upload gambar sebenar. Suis <b>Tersedia</b> untuk sorok item yang habis. Halaman "Nak tambah apa-apa lagi?" sebelum penonton sahkan pesanan menunjuk semua item ala carte (selain Combo/Bundle/Duo/Set); suis <b>Add-on</b> menambah item lain (contohnya combo) ke halaman itu.':
       'Tap <b>Edit</b> to change the name, price, choices and picture. Every item already has an automatic illustration; you can change it or upload a real photo. The <b>Available</b> switch hides items that are sold out. The "Anything else?" page before customers confirm shows every à la carte item (anything other than Combo/Bundle/Duo/Set); the <b>Add-on</b> switch adds other items (e.g. a combo) to that page.',

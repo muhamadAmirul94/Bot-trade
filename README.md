@@ -161,6 +161,7 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 ### Editor pelan dewan (Admin → Dewan & jadual)
 
 - Tekan **Sunting pelan** pada mana-mana dewan, atau **+ Tambah dewan** untuk dewan baru. Tak perlu Excel.
+- **Dikunci:** sebelum editor dibuka, admin perlu isi **kata laluan/PIN admin + kod OTP authenticator** (atau kod pemulihan). Authenticator mesti disediakan di tab Keselamatan dahulu. Kunci terbuka 10 minit (dipanjangkan bila digunakan) dan dikunci semula bila editor ditutup atau disimpan. Import Excel yang **mengubah** susun atur kerusi dewan sedia ada juga minta PIN + OTP; dewan baru / setup pertama tidak.
 - Sebelah kiri: kod, nama, pintu masuk, jenis, nota, dan senarai baris (nama baris, kerusi dari–hingga, Biasa/Beanie). Butang ↑ ↓ susun baris (baris paling atas = paling dekat skrin), ✕ padam baris, **+ Tambah baris** / **+ 5 baris** salin julat baris terakhir.
 - Sebelah kanan: pratonton pelan sebenar (sama dengan telefon penonton dan peta crew). **Ketik kerusi** untuk buang/kembalikan (tiang, ruang kosong). **Ketik celah di jalur atas** untuk letak atau buang lorong. Butang **Auto** kembali ke lorong automatik (ikut baris depan).
 - Dewan Beanie dipapar sama seperti pelan tiket: satu sofa ungu = dua nombor (1–2, 3–4, 5–6); ketik sofa untuk buang/kembalikan kedua-dua nombor. Tiada jalur lorong untuk Beanie.
