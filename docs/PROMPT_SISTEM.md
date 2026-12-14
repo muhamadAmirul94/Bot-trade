@@ -368,6 +368,12 @@ dibuktikan dengan token pesanan (`safeEqual`).
 - Setiap kali `pasang.sh` dijalankan dengan kod baru, fail prompt ini (`docs/PROMPT_SISTEM.md`) + senarai commit
   baru dihantar ke bot Telegram yang sama (`backup-luar.sh kemaskini`). Versi terakhir dihantar disimpan dalam
   `/var/lib/scanpesan-prompt-rev`; jalankan semula tanpa kod baru = tidak dihantar.
+- Bersama prompt itu, **laporan sistem PDF bergambar** `docs/Laporan_Sistem_JustScan.pdf` turut dihantar (caption
+  "📊 Laporan sistem JustScan (PDF)" + senarai perubahan). PDF dijana oleh `npm run laporan` (`scripts/laporan.js`):
+  buka server demo sementara (Setup_Wayang.xlsx, staff & pesanan contoh), ambil gambar skrin penonton (iPhone),
+  staff (iPad) dan admin (PC) dengan Chromium/Playwright, kemudian cetak A4 (kulit, ringkasan + aliran, ciri, admin,
+  keselamatan, teknikal + "menunggu HQ", 25 commit terkini). Server tidak ada Chromium, jadi PDF dijana di mesin
+  pembangunan dan di-commit; server hanya hantar fail yang ada dalam repo.
 - Setiap kali `pasang.sh` dijalankan (kemas kini), backup penuh dihantar ke bot yang sama **sebelum** kod baru
   disalin (caption "🛠️ Backup sebelum kemas kini (ke versi <rev>)"). Jika gagal, kemas kini tetap diteruskan.
   Backup malam 03:30 (`scanpesan-backup.timer`) tidak disentuh dan kekal berjalan.
@@ -385,5 +391,7 @@ Jalankan `npm run stress` (atau `--kilat`) selepas sebarang perubahan pada lalua
 3. Tambah/kemas kini ujian dalam `test/`; jalankan `npm test` (semua mesti lulus).
 4. Semak visual dengan Playwright (telefon iPhone + iPad landscape untuk staff), tiada `pageerror`.
 5. Kemas kini `README.md` **dan fail prompt ini** untuk setiap ciri baru (ia dihantar ke Telegram pemilik selepas
-   setiap kemas kini, jadi mesti sentiasa tepat).
+   setiap kemas kini, jadi mesti sentiasa tepat). Jana semula laporan PDF dengan `npm run laporan` sebelum commit
+   supaya gambar dan senarai kemas kini dalam PDF sentiasa terkini (kemas kini teks bahagian dalam `scripts/laporan.js`
+   jika ciri utama berubah).
 6. Commit ke branch kerja, push, beri arahan kemas kini server kepada pemilik.

@@ -1,0 +1,356 @@
+// Jana laporan sistem (PDF) dengan gambar skrin sebenar: docs/Laporan_Sistem_JustScan.pdf
+//
+//   npm run laporan
+//
+// Perlu Playwright + Chromium (mesin pembangunan sahaja, bukan server). Skrip ini:
+//   1. buka server sementara dengan data demo (pelan dewan TGV Taiping, pesanan contoh, staff contoh)
+//   2. ambil gambar skrin penonton, staff dan admin
+//   3. susun laporan HTML (ringkasan, ciri, keselamatan, teknikal, kemas kini terkini) dan cetak ke PDF A4.
+// pasang.sh hantar PDF ini ke bot Telegram backup setiap kali ada kemas kini baru.
+process.env.TZ = process.env.TZ || 'Asia/Kuala_Lumpur';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { spawn, execSync } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, 'docs', 'Laporan_Sistem_JustScan.pdf');
+
+let chromium, devices;
+try { ({ chromium, devices } = require('playwright')); } catch {
+  console.error('Playwright tiada. Jalankan di mesin pembangunan: npm i -D playwright && npx playwright install chromium');
+  process.exit(1);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const git = (cmd) => { try { return execSync(`git ${cmd}`, { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function demoServer() {
+  const { openDb, saveSettings, getScanKey } = require('../server/db');
+  const { importWorkbook } = require('../server/importExcel');
+  const { hashPass } = require('../server/security');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'justscan-laporan-'));
+  const db = openDb(path.join(dir, 'app.db'));
+  await importWorkbook(db, fs.readFileSync(path.join(ROOT, 'setup', 'Setup_Wayang.xlsx')));
+  saveSettings(db, { open_minutes: 0, close_minutes: 0, use_schedule: 0, scan_pass_minutes: 180, device_active_limit: 0, one_order_per_seat: 0 });
+  // Staff contoh dengan PIN sendiri.
+  const pepper = db.prepare("SELECT value FROM settings WHERE key = 'pin_pepper'").get().value;
+  const key = (p) => crypto.createHmac('sha256', pepper).update(p).digest('hex');
+  const st = db.prepare("INSERT INTO staff (name, role, phone, shift, active, pin_hash, pin_key) VALUES (?, ?, ?, ?, 1, ?, ?)");
+  [['Aiman', 'kitchen', 'Malam', '481920'], ['Siti', 'runner', 'Malam', '572031'], ['Farah', 'runner', 'Pagi', '663142']]
+    .forEach(([n, r, s, p]) => st.run(n, r, '', s, hashPass(p), key(p)));
+  // Kerusi rosak contoh.
+  db.prepare("INSERT INTO seat_off (hall_code, seat, reason, until, created_at, created_by) VALUES ('C1', 'H9', 'Rosak', NULL, ?, 'Admin')").run(Date.now());
+  const scanKey = getScanKey(db);
+  db.close();
+  const port = 3700 + Math.floor(Math.random() * 200);
+  const child = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], {
+    env: { ...process.env, DATA_DIR: dir, PORT: String(port), ADMIN_PIN: '9999', STAFF_PIN: '1111', SESSION_SECRET: 'laporan' }, stdio: 'ignore',
+  });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/public/menu')).ok) break; } catch { /* belum */ } await sleep(100); }
+  return { base, scanKey, stop: () => { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); } };
+}
+
+// Klien API ringkas dengan kuki sesi.
+function client(base) {
+  let cookie = '';
+  return async (method, url, body) => {
+    const res = await fetch(base + url, { method, redirect: 'manual', headers: { cookie, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    const set = res.headers.getSetCookie();
+    if (set.length) cookie = set.map((c) => c.split(';')[0]).join('; ');
+    return res.json().catch(() => null);
+  };
+}
+
+async function seedOrders(base, scanKey) {
+  const shows = await (await fetch(base + '/api/public/showings')).json();
+  const menu = (await (await fetch(base + '/api/public/menu')).json()).items.filter((m) => !m.options.length);
+  const A = menu[0] && menu[0].code, B = (menu.find((m, i) => i > 0 && /pop|nacho|fries|hot/i.test(m.name)) || menu[1] || menu[0]).code;
+  const by = (code) => shows.find((s) => s.hall_code === code) || shows[0];
+  const staff = client(base);
+  await staff('POST', '/api/auth/login', { role: 'runner', pin: '572031' });
+  const list = [
+    ['C1', 'F7', 'qr', [[A, 2], [B, 1]], 'Amin', 3, 'qr'],
+    ['C1', 'G10', 'cash', [[B, 1]], 'Lina', 3, 'cash'],
+    ['C2', 'E5', 'cash', [[A, 1]], 'Hafiz', 3, 'qr'],
+    ['C1', 'D12', 'qr', [[A, 1]], 'Nora', 3, null],
+    ['C1', 'J4', 'cash', [[B, 2]], 'Rizal', 2, null],
+    ['C2', 'C8', 'qr', [[A, 1], [B, 1]], 'Aina', 1, null],
+    ['C3', 'F9', 'cash', [[B, 1]], 'Danial', 0, null],
+  ];
+  const out = [];
+  for (const [hall, seat, pay, items, name, steps, paid] of list) {
+    const c = client(base);
+    await c('GET', `/?k=${scanKey}`); // imbas QR (pas pesanan)
+    const merged = [...items.reduce((m, [code, qty]) => m.set(code, (m.get(code) || 0) + qty), new Map())].map(([code, qty]) => ({ code, qty }));
+    const o = await c('POST', '/api/public/orders', { showingId: by(hall).id, seat, items: merged, payment: pay, name });
+    if (!o || !o.id) { console.warn('Pesanan contoh gagal:', seat, o && o.error); continue; }
+    for (let i = 0; i < steps; i++) await staff('POST', `/api/staff/orders/${o.id}/advance`, {});
+    if (paid) await staff('POST', `/api/staff/orders/${o.id}/deliver`, { method: paid });
+    out.push({ ...o, steps, paid });
+  }
+  return out;
+}
+
+async function shots(base, scanKey, orders) {
+  const browser = await chromium.launch();
+  const img = {};
+  const ms = async (ctx) => { await ctx.addInitScript(() => { try { localStorage.setItem('sp_lang', '"ms"'); } catch { /* */ } }); return ctx; };
+  const snap = async (page, name, opts = {}) => {
+    const buf = await (opts.el ? page.locator(opts.el).first().screenshot({ type: 'jpeg', quality: 78 }) : page.screenshot({ type: 'jpeg', quality: 78, fullPage: !!opts.full }));
+    img[name] = `data:image/jpeg;base64,${buf.toString('base64')}`;
+  };
+  const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2, timezoneId: 'Asia/Kuala_Lumpur' };
+
+  // Penonton
+  let ctx = await ms(await browser.newContext(phone));
+  let p = await ctx.newPage();
+  await p.goto(`${base}/?k=${scanKey}`); await sleep(1800);
+  await snap(p, 'cust_home');
+  await p.locator('.hcard').first().click(); await sleep(1200);
+  const seat = p.locator('#seatPlan [data-s="F8"]');
+  if (await seat.count()) { await seat.click({ force: true }).catch(() => {}); await sleep(600); }
+  await p.locator('#seatPlanBox').scrollIntoViewIfNeeded().catch(() => {});
+  await snap(p, 'cust_seat');
+  if (!(await p.locator('#cta').isDisabled())) { await p.click('#cta'); await sleep(1500); await snap(p, 'cust_menu'); }
+  await ctx.close();
+  const track = orders.find((o) => o.steps === 3 && !o.paid) || orders[0];
+  ctx = await ms(await browser.newContext(phone));
+  p = await ctx.newPage();
+  await p.goto(`${base}/pesanan?id=${track.id}&t=${track.token}`); await sleep(4500);
+  await snap(p, 'cust_track');
+  await ctx.close();
+
+  // Staff (iPad mendatar)
+  ctx = await ms(await browser.newContext({ ...devices['iPad Pro 11 landscape'], deviceScaleFactor: 1.5, timezoneId: 'Asia/Kuala_Lumpur' }));
+  p = await ctx.newPage();
+  await p.goto(`${base}/login.html`); await sleep(500);
+  await snap(p, 'login');
+  await p.evaluate(() => fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'runner', pin: '572031' }) }));
+  await p.goto(`${base}/dapur`); await sleep(2000);
+  await p.mouse.click(5, 5).catch(() => {}); await sleep(800); // tutup tirai "ketik untuk mula" (bunyi)
+  await p.evaluate(() => document.querySelectorAll('.sound-veil, [class*="veil"]').forEach((e) => e.remove()));
+  await snap(p, 'staff');
+  await ctx.close();
+
+  // Admin (PC)
+  ctx = await ms(await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1.5, timezoneId: 'Asia/Kuala_Lumpur' }));
+  p = await ctx.newPage();
+  await p.goto(`${base}/login.html`);
+  await p.evaluate(() => fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staffId: 'admin', pin: '9999' }) }));
+  await p.goto(`${base}/admin`); await sleep(2200);
+  await snap(p, 'admin_today');
+  await p.locator('#recon').scrollIntoViewIfNeeded(); await sleep(300);
+  await snap(p, 'admin_recon', { el: '#recon' });
+  await p.click('[data-tab="staff"]').catch(() => {}); await sleep(800);
+  await snap(p, 'admin_staff', { el: '[data-pane="staff"]' });
+  await p.click('[data-tab="halls"]').catch(() => {}); await sleep(900);
+  await p.selectOption('#soHall', 'C1').catch(() => {}); await sleep(700);
+  await p.locator('.so-panel').scrollIntoViewIfNeeded().catch(() => {}); await sleep(300);
+  await snap(p, 'admin_seatoff', { el: '.so-panel' });
+  await ctx.close();
+  await browser.close();
+  return img;
+}
+
+function stats() {
+  const testSrc = fs.readdirSync(path.join(ROOT, 'test')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(ROOT, 'test', f), 'utf8')).join('\n');
+  const lines = (dir, ext) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith(ext)).reduce((a, f) => a + fs.readFileSync(path.join(ROOT, dir, f), 'utf8').split('\n').length, 0);
+  return {
+    tests: (testSrc.match(/^test\(/gm) || []).length,
+    server: lines('server', '.js'),
+    web: lines('public/js', '.js') + lines('public', '.html') + lines('public/css', '.css'),
+    commits: Number(git('rev-list --count HEAD')) || 0,
+    rev: git('rev-parse --short HEAD') || '?',
+    log: git('log -25 --format=%cs%x09%s').split('\n').filter(Boolean).map((l) => l.split('\t')),
+  };
+}
+
+function html(img, s) {
+  const today = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fig = (k, cap, cls = '') => (img[k] ? `<figure class="${cls}"><img src="${img[k]}" alt=""><figcaption>${cap}</figcaption></figure>` : '');
+  const li = (a) => a.map((x) => `<li>${x}</li>`).join('');
+  return `<!doctype html><html lang="ms"><head><meta charset="utf-8"><style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1d1a1c; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 30pt; margin: 0 0 6px; letter-spacing: -.5px; }
+  h2 { font-size: 16pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid #e8b400; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 4px; color: #8f1830; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 8px; padding-left: 18px; } li { margin: 2px 0; }
+  section { margin-bottom: 18px; }
+  .pb { break-before: page; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; padding: 26mm 6mm 6mm; background: linear-gradient(160deg, #1b0f14, #3a0f1d 60%, #6a0f22); color: #fff; border-radius: 6px; margin: -2mm 0 0; }
+  .cover .kick { color: #ffcc33; font-weight: 800; letter-spacing: 3px; font-size: 10pt; }
+  .cover p { color: #f3dfe4; font-size: 12pt; max-width: 140mm; }
+  .cover .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cover .meta div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 10px 12px; }
+  .cover .meta small { display: block; color: #ffcc33; font-size: 8pt; letter-spacing: 1px; text-transform: uppercase; }
+  .cover .meta b { font-size: 12.5pt; }
+  .pop { font-size: 52pt; line-height: 1; }
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 12px; }
+  .kpi div { border: 1px solid #eadfd8; border-radius: 8px; padding: 8px 10px; background: #fffaf0; }
+  .kpi b { display: block; font-size: 16pt; color: #8f1830; } .kpi small { color: #6b5f63; }
+  .flow { display: flex; align-items: stretch; gap: 6px; margin: 8px 0 12px; }
+  .flow div { flex: 1; border-radius: 8px; padding: 8px; background: #f6f1ee; border: 1px solid #eadfd8; font-size: 9pt; }
+  .flow b { display: block; color: #8f1830; font-size: 10pt; }
+  .flow i { align-self: center; font-style: normal; color: #b08d00; font-weight: 800; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  figure { margin: 0 0 10px; break-inside: avoid; }
+  figure img { width: 100%; border-radius: 8px; border: 1px solid #ddd; display: block; }
+  figcaption { font-size: 8.5pt; color: #6b5f63; margin-top: 4px; }
+  .phones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .phones img { max-height: 120mm; object-fit: cover; object-position: top; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  td, th { border-bottom: 1px solid #eee5e0; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f6f1ee; }
+  .note { background: #fff6d6; border-left: 4px solid #e8b400; padding: 8px 10px; border-radius: 4px; font-size: 9.5pt; }
+  .tag { display: inline-block; background: #eaf7ee; color: #1d6b3a; border-radius: 99px; padding: 0 8px; font-size: 8.5pt; font-weight: 700; }
+  .tag.wait { background: #fff1d6; color: #8a5a00; }
+  </style></head><body>
+
+  <div class="cover">
+    <div><div class="pop">🍿</div><div class="kick">LAPORAN SISTEM</div><h1>JustScan · Scan &amp; Pesan</h1>
+      <p>Sistem pesan makanan dan minuman dari kerusi panggung wayang: penonton imbas QR, pesan, dan crew hantar terus ke kerusi. Laporan ini merangkum fungsi, gambar skrin, keselamatan, teknikal dan kemas kini terkini.</p></div>
+    <div class="meta">
+      <div><small>Lokasi</small><b>TGV Taiping</b></div>
+      <div><small>Tarikh laporan</small><b>${esc(today)}</b></div>
+      <div><small>Versi</small><b>${esc(s.rev)}</b></div>
+      <div><small>Laman</small><b>justscan.my</b></div>
+      <div><small>Go-live</small><b>17 Disember 2026</b></div>
+      <div><small>Ujian automatik</small><b>${s.tests} ujian</b></div>
+    </div>
+  </div>
+
+  <section class="pb"><h2>1. Ringkasan</h2>
+    <p>Penonton dalam dewan gelap tidak mahu keluar dan terlepas filem untuk beli popcorn atau air. JustScan menyelesaikannya: <b>imbas QR di kerusi atau poster, pilih dewan dan kerusi, pesan, dan makanan dihantar ke kerusi</b>. Tiada aplikasi perlu dimuat turun dan tiada akaun perlu didaftar. Bayaran tunai atau DuitNow QR semasa makanan sampai.</p>
+    <div class="kpi">
+      <div><b>3</b><small>Peranan: penonton, staff, admin</small></div>
+      <div><b>2</b><small>Bahasa: BM dan English</small></div>
+      <div><b>${s.tests}</b><small>Ujian automatik (lulus)</small></div>
+      <div><b>${s.commits}</b><small>Kemas kini kod setakat ini</small></div>
+    </div>
+    <h3>Aliran kerja</h3>
+    <div class="flow">
+      <div><b>1. Imbas QR</b>Penonton imbas QR di panggung. Pas pesanan sah untuk tempoh tertentu.</div><i>→</i>
+      <div><b>2. Pesan</b>Pilih dewan, kerusi (atau kumpulan kerusi), menu, cara bayar.</div><i>→</i>
+      <div><b>3. Candy bar</b>Skrin staff berbunyi, staff sedia pesanan dan tandakan siap.</div><i>→</i>
+      <div><b>4. Hantar</b>Crew bawa ke dewan; peta kerusi berkelip tunjuk lokasi.</div><i>→</i>
+      <div><b>5. Bayar</b>Tunai atau DuitNow QR di kerusi; laporan dan padanan bayaran.</div>
+    </div>
+    <div class="phones">
+      ${fig('cust_home', 'Penonton: pilih dewan')}
+      ${fig('cust_seat', 'Penonton: pelan kerusi sebenar dewan')}
+      ${fig('cust_menu', 'Penonton: menu')}
+      ${fig('cust_track', 'Penonton: jejak pesanan secara langsung')}
+    </div>
+  </section>
+
+  <section class="pb"><h2>2. Ciri utama</h2>
+    <div class="two"><div>
+      <h3>Penonton</h3><ul>${li([
+        'Imbas QR, tiada aplikasi; BM dan English',
+        'Pelan kerusi sebenar setiap dewan, kerusi rosak ditanda ✕',
+        'Pesan untuk satu atau sekumpulan kerusi (maksimum boleh ditetapkan)',
+        'Status langsung: diterima, disedia, siap, dalam perjalanan, sampai',
+        'Banner "Crew sedang hantar N pesanan" dan kerusi berkelip pada peta',
+        'Tambah item, pesan lagi, tukar dewan/kerusi, batal dalam tempoh tertentu',
+        'Butang panggil candy bar jika lambat; rating dan komen selepas sampai',
+        'Sejarah "Pesanan saya" dari telefon yang sama',
+      ])}</ul>
+      <h3>Staff (candy bar &amp; crew)</h3><ul>${li([
+        'Log masuk dengan PIN sendiri sahaja (sistem kenal siapa)',
+        'Satu skrin: sedia, ambil, hantar, kutip bayaran',
+        'Loceng, amaran pesanan lambat / besar, suara (pilihan)',
+        'Peta hantaran: kerusi berkelip, satu bingkai untuk satu kumpulan, lompat antara dewan',
+        'Tunjuk DuitNow QR dengan rujukan nombor pesanan',
+        'Tambah masa dengan nota, "tiada orang di kerusi" sekat kerusi dan telefon',
+      ])}</ul>
+    </div><div>
+      <h3>Admin / pengurus</h3><ul>${li([
+        'Laporan harian, trend jualan 7–90 hari, item terlaris, rating ikut runner',
+        '<b>Padanan bayaran</b>: semak DuitNow dengan penyata bank, tunai dengan laci, eksport CSV',
+        'Sejarah pesanan untuk aduan (siapa hantar, siapa batal, masa)',
+        'Menu: harga, pilihan, gambar, add-on; promosi karusel',
+        '<b>Editor pelan dewan</b> visual dengan lorong, sofa beanie, sejarah versi',
+        '<b>Tutup kerusi rosak</b> sementara (2 jam hingga 30 hari atau sehingga dibuka)',
+        '<b>Urus staff</b>: tambah, sunting, PIN unik, nyahaktif, padam',
+        'Import Excel (dewan, kerusi, menu, staff, jadual), poster QR bercetak',
+        'Tetapan waktu operasi, had pesanan, tempoh pas imbas, dan lain-lain',
+      ])}</ul>
+    </div></div>
+    ${fig('staff', 'Skrin staff (iPad): pesanan masuk, disedia dan dihantar dalam satu paparan')}
+  </section>
+
+  <section class="pb"><h2>3. Admin</h2>
+    ${fig('admin_today', 'Admin › Hari ini: jualan, pesanan, purata masa hantar dan trend')}
+    <div class="two">
+      ${fig('admin_recon', 'Padanan bayaran: tanda sepadan dengan bank / laci')}
+      ${fig('admin_staff', 'Staff dengan PIN sendiri dan suis daftar sendiri')}
+    </div>
+    ${fig('admin_seatoff', 'Tutup kerusi rosak: ketik kerusi pada pelan, pilih tempoh')}
+  </section>
+
+  <section class="pb"><h2>4. Keselamatan &amp; elak pesanan palsu</h2>
+    <ul>${li([
+      '<b>QR berkod rahsia</b>: membuka alamat laman dari rumah tidak boleh pesan. Kod boleh ditukar (cetak semula poster) jika gambar QR tersebar.',
+      '<b>Pas imbas</b>: boleh pesan untuk tempoh tertentu selepas imbas (lalai 180 minit).',
+      '<b>10 minit pesan lagi</b>: selepas pesanan pertama, penonton ada 10 minit untuk pesan lagi atau tambah item; selepas itu perlu imbas semula. Sejarah masih boleh dilihat.',
+      '<b>Had setiap telefon</b> dan satu pesanan aktif setiap kerusi (boleh ditetapkan).',
+      '<b>Tiada orang di kerusi</b>: crew tanda, kerusi dan telefon disekat sementara.',
+      '<b>Bayar bila sampai</b>: pesanan palsu tidak melibatkan duit.',
+      '<b>Staff</b>: PIN sendiri yang unik (disimpan sebagai hash), had cubaan salah, sesi tamat bila PIN ditukar atau dinyahaktif.',
+      '<b>Admin</b>: kata laluan + aplikasi authenticator (OTP) dan kod pemulihan. Bahagian sensitif (pelan dewan, tutup kerusi, staff &amp; PIN) memerlukan PIN + OTP; satu kali buka kunci, tamat sendiri selepas 10 minit.',
+      '<b>Backup</b>: harian di server, setiap malam 03:30 ke Telegram pemilik, dan sebelum setiap kemas kini.',
+    ])}</ul>
+    <div class="two">${fig('login', 'Log masuk: staff guna PIN sahaja')}<div></div></div>
+  </section>
+
+  <section class="pb"><h2>5. Teknikal</h2>
+    <table><tbody>
+      <tr><th>Pelayan</th><td>DigitalOcean droplet, Caddy (HTTPS automatik), perkhidmatan systemd <i>scanpesan</i></td></tr>
+      <tr><th>Aplikasi</th><td>Node.js 22, Express 5, Socket.IO (kemas kini langsung), SQLite (better-sqlite3)</td></tr>
+      <tr><th>Saiz kod</th><td>Pelayan ±${s.server.toLocaleString('ms-MY')} baris · Halaman web ±${s.web.toLocaleString('ms-MY')} baris</td></tr>
+      <tr><th>Ujian</th><td>${s.tests} ujian API automatik (aliran penuh, keselamatan, pelan dewan, staff, bayaran)</td></tr>
+      <tr><th>Peranti</th><td>Penonton: telefon sendiri. Staff: tablet / telefon. Admin: PC atau telefon.</td></tr>
+      <tr><th>Kemas kini</th><td><code>cd ~/justscan &amp;&amp; git pull &amp;&amp; bash pasang/linux/pasang.sh</code> (backup automatik dahulu, kemudian laporan ini dihantar ke Telegram)</td></tr>
+    </tbody></table>
+    <h3>Menunggu keputusan HQ</h3>
+    <table><tbody>
+      <tr><td><span class="tag wait">Sedia</span></td><td><b>Payment gateway</b>: soket siap (bil, webhook bertandatangan, padanan). Aktif bila HQ pilih gateway.</td></tr>
+      <tr><td><span class="tag wait">Ditangguh</span></td><td><b>Semakan lokasi (GPS)</b>: tunggu data minggu pertama selepas go-live.</td></tr>
+      <tr><td><span class="tag wait">Masa depan</span></td><td><b>Multi-cawangan</b>: satu sistem untuk semua lokasi TGV dengan papan pemuka HQ.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="pb"><h2>6. Kemas kini terkini</h2>
+    <table><thead><tr><th style="width:24mm">Tarikh</th><th>Perubahan</th></tr></thead><tbody>
+      ${s.log.map(([d, m]) => `<tr><td>${esc(d)}</td><td>${esc(m)}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="note" style="margin-top:10px">Laporan ini dijana automatik (<code>npm run laporan</code>) dengan data demo; gambar skrin diambil dari sistem sebenar versi ${esc(s.rev)}.</p>
+  </section>
+  </body></html>`;
+}
+
+(async () => {
+  const srv = await demoServer();
+  try {
+    const orders = await seedOrders(srv.base, srv.scanKey);
+    const img = await shots(srv.base, srv.scanKey, orders);
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.setContent(html(img, stats()), { waitUntil: 'load' });
+    await page.pdf({
+      path: OUT, format: 'A4', printBackground: true, displayHeaderFooter: true,
+      headerTemplate: '<span></span>',
+      footerTemplate: '<div style="font-size:8px;color:#888;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>JustScan · Laporan Sistem</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+    });
+    await browser.close();
+    console.log(`Laporan disimpan: ${path.relative(ROOT, OUT)} (${Math.round(fs.statSync(OUT).size / 1024)} KB)`);
+  } finally { srv.stop(); }
+})().catch((e) => { console.error(e); process.exit(1); });

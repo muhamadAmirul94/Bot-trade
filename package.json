@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "demo": "node scripts/demo.js",
     "stress": "node scripts/stress.js",
+    "laporan": "node scripts/laporan.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

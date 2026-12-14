@@ -170,14 +170,15 @@ case "${1:-}" in
   rclone) setup_rclone ;;
   sekarang|now) run_backup "${2:-}" ;;
   kemaskini)
-    # Dipanggil oleh pasang.sh selepas kemas kini: hantar fail (prompt sistem) + senarai perubahan ke Telegram.
+    # Dipanggil oleh pasang.sh selepas kemas kini: hantar fail (prompt sistem / laporan PDF) + senarai perubahan ke Telegram.
     [ "${MODE:-}" = telegram ] || { echo "Backup Telegram belum disediakan."; exit 1; }
     f="${2:-}"; [ -f "$f" ] || die "Tiada fail: $f"
     cap="${3:-}"; cap="${cap:0:1000}"
-    name="$(basename "$f" .md)_$(TZ=Asia/Kuala_Lumpur date +%Y-%m-%d_%H%M).md"
+    base="$(basename "$f")"; ext="${base##*.}"; [ "$ext" = "$base" ] && ext=txt
+    name="${base%.*}_$(TZ=Asia/Kuala_Lumpur date +%Y-%m-%d_%H%M).$ext"
     tg sendDocument -F "chat_id=${TG_CHAT}" -F "document=@$f;filename=$name" --form-string "caption=$cap" > /dev/null \
       || die "Gagal hantar ke Telegram."
-    echo "Prompt sistem dihantar ke Telegram ($name)." ;;
+    echo "Dihantar ke Telegram: $name" ;;
   status)
     echo "Cara     : ${MODE:-belum disediakan}"
     [ "${MODE:-}" = rclone ] && echo "Destinasi: $RCLONE_DEST"

@@ -216,7 +216,7 @@ echo "  Log sistem   : journalctl -u scanpesan -f"
 echo "  Mula semula  : sudo systemctl restart scanpesan"
 echo "  Pulih backup : sudo bash $APP/pasang/linux/pulih.sh fail-backup.db"
 
-# ---------- Hantar prompt sistem terkini ke bot Telegram (jika backup Telegram disediakan) ----------
+# ---------- Hantar prompt sistem + laporan PDF terkini ke bot Telegram (jika backup Telegram disediakan) ----------
 if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf && [ -f "$APP/docs/PROMPT_SISTEM.md" ]; then
   g() { git -c safe.directory='*' -C "$SRC" "$@" 2>/dev/null; }
   rev="$(g rev-parse --short HEAD || true)"
@@ -230,6 +230,13 @@ if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-
     [ -n "$log" ] && caption="$caption"$'\n\nKemas kini:\n'"$log"
     if bash "$APP/pasang/linux/backup-luar.sh" kemaskini "$APP/docs/PROMPT_SISTEM.md" "$caption"; then
       [ -n "$rev" ] && { mkdir -p /var/lib; echo "$rev" > "$state"; }
+      # Laporan sistem (PDF bergambar) sekali, jika ada dalam repo.
+      if [ -f "$APP/docs/Laporan_Sistem_JustScan.pdf" ]; then
+        cap2="📊 Laporan sistem JustScan (PDF) · versi ${rev:-?}"
+        [ -n "$log" ] && cap2="$cap2"$'\n\nKemas kini:\n'"$log"
+        bash "$APP/pasang/linux/backup-luar.sh" kemaskini "$APP/docs/Laporan_Sistem_JustScan.pdf" "$cap2" \
+          || echo "(Tak dapat hantar laporan PDF ke Telegram.)"
+      fi
     else
       echo "(Tak dapat hantar prompt ke Telegram. Sistem tetap dikemas kini.)"
     fi
