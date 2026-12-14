@@ -242,3 +242,16 @@ if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-
     fi
   fi
 fi
+# Video promo: hantar hanya bila fail video berubah (bukan setiap kemas kini).
+if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf && [ -f "$APP/docs/JustScan_Promo.mp4" ]; then
+  vstate=/var/lib/scanpesan-promo-sha
+  vsha="$(sha256sum "$APP/docs/JustScan_Promo.mp4" | cut -c1-16)"
+  if [ "$vsha" != "$(cat "$vstate" 2>/dev/null || true)" ]; then
+    vcap="🎬 Video promo JustScan · Scan & Pesan · versi $(git -c safe.directory='*' -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo ?)"
+    if bash "$APP/pasang/linux/backup-luar.sh" video "$APP/docs/JustScan_Promo.mp4" "$vcap"; then
+      mkdir -p /var/lib; echo "$vsha" > "$vstate"
+    else
+      echo "(Tak dapat hantar video promo ke Telegram.)"
+    fi
+  fi
+fi

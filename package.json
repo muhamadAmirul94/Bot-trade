@@ -9,6 +9,7 @@
     "demo": "node scripts/demo.js",
     "stress": "node scripts/stress.js",
     "laporan": "node scripts/laporan.js",
+    "promo": "node scripts/promo.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

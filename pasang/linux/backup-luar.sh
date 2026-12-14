@@ -7,7 +7,8 @@
 #   (pasang.sh juga hantar backup sebelum setiap kemas kini; backup malam 03:30 tetap berjalan)
 #   sudo bash pasang/linux/backup-luar.sh status      lihat tetapan, jadual dan hantaran terakhir
 #   sudo bash pasang/linux/backup-luar.sh buang       hentikan backup malam
-#   (pasang.sh juga hantar docs/PROMPT_SISTEM.md ke bot yang sama setiap kali ada kemas kini baru)
+#   (pasang.sh juga hantar docs/PROMPT_SISTEM.md + laporan PDF ke bot yang sama setiap kali ada kemas kini baru,
+#    dan video promo docs/JustScan_Promo.mp4 bila video itu berubah)
 #
 # Isi backup (satu fail .tar.gz):
 #   app.db         semua pesanan, menu, dewan, tetapan, laporan (salinan selamat walaupun sistem sedang jalan)
@@ -179,6 +180,14 @@ case "${1:-}" in
     tg sendDocument -F "chat_id=${TG_CHAT}" -F "document=@$f;filename=$name" --form-string "caption=$cap" > /dev/null \
       || die "Gagal hantar ke Telegram."
     echo "Dihantar ke Telegram: $name" ;;
+  video)
+    # Dipanggil oleh pasang.sh: hantar video promo (main terus dalam Telegram) bila fail video berubah.
+    [ "${MODE:-}" = telegram ] || { echo "Backup Telegram belum disediakan."; exit 1; }
+    f="${2:-}"; [ -f "$f" ] || die "Tiada fail: $f"
+    cap="${3:-}"; cap="${cap:0:1000}"
+    tg sendVideo --max-time 300 -F "chat_id=${TG_CHAT}" -F "video=@$f" -F "supports_streaming=true" \
+      -F "width=1080" -F "height=1920" --form-string "caption=$cap" > /dev/null || die "Gagal hantar video ke Telegram."
+    echo "Video promo dihantar ke Telegram." ;;
   status)
     echo "Cara     : ${MODE:-belum disediakan}"
     [ "${MODE:-}" = rclone ] && echo "Destinasi: $RCLONE_DEST"

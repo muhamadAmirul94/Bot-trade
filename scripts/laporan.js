@@ -24,8 +24,10 @@ const OUTS = {
 
 let chromium, devices;
 try { ({ chromium, devices } = require('playwright')); } catch {
-  console.error('Playwright tiada. Jalankan di mesin pembangunan: npm i -D playwright && npx playwright install chromium');
-  process.exit(1);
+  if (require.main === module) {
+    console.error('Playwright tiada. Jalankan di mesin pembangunan: npm i -D playwright && npx playwright install chromium');
+    process.exit(1);
+  }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -382,7 +384,9 @@ function html(img, s, lang) {
   </body></html>`;
 }
 
-(async () => {
+module.exports = { demoServer, seedOrders, client, sleep };
+
+if (require.main === module) (async () => {
   const srv = await demoServer();
   try {
     const orders = await seedOrders(srv.base, srv.scanKey);

@@ -123,6 +123,8 @@ Setiap kali `pasang.sh` dijalankan dengan kod baru, `docs/PROMPT_SISTEM.md` (pro
 
 Laporan PDF dijana dengan `npm run laporan` (perlu Chromium + Playwright, jadi jalankan di mesin pembangunan, bukan server). Skrip buka server demo sementara, ambil gambar skrin penonton, staff dan admin, dan cetak laporan A4 BM: ringkasan, aliran kerja, ciri, keselamatan, teknikal dan senarai kemas kini terkini. Jana semula sebelum commit setiap ciri baru.
 
+Video promo menegak (1080×1920, ~39 saat, ada muzik latar) dijana dengan `npm run promo` (perlu Chromium + Playwright + ffmpeg) ke `docs/JustScan_Promo.mp4`, guna gambar skrin sebenar sistem: masalah → imbas QR → pilih kerusi → menu → jejak → skrin staff → admin → justscan.my. Sesuai untuk TikTok, Instagram Reels, WhatsApp status atau ditunjuk kepada HQ. `pasang.sh` hantar video ini ke bot Telegram yang sama **hanya bila video berubah** (bukan setiap kemas kini).
+
 Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo bash /opt/scanpesan/pasang/linux/pulih.sh justscan-backup-....tar.gz`. Pangkalan data, gambar menu dan QR DuitNow dipulihkan sekali.
 
 ## Tetapan (environment variables)

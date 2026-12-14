@@ -375,6 +375,12 @@ dibuktikan dengan token pesanan (`safeEqual`).
   staff (iPad) dan admin (PC) dengan Chromium/Playwright, kemudian cetak A4 (kulit, ringkasan + aliran, ciri, admin,
   keselamatan, teknikal + "menunggu HQ", 25 commit terkini). Server tidak ada Chromium, jadi PDF dijana di mesin
   pembangunan dan di-commit; server hanya hantar fail yang ada dalam repo.
+- **Video promo** `docs/JustScan_Promo.mp4` (1080×1920, ~39 s, H.264 + AAC) dijana oleh `npm run promo`
+  (`scripts/promo.js`, guna `demoServer`/`seedOrders` dari `scripts/laporan.js`): ambil gambar skrin sebenar, susun
+  9 babak animasi dalam satu halaman HTML yang masanya dikawal `render(t)`, tangkap 30 bingkai/saat, muzik latar
+  disintesis sendiri (numpy, tiada hak cipta), gabung dengan ffmpeg. `pasang.sh` hantar video melalui
+  `backup-luar.sh video` (sendVideo) hanya bila sha256 video berubah (`/var/lib/scanpesan-promo-sha`).
+  Jana semula video hanya bila rupa sistem banyak berubah (fail besar, elak commit setiap kali).
 - Setiap kali `pasang.sh` dijalankan (kemas kini), backup penuh dihantar ke bot yang sama **sebelum** kod baru
   disalin (caption "🛠️ Backup sebelum kemas kini (ke versi <rev>)"). Jika gagal, kemas kini tetap diteruskan.
   Backup malam 03:30 (`scanpesan-backup.timer`) tidak disentuh dan kekal berjalan.
