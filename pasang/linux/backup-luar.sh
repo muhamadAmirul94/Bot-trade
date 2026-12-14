@@ -167,7 +167,10 @@ EOT
 }
 
 case "${1:-}" in
-  telegram) setup_telegram ;;
+  telegram)
+    setup_telegram
+    # Bot yang sama juga beri amaran bila sistem bermasalah.
+    [ -f "$APP/pasang/linux/pantau.sh" ] && APP="$APP" bash "$APP/pasang/linux/pantau.sh" pasang || true ;;
   rclone) setup_rclone ;;
   sekarang|now) run_backup "${2:-}" ;;
   kemaskini)

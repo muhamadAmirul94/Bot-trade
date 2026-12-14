@@ -127,6 +127,27 @@ Video promo menegak (1080×1920, ~39 saat, ada muzik latar) dijana dengan `npm r
 
 Video promo **untuk pelanggan** (`npm run promo:pelanggan` → `docs/JustScan_Promo_Pelanggan.mp4`, 1080×1920, ~37 saat) hanya tunjuk aliran penonton guna gambar skrin telefon sebenar dari justscan.my dan gambar combo sebenar: lapar tengah wayang → imbas QR di kerusi → menu penuh → combo dari RM20 → tambah item → bayar bila sampai (DuitNow / tunai) → crew hantar terus ke kerusi → justscan.my. Gambar sumber dalam `docs/promo-src/` (status bar, notifikasi dan nama sebenar sudah dibuang); ganti fail dengan nama sama untuk kemas kini gambar. Dihantar ke Telegram dengan cara yang sama (hanya bila video berubah).
 
+### Amaran Telegram (pemantauan)
+
+Bot Telegram yang sama juga jadi **pemantau sistem**. `pasang/linux/pantau.sh` jalan setiap minit (systemd timer `scanpesan-pantau.timer`, dihidupkan automatik oleh `pasang.sh` / `backup-luar.sh telegram`) dan hantar mesej:
+
+| | Bila |
+|---|---|
+| 🔴 Kritikal | Sistem tidak menjawab 2 minit (restart automatik pada minit ke-3), Caddy/HTTPS mati, laman tidak boleh dibuka dari internet, pesanan baru tidak disentuh candy bar > 3 minit, pesanan menunggu tapi tiada skrin staff terbuka, ≥ 5 ralat sistem dalam 5 minit, disk ≥ 90% |
+| 🟠 Amaran | ≥ 3 pesanan lewat, ≥ 10 PIN/kata laluan salah dalam 15 minit, ≥ 25 cubaan pesan tanpa imbas QR dalam 10 minit, ≥ 5 pesanan ditolak (dapur penuh), sijil HTTPS < 14 hari, RAM < 8%, disk ≥ 80%, backup malam > 26 jam |
+| ⚠️ Sekali | Sistem crash dan hidup semula sendiri (dengan ralat terakhir) |
+| ⏰ / ✅ | Peringatan setiap 15 minit (kritikal) / 60 minit (amaran) jika masih berlaku; "Selesai" bila pulih |
+| 📊 | Ringkasan 24 jam setiap 02:30 pagi (pesanan, jualan, purata masa hantar, lewat) |
+
+```bash
+sudo bash /opt/scanpesan/pasang/linux/pantau.sh uji         # hantar mesej ujian + keadaan semasa
+sudo bash /opt/scanpesan/pasang/linux/pantau.sh status      # lihat masalah semasa di skrin
+sudo bash /opt/scanpesan/pasang/linux/pantau.sh senyap 60   # senyap 60 minit (penyelenggaraan)
+sudo bash /opt/scanpesan/pasang/linux/pantau.sh buang       # hentikan
+```
+
+App tidak pegang token Telegram: ia hanya kira masalah operasi di `GET /api/health/detail` (hanya dari server sendiri, bukan melalui Caddy, dengan kunci `data/health.key`). `GET /api/health` awam pulang `{ ok: true }` sahaja.
+
 Pulih dari fail itu (server sama atau server baru selepas `pasang.sh`): `sudo bash /opt/scanpesan/pasang/linux/pulih.sh justscan-backup-....tar.gz`. Pangkalan data, gambar menu dan QR DuitNow dipulihkan sekali.
 
 ## Tetapan (environment variables)

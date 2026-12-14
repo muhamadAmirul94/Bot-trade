@@ -390,6 +390,26 @@ dibuktikan dengan token pesanan (`safeEqual`).
   disalin (caption "🛠️ Backup sebelum kemas kini (ke versi <rev>)"). Jika gagal, kemas kini tetap diteruskan.
   Backup malam 03:30 (`scanpesan-backup.timer`) tidak disentuh dan kekal berjalan.
 
+### Pemantauan & amaran Telegram
+
+- `server/health.js`: `createMonitor()` kira peristiwa dalam ingatan (ralat 500 dari `wrap`/middleware ralat,
+  PIN/kata laluan salah dari `failed()` dan login staff, `scan_required`, RuleError `busy`). `report(db, io, mon)`
+  pulang `{ ok, cinema, staffScreens, issues: [{level: kritikal|amaran, key, text}], summary }`. Ambang dalam `T`:
+  pesanan `new` > 3 min (`stuck`), pesanan menunggu > 1 min tanpa socket bilik `staff` (`nostaff`), ≥ 3 lewat
+  (`late`, sasaran `target_minutes` + `extra_minutes`), ≥ 5 ralat/5 min (`errors`), ≥ 10 login salah/15 min
+  (`login`), ≥ 25 tanpa imbas/10 min (`noscan`), ≥ 5 `busy`/10 min (`busy`).
+- `GET /api/health` awam `{ok:true}`; `GET /api/health/detail` hanya loopback + tiada `X-Forwarded-For` + header
+  `x-health-key` = `data/health.key` (dicipta automatik, chmod 600); selain itu 404.
+- `pasang/linux/pantau.sh` (root, `scanpesan-pantau.timer` setiap minit, saat :30): tambah semakan sistem (app
+  tidak menjawab 2 min → kritikal, minit ke-3 `systemctl restart`; NRestarts naik → mesej crash sekali; Caddy;
+  `PUBLIC_URL/api/health` setiap 5 min; sijil < 14 hari; disk; RAM; baris `OK` terakhir dalam
+  `/var/log/scanpesan-backup.log` > 26 jam). Keadaan dalam `/var/lib/scanpesan-pantau/k_<kunci>`
+  (`sejak|terakhir|tahap|teks`): baru → 🔴/🟠, peringatan 15 min (kritikal) / 60 min (amaran), hilang → ✅
+  Selesai. Semua dalam satu mesej setiap pusingan; keadaan disimpan hanya selepas Telegram berjaya. Ringkasan
+  24 jam sekali sehari selepas 02:30. `pasang.sh` sentuh `/run/scanpesan-updating` semasa restart (tiada amaran
+  palsu) dan pasang timer jika MODE=telegram. Arahan: `pantau.sh uji | status | senyap <min> | buang`.
+  Ujian tempatan: `PANTAU_DRY=1 PANTAU_STATE=<dir> PANTAU_CONF=/dev/null APP=<dir> bash pantau.sh`.
+
 ## 14. Prestasi (diuji 11 Dis 2026)
 
 300 penonton memilih serentak + 300 pesanan dalam 20 saat + 26 skrin staff: 300/300 berjaya, 0 ralat, 95%

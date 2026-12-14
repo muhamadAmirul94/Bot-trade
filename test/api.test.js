@@ -1826,3 +1826,38 @@ test('admin padam staff: tanpa sejarah dipadam terus, ada sejarah disembunyikan,
   const adm = env.db.prepare("INSERT INTO staff (name, role) VALUES ('Boss', 'admin')").run().lastInsertRowid;
   assert.equal((await admin('DELETE', `/api/admin/staff/${adm}`)).status, 400);
 });
+
+test('kesihatan: /api/health awam ringkas, butiran hanya tempatan dengan kunci, kesan pesanan tersangkut dan cubaan PIN', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-h-'));
+  const env = await setup({ dataDir });
+  t.after(env.close);
+  const c = env.client();
+  let r = await c('GET', '/api/health');
+  assert.deepEqual(r.body, { ok: true });
+  const key = fs.readFileSync(path.join(dataDir, 'health.key'), 'utf8').trim();
+  assert.ok(key.length >= 32);
+  const detail = (headers) => fetch(env.base + '/api/health/detail', { headers }).then(async (x) => ({ status: x.status, body: await x.json() }));
+  assert.equal((await detail({})).status, 404);
+  assert.equal((await detail({ 'x-health-key': 'salah'.padEnd(key.length, 'x') })).status, 404);
+  assert.equal((await detail({ 'x-health-key': key, 'x-forwarded-for': '1.2.3.4' })).status, 404); // melalui Caddy
+  r = await detail({ 'x-health-key': key });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ok, true);
+  assert.deepEqual(r.body.issues, []);
+
+  // Pesanan baru tidak disentuh 5 minit + tiada skrin staff terbuka.
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s3 = (await c('GET', '/api/public/showings')).body.find((s) => s.hall_code === 'D3');
+  const o = (await c('POST', '/api/public/orders', { showingId: s3.id, seat: 'A2', items: [{ code: 'P01', qty: 1 }], payment: 'cash' })).body;
+  env.db.prepare('UPDATE orders SET created_at = ? WHERE id = ?').run(NOW.getTime() - 5 * 60000, o.id);
+  // Cubaan PIN salah berulang.
+  for (let i = 0; i < 10; i++) await env.client()('POST', '/api/auth/login', { role: 'runner', pin: '000000' });
+  r = await detail({ 'x-health-key': key });
+  assert.equal(r.body.ok, false);
+  const keys = r.body.issues.map((i) => i.key).sort();
+  assert.deepEqual(keys, ['login', 'nostaff', 'stuck']);
+  assert.match(r.body.issues.find((i) => i.key === 'stuck').text, /D3 A2/);
+  assert.match(r.body.summary, /Pesanan: 1/);
+});

@@ -103,6 +103,7 @@ Environment=NODE_ENV=production
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
+touch /run/scanpesan-updating   # pemantau Telegram: jangan bising semasa restart kemas kini
 systemctl enable --now scanpesan
 systemctl restart scanpesan
 sleep 2
@@ -215,6 +216,13 @@ echo "Arahan berguna:"
 echo "  Log sistem   : journalctl -u scanpesan -f"
 echo "  Mula semula  : sudo systemctl restart scanpesan"
 echo "  Pulih backup : sudo bash $APP/pasang/linux/pulih.sh fail-backup.db"
+
+# ---------- Pemantauan: amaran Telegram bila sistem bermasalah ----------
+rm -f /run/scanpesan-updating
+if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf; then
+  bash "$APP/pasang/linux/pantau.sh" pasang --senyap || echo "(Pemantauan Telegram tidak dapat dihidupkan.)"
+  echo "  Pemantauan   : sudo bash $APP/pasang/linux/pantau.sh status   (uji: ... pantau.sh uji)"
+fi
 
 # ---------- Hantar prompt sistem + laporan PDF terkini ke bot Telegram (jika backup Telegram disediakan) ----------
 if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf && [ -f "$APP/docs/PROMPT_SISTEM.md" ]; then

@@ -14,6 +14,7 @@ const Pay = require('./payments');
 const L = require('./logic');
 const { translateError } = require('./i18n');
 const { importWorkbook } = require('./importExcel');
+const Health = require('./health');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const TEMPLATE = path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx');
@@ -64,12 +65,18 @@ function createApp(config) {
     try {
       await fn(req, res);
     } catch (e) {
-      if (e instanceof L.RuleError) return res.status(400).json({ error: e.message, code: e.code, params: e.params || undefined });
+      if (e instanceof L.RuleError) {
+        if (e.code === 'busy') mon.busy();
+        return res.status(400).json({ error: e.message, code: e.code, params: e.params || undefined });
+      }
       console.error(e);
+      mon.error(e && e.message);
       res.status(500).json({ error: 'Ralat sistem. Sila cuba lagi.' });
     }
   };
   const user = (req) => (req.session && req.session.user) || null;
+  // Kaunter untuk amaran Telegram (lihat server/health.js dan pasang/linux/pantau.sh).
+  const mon = Health.createMonitor();
   const sec = adminSecurity(db, config.adminPin);
   const secLimit = limiter(5, 15 * 60 * 1000);
   // PIN staff: had 10 cubaan salah setiap 15 minit bagi setiap alamat IP.
@@ -93,7 +100,7 @@ function createApp(config) {
     if (m) res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
     return !!m;
   };
-  const failed = (req) => secLimit.fail(ipOf(req), now().getTime());
+  const failed = (req) => { mon.loginFail(ipOf(req)); return secLimit.fail(ipOf(req), now().getTime()); };
   const staffVer = db.prepare('SELECT active, sver FROM staff WHERE id = ?');
   const requireRole = (...roles) => (req, res, next) => {
     const u = user(req);
@@ -243,7 +250,7 @@ function createApp(config) {
     const w = getSettings(db).reorder_window_minutes;
     if (passMins() > 0 && w > 0 && !req.session.cap) req.session.cap = now().getTime() + w * 60000;
   };
-  const scanRequired = (res) => res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
+  const scanRequired = (res) => mon.noScan() || res.status(403).json({ error: 'Sila imbas QR di panggung untuk membuat pesanan.', code: 'scan_required' });
   app.get('/', (req, res, next) => {
     if (!req.query.k) return next();
     if (safeEqual(String(req.query.k), getScanKey(db))) {
@@ -452,7 +459,7 @@ function createApp(config) {
       const m = staffLimit.blocked(ip, now().getTime());
       if (m) return res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
       const p = String(pin || '').trim();
-      const fail = () => { staffLimit.fail(ip, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); };
+      const fail = () => { mon.loginFail(ip); staffLimit.fail(ip, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); };
       const done = (s) => {
         if (s.role !== role) db.prepare('UPDATE staff SET role = ? WHERE id = ?').run(role, s.id);
         staffLimit.ok(ip);
@@ -502,7 +509,7 @@ function createApp(config) {
       const m = staffLimit.blocked(key, now().getTime());
       if (m) return res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
       const ok = s.pin_hash ? checkPass(String(pin || ''), s.pin_hash) : safeEqual(pin || '', config.staffPin);
-      if (!ok) { staffLimit.fail(key, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); }
+      if (!ok) { mon.loginFail(ipOf(req)); staffLimit.fail(key, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); }
       staffLimit.ok(key);
     }
     req.session.user = { staffId: s.id, name: s.name, role: s.role };
@@ -1230,6 +1237,19 @@ function createApp(config) {
     res.send(svg);
   }));
 
+  // Kesihatan: awam = ringkas sahaja. Butiran (masalah semasa) hanya untuk pantau.sh di server yang sama:
+  // mesti dari loopback, bukan melalui Caddy (tiada X-Forwarded-For), dan bawa kunci data/health.key.
+  const hKey = Health.healthKey(dataDir);
+  api.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true }));
+  api.get('/health/detail', wrap(async (req, res) => {
+    const a = req.socket.remoteAddress || '';
+    const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+    const k = String(req.get('x-health-key') || '');
+    const okKey = k.length === hKey.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(hKey));
+    if (!local || req.get('x-forwarded-for') || !okKey) return res.status(404).json({ error: 'Tidak dijumpai.' });
+    res.set('Cache-Control', 'no-store').json(Health.report(db, io, mon, now()));
+  }));
+
   api.use('/admin', admin);
   app.use('/api', api);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
@@ -1237,7 +1257,7 @@ function createApp(config) {
   // eslint-disable-next-line no-unused-vars
   app.use('/api', (err, req, res, next) => {
     const st = Number(err.status || err.statusCode) || 500;
-    if (st >= 500) console.error(err);
+    if (st >= 500) { console.error(err); mon.error(err && err.message); }
     res.status(st).json({ error: st === 413 ? 'Fail terlalu besar.' : st < 500 ? 'Permintaan tidak sah.' : 'Ralat sistem. Sila cuba lagi.' });
   });
 
