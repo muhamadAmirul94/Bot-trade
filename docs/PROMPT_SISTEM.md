@@ -368,8 +368,9 @@ dibuktikan dengan token pesanan (`safeEqual`).
 - Setiap kali `pasang.sh` dijalankan dengan kod baru, fail prompt ini (`docs/PROMPT_SISTEM.md`) + senarai commit
   baru dihantar ke bot Telegram yang sama (`backup-luar.sh kemaskini`). Versi terakhir dihantar disimpan dalam
   `/var/lib/scanpesan-prompt-rev`; jalankan semula tanpa kod baru = tidak dihantar.
-- Bersama prompt itu, **laporan sistem PDF bergambar** `docs/Laporan_Sistem_JustScan.pdf` turut dihantar (caption
-  "📊 Laporan sistem JustScan (PDF)" + senarai perubahan). PDF dijana oleh `npm run laporan` (`scripts/laporan.js`):
+- Bersama prompt itu, **laporan sistem PDF bergambar** dalam dua versi turut dihantar: BM
+  `docs/Laporan_Sistem_JustScan.pdf` dan English `docs/JustScan_System_Report_EN.pdf` (caption "📊 ..." + senarai perubahan;
+  gambar skrin versi English diambil dengan antara muka English). PDF dijana oleh `npm run laporan` (`scripts/laporan.js`):
   buka server demo sementara (Setup_Wayang.xlsx, staff & pesanan contoh), ambil gambar skrin penonton (iPhone),
   staff (iPad) dan admin (PC) dengan Chromium/Playwright, kemudian cetak A4 (kulit, ringkasan + aliran, ciri, admin,
   keselamatan, teknikal + "menunggu HQ", 25 commit terkini). Server tidak ada Chromium, jadi PDF dijana di mesin

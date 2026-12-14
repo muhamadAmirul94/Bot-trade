@@ -230,13 +230,13 @@ if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-
     [ -n "$log" ] && caption="$caption"$'\n\nKemas kini:\n'"$log"
     if bash "$APP/pasang/linux/backup-luar.sh" kemaskini "$APP/docs/PROMPT_SISTEM.md" "$caption"; then
       [ -n "$rev" ] && { mkdir -p /var/lib; echo "$rev" > "$state"; }
-      # Laporan sistem (PDF bergambar) sekali, jika ada dalam repo.
-      if [ -f "$APP/docs/Laporan_Sistem_JustScan.pdf" ]; then
-        cap2="📊 Laporan sistem JustScan (PDF) · versi ${rev:-?}"
+      # Laporan sistem (PDF bergambar), versi BM dan English, jika ada dalam repo.
+      for pdf in "Laporan_Sistem_JustScan.pdf|📊 Laporan sistem JustScan (BM)" "JustScan_System_Report_EN.pdf|📊 JustScan system report (English)"; do
+        f="$APP/docs/${pdf%%|*}"; [ -f "$f" ] || continue
+        cap2="${pdf#*|} · versi ${rev:-?}"
         [ -n "$log" ] && cap2="$cap2"$'\n\nKemas kini:\n'"$log"
-        bash "$APP/pasang/linux/backup-luar.sh" kemaskini "$APP/docs/Laporan_Sistem_JustScan.pdf" "$cap2" \
-          || echo "(Tak dapat hantar laporan PDF ke Telegram.)"
-      fi
+        bash "$APP/pasang/linux/backup-luar.sh" kemaskini "$f" "$cap2" || echo "(Tak dapat hantar ${pdf%%|*} ke Telegram.)"
+      done
     else
       echo "(Tak dapat hantar prompt ke Telegram. Sistem tetap dikemas kini.)"
     fi

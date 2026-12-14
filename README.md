@@ -119,7 +119,7 @@ sudo bash /opt/scanpesan/pasang/linux/backup-luar.sh status     # jadual + hanta
 
 Setiap kali `pasang.sh` dijalankan (update/upgrade), satu backup penuh dihantar dahulu **sebelum** kod baru dipasang (caption "🛠️ Backup sebelum kemas kini"), jadi data boleh dipulihkan jika update bermasalah. Backup malam 3:30 pagi tetap berjalan seperti biasa.
 
-Setiap kali `pasang.sh` dijalankan dengan kod baru, `docs/PROMPT_SISTEM.md` (prompt penuh sistem untuk AI) dan senarai perubahan baru turut dihantar ke bot Telegram yang sama, bersama **laporan sistem PDF bergambar** (`docs/Laporan_Sistem_JustScan.pdf`).
+Setiap kali `pasang.sh` dijalankan dengan kod baru, `docs/PROMPT_SISTEM.md` (prompt penuh sistem untuk AI) dan senarai perubahan baru turut dihantar ke bot Telegram yang sama, bersama **laporan sistem PDF bergambar** dalam dua versi: BM (`docs/Laporan_Sistem_JustScan.pdf`) dan English (`docs/JustScan_System_Report_EN.pdf`).
 
 Laporan PDF dijana dengan `npm run laporan` (perlu Chromium + Playwright, jadi jalankan di mesin pembangunan, bukan server). Skrip buka server demo sementara, ambil gambar skrin penonton, staff dan admin, dan cetak laporan A4 BM: ringkasan, aliran kerja, ciri, keselamatan, teknikal dan senarai kemas kini terkini. Jana semula sebelum commit setiap ciri baru.
 

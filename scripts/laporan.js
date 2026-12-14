@@ -1,4 +1,5 @@
-// Jana laporan sistem (PDF) dengan gambar skrin sebenar: docs/Laporan_Sistem_JustScan.pdf
+// Jana laporan sistem (PDF) dengan gambar skrin sebenar, dua versi:
+//   docs/Laporan_Sistem_JustScan.pdf (BM) dan docs/JustScan_System_Report_EN.pdf (English)
 //
 //   npm run laporan
 //
@@ -16,7 +17,10 @@ const crypto = require('crypto');
 const { spawn, execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'docs', 'Laporan_Sistem_JustScan.pdf');
+const OUTS = {
+  ms: { file: path.join(ROOT, 'docs', 'Laporan_Sistem_JustScan.pdf'), foot: 'JustScan · Laporan Sistem' },
+  en: { file: path.join(ROOT, 'docs', 'JustScan_System_Report_EN.pdf'), foot: 'JustScan · System Report' },
+};
 
 let chromium, devices;
 try { ({ chromium, devices } = require('playwright')); } catch {
@@ -96,10 +100,11 @@ async function seedOrders(base, scanKey) {
   return out;
 }
 
-async function shots(base, scanKey, orders) {
+async function shots(base, scanKey, orders, lang) {
   const browser = await chromium.launch();
   const img = {};
-  const ms = async (ctx) => { await ctx.addInitScript(() => { try { localStorage.setItem('sp_lang', '"ms"'); } catch { /* */ } }); return ctx; };
+  // Bahasa antara muka ikut versi laporan.
+  const ms = async (ctx) => { await ctx.addInitScript((l) => { try { localStorage.setItem('sp_lang', JSON.stringify(l)); } catch { /* */ } }, lang); return ctx; };
   const snap = async (page, name, opts = {}) => {
     const buf = await (opts.el ? page.locator(opts.el).first().screenshot({ type: 'jpeg', quality: 78 }) : page.screenshot({ type: 'jpeg', quality: 78, fullPage: !!opts.full }));
     img[name] = `data:image/jpeg;base64,${buf.toString('base64')}`;
@@ -170,12 +175,14 @@ function stats() {
   };
 }
 
-function html(img, s) {
-  const today = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+function html(img, s, lang) {
+  const en = lang === 'en';
+  const L = (ms, eng) => (en ? eng : ms);
+  const today = new Date().toLocaleDateString(en ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+  const num = (n) => n.toLocaleString(en ? 'en-MY' : 'ms-MY');
   const fig = (k, cap, cls = '') => (img[k] ? `<figure class="${cls}"><img src="${img[k]}" alt=""><figcaption>${cap}</figcaption></figure>` : '');
   const li = (a) => a.map((x) => `<li>${x}</li>`).join('');
-  return `<!doctype html><html lang="ms"><head><meta charset="utf-8"><style>
-  @page { size: A4; margin: 16mm 15mm 18mm; }
+  return `<!doctype html><html lang="${en ? 'en' : 'ms'}"><head><meta charset="utf-8"><style>  @page { size: A4; margin: 16mm 15mm 18mm; }
   * { box-sizing: border-box; }
   body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1d1a1c; font-size: 10.5pt; line-height: 1.5; margin: 0; }
   h1 { font-size: 30pt; margin: 0 0 6px; letter-spacing: -.5px; }
@@ -215,45 +222,56 @@ function html(img, s) {
   </style></head><body>
 
   <div class="cover">
-    <div><div class="pop">🍿</div><div class="kick">LAPORAN SISTEM</div><h1>JustScan · Scan &amp; Pesan</h1>
-      <p>Sistem pesan makanan dan minuman dari kerusi panggung wayang: penonton imbas QR, pesan, dan crew hantar terus ke kerusi. Laporan ini merangkum fungsi, gambar skrin, keselamatan, teknikal dan kemas kini terkini.</p></div>
+    <div><div class="pop">🍿</div><div class="kick">${L('LAPORAN SISTEM', 'SYSTEM REPORT')}</div><h1>JustScan · Scan &amp; Pesan</h1>
+      <p>${L('Sistem pesan makanan dan minuman dari kerusi panggung wayang: penonton imbas QR, pesan, dan crew hantar terus ke kerusi. Laporan ini merangkum fungsi, gambar skrin, keselamatan, teknikal dan kemas kini terkini.',
+        'In-seat food and drink ordering for cinemas: moviegoers scan a QR code, order, and the crew delivers straight to their seat. This report covers features, screenshots, security, technical details and recent updates.')}</p></div>
     <div class="meta">
-      <div><small>Lokasi</small><b>TGV Taiping</b></div>
-      <div><small>Tarikh laporan</small><b>${esc(today)}</b></div>
-      <div><small>Versi</small><b>${esc(s.rev)}</b></div>
-      <div><small>Laman</small><b>justscan.my</b></div>
-      <div><small>Go-live</small><b>17 Disember 2026</b></div>
-      <div><small>Ujian automatik</small><b>${s.tests} ujian</b></div>
+      <div><small>${L('Lokasi', 'Location')}</small><b>TGV Taiping</b></div>
+      <div><small>${L('Tarikh laporan', 'Report date')}</small><b>${esc(today)}</b></div>
+      <div><small>${L('Versi', 'Version')}</small><b>${esc(s.rev)}</b></div>
+      <div><small>${L('Laman', 'Website')}</small><b>justscan.my</b></div>
+      <div><small>Go-live</small><b>${L('17 Disember 2026', '17 December 2026')}</b></div>
+      <div><small>${L('Ujian automatik', 'Automated tests')}</small><b>${s.tests} ${L('ujian', 'tests')}</b></div>
     </div>
   </div>
 
-  <section class="pb"><h2>1. Ringkasan</h2>
-    <p>Penonton dalam dewan gelap tidak mahu keluar dan terlepas filem untuk beli popcorn atau air. JustScan menyelesaikannya: <b>imbas QR di kerusi atau poster, pilih dewan dan kerusi, pesan, dan makanan dihantar ke kerusi</b>. Tiada aplikasi perlu dimuat turun dan tiada akaun perlu didaftar. Bayaran tunai atau DuitNow QR semasa makanan sampai.</p>
+  <section class="pb"><h2>1. ${L('Ringkasan', 'Summary')}</h2>
+    <p>${L('Penonton dalam dewan gelap tidak mahu keluar dan terlepas filem untuk beli popcorn atau air. JustScan menyelesaikannya: <b>imbas QR di kerusi atau poster, pilih dewan dan kerusi, pesan, dan makanan dihantar ke kerusi</b>. Tiada aplikasi perlu dimuat turun dan tiada akaun perlu didaftar. Bayaran tunai atau DuitNow QR semasa makanan sampai.',
+      'Moviegoers in a dark hall do not want to step out and miss the film just to buy popcorn or a drink. JustScan solves this: <b>scan the QR code on the seat or poster, pick the hall and seat, order, and the food is delivered to the seat</b>. No app to download and no account to register. Pay by cash or DuitNow QR when the food arrives.')}</p>
     <div class="kpi">
-      <div><b>3</b><small>Peranan: penonton, staff, admin</small></div>
-      <div><b>2</b><small>Bahasa: BM dan English</small></div>
-      <div><b>${s.tests}</b><small>Ujian automatik (lulus)</small></div>
-      <div><b>${s.commits}</b><small>Kemas kini kod setakat ini</small></div>
+      <div><b>3</b><small>${L('Peranan: penonton, staff, admin', 'Roles: moviegoer, staff, admin')}</small></div>
+      <div><b>2</b><small>${L('Bahasa: BM dan English', 'Languages: Malay and English')}</small></div>
+      <div><b>${s.tests}</b><small>${L('Ujian automatik (lulus)', 'Automated tests (passing)')}</small></div>
+      <div><b>${s.commits}</b><small>${L('Kemas kini kod setakat ini', 'Code updates so far')}</small></div>
     </div>
-    <h3>Aliran kerja</h3>
+    <h3>${L('Aliran kerja', 'Workflow')}</h3>
     <div class="flow">
-      <div><b>1. Imbas QR</b>Penonton imbas QR di panggung. Pas pesanan sah untuk tempoh tertentu.</div><i>→</i>
-      <div><b>2. Pesan</b>Pilih dewan, kerusi (atau kumpulan kerusi), menu, cara bayar.</div><i>→</i>
-      <div><b>3. Candy bar</b>Skrin staff berbunyi, staff sedia pesanan dan tandakan siap.</div><i>→</i>
-      <div><b>4. Hantar</b>Crew bawa ke dewan; peta kerusi berkelip tunjuk lokasi.</div><i>→</i>
-      <div><b>5. Bayar</b>Tunai atau DuitNow QR di kerusi; laporan dan padanan bayaran.</div>
+      <div><b>1. ${L('Imbas QR', 'Scan QR')}</b>${L('Penonton imbas QR di panggung. Pas pesanan sah untuk tempoh tertentu.', 'Moviegoer scans the QR in the cinema. The order pass is valid for a set time.')}</div><i>→</i>
+      <div><b>2. ${L('Pesan', 'Order')}</b>${L('Pilih dewan, kerusi (atau kumpulan kerusi), menu, cara bayar.', 'Pick hall, seat (or a group of seats), menu and payment method.')}</div><i>→</i>
+      <div><b>3. Candy bar</b>${L('Skrin staff berbunyi, staff sedia pesanan dan tandakan siap.', 'Staff screen chimes; staff prepare the order and mark it ready.')}</div><i>→</i>
+      <div><b>4. ${L('Hantar', 'Deliver')}</b>${L('Crew bawa ke dewan; peta kerusi berkelip tunjuk lokasi.', 'Crew carries it to the hall; a blinking seat map shows where.')}</div><i>→</i>
+      <div><b>5. ${L('Bayar', 'Pay')}</b>${L('Tunai atau DuitNow QR di kerusi; laporan dan padanan bayaran.', 'Cash or DuitNow QR at the seat; reports and payment reconciliation.')}</div>
     </div>
     <div class="phones">
-      ${fig('cust_home', 'Penonton: pilih dewan')}
-      ${fig('cust_seat', 'Penonton: pelan kerusi sebenar dewan')}
-      ${fig('cust_menu', 'Penonton: menu')}
-      ${fig('cust_track', 'Penonton: jejak pesanan secara langsung')}
+      ${fig('cust_home', L('Penonton: pilih dewan', 'Moviegoer: choose hall'))}
+      ${fig('cust_seat', L('Penonton: pelan kerusi sebenar dewan', "Moviegoer: the hall's real seat plan"))}
+      ${fig('cust_menu', L('Penonton: menu', 'Moviegoer: menu'))}
+      ${fig('cust_track', L('Penonton: jejak pesanan secara langsung', 'Moviegoer: live order tracking'))}
     </div>
   </section>
 
-  <section class="pb"><h2>2. Ciri utama</h2>
+  <section class="pb"><h2>2. ${L('Ciri utama', 'Key features')}</h2>
     <div class="two"><div>
-      <h3>Penonton</h3><ul>${li([
+      <h3>${L('Penonton', 'Moviegoers')}</h3><ul>${li(en ? [
+        'Scan a QR code, no app; Malay and English',
+        'Real seat plan for every hall, broken seats marked ✕',
+        'Order for one seat or a group of seats (maximum is configurable)',
+        'Live status: received, preparing, ready, on the way, delivered',
+        '"Crew is delivering N orders" banner and blinking seats on the map',
+        'Add items, order again, change hall/seat, cancel within a set time',
+        'Call the candy bar if late; rating and comment after delivery',
+        '"My orders" history from the same phone',
+      ] : [
         'Imbas QR, tiada aplikasi; BM dan English',
         'Pelan kerusi sebenar setiap dewan, kerusi rosak ditanda ✕',
         'Pesan untuk satu atau sekumpulan kerusi (maksimum boleh ditetapkan)',
@@ -263,7 +281,14 @@ function html(img, s) {
         'Butang panggil candy bar jika lambat; rating dan komen selepas sampai',
         'Sejarah "Pesanan saya" dari telefon yang sama',
       ])}</ul>
-      <h3>Staff (candy bar &amp; crew)</h3><ul>${li([
+      <h3>${L('Staff (candy bar &amp; crew)', 'Staff (candy bar &amp; crew)')}</h3><ul>${li(en ? [
+        'Log in with a personal PIN only (the system knows who it is)',
+        'One screen: prepare, pick up, deliver, collect payment',
+        'Bell, late / large order alerts, voice (optional)',
+        'Delivery map: blinking seats, one frame per group, jump between halls',
+        'Show DuitNow QR with the order number as reference',
+        'Add time with a note; "nobody at seat" blocks the seat and phone',
+      ] : [
         'Log masuk dengan PIN sendiri sahaja (sistem kenal siapa)',
         'Satu skrin: sedia, ambil, hantar, kutip bayaran',
         'Loceng, amaran pesanan lambat / besar, suara (pilihan)',
@@ -272,7 +297,17 @@ function html(img, s) {
         'Tambah masa dengan nota, "tiada orang di kerusi" sekat kerusi dan telefon',
       ])}</ul>
     </div><div>
-      <h3>Admin / pengurus</h3><ul>${li([
+      <h3>${L('Admin / pengurus', 'Admin / manager')}</h3><ul>${li(en ? [
+        'Daily report, 7–90 day sales trend, best sellers, rating per runner',
+        '<b>Payment reconciliation</b>: match DuitNow against the bank statement and cash against the drawer, CSV export',
+        'Order history for complaints (who delivered, who cancelled, when)',
+        'Menu: prices, options, photos, add-ons; promotion carousel',
+        'Visual <b>hall layout editor</b> with aisles, beanie sofas and version history',
+        'Temporarily <b>close broken seats</b> (2 hours to 30 days, or until reopened)',
+        '<b>Manage staff</b>: add, edit, unique PIN, deactivate, delete',
+        'Excel import (halls, seats, menu, staff, schedule), printable QR posters',
+        'Settings: operating hours, order limits, scan pass duration and more',
+      ] : [
         'Laporan harian, trend jualan 7–90 hari, item terlaris, rating ikut runner',
         '<b>Padanan bayaran</b>: semak DuitNow dengan penyata bank, tunai dengan laci, eksport CSV',
         'Sejarah pesanan untuk aduan (siapa hantar, siapa batal, masa)',
@@ -284,20 +319,30 @@ function html(img, s) {
         'Tetapan waktu operasi, had pesanan, tempoh pas imbas, dan lain-lain',
       ])}</ul>
     </div></div>
-    ${fig('staff', 'Skrin staff (iPad): pesanan masuk, disedia dan dihantar dalam satu paparan')}
+    ${fig('staff', L('Skrin staff (iPad): pesanan masuk, disedia dan dihantar dalam satu paparan', 'Staff screen (iPad): incoming, preparing and delivering orders in one view'))}
   </section>
 
   <section class="pb"><h2>3. Admin</h2>
-    ${fig('admin_today', 'Admin › Hari ini: jualan, pesanan, purata masa hantar dan trend')}
+    ${fig('admin_today', L('Admin › Hari ini: jualan, pesanan, purata masa hantar dan trend', 'Admin › Today: sales, orders, average delivery time and trend'))}
     <div class="two">
-      ${fig('admin_recon', 'Padanan bayaran: tanda sepadan dengan bank / laci')}
-      ${fig('admin_staff', 'Staff dengan PIN sendiri dan suis daftar sendiri')}
+      ${fig('admin_recon', L('Padanan bayaran: tanda sepadan dengan bank / laci', 'Payment reconciliation: mark as matched with bank / drawer'))}
+      ${fig('admin_staff', L('Staff dengan PIN sendiri dan suis daftar sendiri', 'Staff with personal PINs and the self sign-up switch'))}
     </div>
-    ${fig('admin_seatoff', 'Tutup kerusi rosak: ketik kerusi pada pelan, pilih tempoh')}
+    ${fig('admin_seatoff', L('Tutup kerusi rosak: ketik kerusi pada pelan, pilih tempoh', 'Close broken seats: tap seats on the plan, choose a duration'))}
   </section>
 
-  <section class="pb"><h2>4. Keselamatan &amp; elak pesanan palsu</h2>
-    <ul>${li([
+  <section class="pb"><h2>4. ${L('Keselamatan &amp; elak pesanan palsu', 'Security &amp; fake-order prevention')}</h2>
+    <ul>${li(en ? [
+      '<b>Secret-coded QR</b>: opening the website from home cannot place orders. The code can be changed (reprint posters) if a photo of the QR leaks.',
+      '<b>Scan pass</b>: ordering is allowed for a set time after scanning (default 180 minutes).',
+      '<b>10 minutes to order again</b>: after the first order, the moviegoer has 10 minutes to order again or add items; after that they must scan again. History stays visible.',
+      '<b>Per-phone limit</b> and one active order per seat (configurable).',
+      '<b>Nobody at seat</b>: crew marks it, and the seat and phone are blocked temporarily.',
+      '<b>Pay on delivery</b>: fake orders involve no money.',
+      '<b>Staff</b>: unique personal PIN (stored hashed), limited wrong attempts, session ends when the PIN is changed or the account deactivated.',
+      '<b>Admin</b>: password + authenticator app (OTP) and recovery codes. Sensitive areas (hall layout, seat closing, staff &amp; PINs) require PIN + OTP; one unlock, auto-locks after 10 minutes.',
+      '<b>Backup</b>: daily on the server, every night at 03:30 to the owner\'s Telegram, and before every update.',
+    ] : [
       '<b>QR berkod rahsia</b>: membuka alamat laman dari rumah tidak boleh pesan. Kod boleh ditukar (cetak semula poster) jika gambar QR tersebar.',
       '<b>Pas imbas</b>: boleh pesan untuk tempoh tertentu selepas imbas (lalai 180 minit).',
       '<b>10 minit pesan lagi</b>: selepas pesanan pertama, penonton ada 10 minit untuk pesan lagi atau tambah item; selepas itu perlu imbas semula. Sejarah masih boleh dilihat.',
@@ -308,31 +353,31 @@ function html(img, s) {
       '<b>Admin</b>: kata laluan + aplikasi authenticator (OTP) dan kod pemulihan. Bahagian sensitif (pelan dewan, tutup kerusi, staff &amp; PIN) memerlukan PIN + OTP; satu kali buka kunci, tamat sendiri selepas 10 minit.',
       '<b>Backup</b>: harian di server, setiap malam 03:30 ke Telegram pemilik, dan sebelum setiap kemas kini.',
     ])}</ul>
-    <div class="two">${fig('login', 'Log masuk: staff guna PIN sahaja')}<div></div></div>
+    <div class="two">${fig('login', L('Log masuk: staff guna PIN sahaja', 'Login: staff use a PIN only'))}<div></div></div>
   </section>
 
-  <section class="pb"><h2>5. Teknikal</h2>
+  <section class="pb"><h2>5. ${L('Teknikal', 'Technical')}</h2>
     <table><tbody>
-      <tr><th>Pelayan</th><td>DigitalOcean droplet, Caddy (HTTPS automatik), perkhidmatan systemd <i>scanpesan</i></td></tr>
-      <tr><th>Aplikasi</th><td>Node.js 22, Express 5, Socket.IO (kemas kini langsung), SQLite (better-sqlite3)</td></tr>
-      <tr><th>Saiz kod</th><td>Pelayan ±${s.server.toLocaleString('ms-MY')} baris · Halaman web ±${s.web.toLocaleString('ms-MY')} baris</td></tr>
-      <tr><th>Ujian</th><td>${s.tests} ujian API automatik (aliran penuh, keselamatan, pelan dewan, staff, bayaran)</td></tr>
-      <tr><th>Peranti</th><td>Penonton: telefon sendiri. Staff: tablet / telefon. Admin: PC atau telefon.</td></tr>
-      <tr><th>Kemas kini</th><td><code>cd ~/justscan &amp;&amp; git pull &amp;&amp; bash pasang/linux/pasang.sh</code> (backup automatik dahulu, kemudian laporan ini dihantar ke Telegram)</td></tr>
+      <tr><th>${L('Pelayan', 'Server')}</th><td>${L('DigitalOcean droplet, Caddy (HTTPS automatik), perkhidmatan systemd', 'DigitalOcean droplet, Caddy (automatic HTTPS), systemd service')} <i>scanpesan</i></td></tr>
+      <tr><th>${L('Aplikasi', 'Application')}</th><td>Node.js 22, Express 5, Socket.IO (${L('kemas kini langsung', 'live updates')}), SQLite (better-sqlite3)</td></tr>
+      <tr><th>${L('Saiz kod', 'Code size')}</th><td>${L('Pelayan', 'Server')} ±${num(s.server)} ${L('baris', 'lines')} · ${L('Halaman web', 'Web pages')} ±${num(s.web)} ${L('baris', 'lines')}</td></tr>
+      <tr><th>${L('Ujian', 'Tests')}</th><td>${s.tests} ${L('ujian API automatik (aliran penuh, keselamatan, pelan dewan, staff, bayaran)', 'automated API tests (full flow, security, hall layout, staff, payments)')}</td></tr>
+      <tr><th>${L('Peranti', 'Devices')}</th><td>${L('Penonton: telefon sendiri. Staff: tablet / telefon. Admin: PC atau telefon.', 'Moviegoers: their own phone. Staff: tablet / phone. Admin: PC or phone.')}</td></tr>
+      <tr><th>${L('Kemas kini', 'Updates')}</th><td><code>cd ~/justscan &amp;&amp; git pull &amp;&amp; bash pasang/linux/pasang.sh</code> (${L('backup automatik dahulu, kemudian laporan ini dihantar ke Telegram', 'automatic backup first, then this report is sent to Telegram')})</td></tr>
     </tbody></table>
-    <h3>Menunggu keputusan HQ</h3>
+    <h3>${L('Menunggu keputusan HQ', 'Awaiting HQ decision')}</h3>
     <table><tbody>
-      <tr><td><span class="tag wait">Sedia</span></td><td><b>Payment gateway</b>: soket siap (bil, webhook bertandatangan, padanan). Aktif bila HQ pilih gateway.</td></tr>
-      <tr><td><span class="tag wait">Ditangguh</span></td><td><b>Semakan lokasi (GPS)</b>: tunggu data minggu pertama selepas go-live.</td></tr>
-      <tr><td><span class="tag wait">Masa depan</span></td><td><b>Multi-cawangan</b>: satu sistem untuk semua lokasi TGV dengan papan pemuka HQ.</td></tr>
+      <tr><td><span class="tag wait">${L('Sedia', 'Ready')}</span></td><td><b>Payment gateway</b>: ${L('soket siap (bil, webhook bertandatangan, padanan). Aktif bila HQ pilih gateway.', 'socket is built (bills, signed webhook, reconciliation). Goes live once HQ picks a gateway.')}</td></tr>
+      <tr><td><span class="tag wait">${L('Ditangguh', 'Postponed')}</span></td><td><b>${L('Semakan lokasi (GPS)', 'Location check (GPS)')}</b>: ${L('tunggu data minggu pertama selepas go-live.', 'waiting for first-week data after go-live.')}</td></tr>
+      <tr><td><span class="tag wait">${L('Masa depan', 'Future')}</span></td><td><b>${L('Multi-cawangan', 'Multi-branch')}</b>: ${L('satu sistem untuk semua lokasi TGV dengan papan pemuka HQ.', 'one system for all TGV locations with an HQ dashboard.')}</td></tr>
     </tbody></table>
   </section>
 
-  <section class="pb"><h2>6. Kemas kini terkini</h2>
-    <table><thead><tr><th style="width:24mm">Tarikh</th><th>Perubahan</th></tr></thead><tbody>
+  <section class="pb"><h2>6. ${L('Kemas kini terkini', 'Recent updates')}</h2>
+    <table><thead><tr><th style="width:24mm">${L('Tarikh', 'Date')}</th><th>${L('Perubahan', 'Change')}</th></tr></thead><tbody>
       ${s.log.map(([d, m]) => `<tr><td>${esc(d)}</td><td>${esc(m)}</td></tr>`).join('')}
     </tbody></table>
-    <p class="note" style="margin-top:10px">Laporan ini dijana automatik (<code>npm run laporan</code>) dengan data demo; gambar skrin diambil dari sistem sebenar versi ${esc(s.rev)}.</p>
+    <p class="note" style="margin-top:10px">${L('Laporan ini dijana automatik', 'This report is generated automatically')} (<code>npm run laporan</code>) ${L('dengan data demo; gambar skrin diambil dari sistem sebenar versi', 'with demo data; screenshots are taken from the real system, version')} ${esc(s.rev)}.</p>
   </section>
   </body></html>`;
 }
@@ -341,16 +386,20 @@ function html(img, s) {
   const srv = await demoServer();
   try {
     const orders = await seedOrders(srv.base, srv.scanKey);
-    const img = await shots(srv.base, srv.scanKey, orders);
-    const browser = await chromium.launch();
-    const page = await browser.newPage();
-    await page.setContent(html(img, stats()), { waitUntil: 'load' });
-    await page.pdf({
-      path: OUT, format: 'A4', printBackground: true, displayHeaderFooter: true,
-      headerTemplate: '<span></span>',
-      footerTemplate: '<div style="font-size:8px;color:#888;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>JustScan · Laporan Sistem</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
-    });
-    await browser.close();
-    console.log(`Laporan disimpan: ${path.relative(ROOT, OUT)} (${Math.round(fs.statSync(OUT).size / 1024)} KB)`);
+    const st = stats();
+    for (const lang of ['ms', 'en']) {
+      const img = await shots(srv.base, srv.scanKey, orders, lang);
+      const browser = await chromium.launch();
+      const page = await browser.newPage();
+      await page.setContent(html(img, st, lang), { waitUntil: 'load' });
+      const out = OUTS[lang];
+      await page.pdf({
+        path: out.file, format: 'A4', printBackground: true, displayHeaderFooter: true,
+        headerTemplate: '<span></span>',
+        footerTemplate: `<div style="font-size:8px;color:#888;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>${out.foot}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+      });
+      await browser.close();
+      console.log(`Laporan disimpan: ${path.relative(ROOT, out.file)} (${Math.round(fs.statSync(out.file).size / 1024)} KB)`);
+    }
   } finally { srv.stop(); }
 })().catch((e) => { console.error(e); process.exit(1); });
