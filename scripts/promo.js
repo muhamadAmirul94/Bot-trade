@@ -28,6 +28,7 @@ try { ({ chromium, devices } = require('playwright')); } catch {
   process.exit(1);
 }
 try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { console.error('ffmpeg tiada.'); process.exit(1); }
+// Video kedua untuk pelanggan (gambar skrin telefon sebenar): scripts/promo-pelanggan.js
 
 const b64 = (buf) => `data:image/jpeg;base64,${buf.toString('base64')}`;
 
@@ -231,7 +232,7 @@ function stage(img, logo) {
 const DURATION = 39;
 
 // Muzik latar ringkas (sintesis sendiri): pad kord + arpeggio pluck + ketukan lembut, 100 bpm.
-function music(file) {
+function music(file, DURATION) {
   const py = `
 import numpy as np, wave
 sr=44100; dur=${DURATION}; t=np.arange(int(sr*dur))/sr
@@ -262,20 +263,15 @@ w=wave.open(${JSON.stringify(file)},'wb'); w.setnchannels(1); w.setsampwidth(2);
   execFileSync('python3', ['-c', py]);
 }
 
-(async () => {
+// Rakam halaman animasi (mesti ada fungsi global render(t)) bingkai demi bingkai, tambah muzik, simpan MP4.
+async function renderVideo(html, duration, out) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'justscan-promo-'));
-  const srv = await demoServer();
   try {
-    const orders = await seedOrders(srv.base, srv.scanKey);
-    console.log('Ambil gambar skrin…');
-    const img = await capture(srv.base, srv.scanKey, orders);
-    srv.stop();
-    const font = fs.readFileSync(path.join(ROOT, 'public', 'fonts', 'plus-jakarta-sans.woff2')).toString('base64');
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
-    await page.setContent(stage(img, { font }).replace('${DURATION}', DURATION), { waitUntil: 'load' });
+    await page.setContent(html, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
-    const frames = Math.round(DURATION * FPS);
+    const frames = Math.round(duration * FPS);
     console.log(`Rakam ${frames} bingkai…`);
     for (let i = 0; i < frames; i++) {
       await page.evaluate((t) => render(t), i / FPS);
@@ -283,13 +279,25 @@ w=wave.open(${JSON.stringify(file)},'wb'); w.setnchannels(1); w.setsampwidth(2);
       if (i % 150 === 0) process.stdout.write(`  ${Math.round(i / frames * 100)}%\n`);
     }
     await browser.close();
-    music(path.join(work, 'music.wav'));
+    music(path.join(work, 'music.wav'), duration);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(work, 'f%05d.jpg'), '-i', path.join(work, 'music.wav'),
       '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '128k',
-      '-shortest', '-movflags', '+faststart', OUT]);
-    console.log(`Video disimpan: ${path.relative(ROOT, OUT)} (${(fs.statSync(OUT).size / 1048576).toFixed(1)} MB, ${DURATION} s)`);
-  } finally {
+      '-shortest', '-movflags', '+faststart', out]);
+    console.log(`Video disimpan: ${path.relative(ROOT, out)} (${(fs.statSync(out).size / 1048576).toFixed(1)} MB, ${duration} s)`);
+  } finally { fs.rmSync(work, { recursive: true, force: true }); }
+}
+
+const fontB64 = () => fs.readFileSync(path.join(ROOT, 'public', 'fonts', 'plus-jakarta-sans.woff2')).toString('base64');
+
+module.exports = { renderVideo, fontB64, W, H };
+
+if (require.main === module) (async () => {
+  const srv = await demoServer();
+  try {
+    const orders = await seedOrders(srv.base, srv.scanKey);
+    console.log('Ambil gambar skrin…');
+    const img = await capture(srv.base, srv.scanKey, orders);
     srv.stop();
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+    await renderVideo(stage(img, { font: fontB64() }), DURATION, OUT);
+  } finally { srv.stop(); }
 })().catch((e) => { console.error(e); process.exit(1); });

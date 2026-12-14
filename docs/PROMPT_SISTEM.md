@@ -381,6 +381,11 @@ dibuktikan dengan token pesanan (`safeEqual`).
   disintesis sendiri (numpy, tiada hak cipta), gabung dengan ffmpeg. `pasang.sh` hantar video melalui
   `backup-luar.sh video` (sendVideo) hanya bila sha256 video berubah (`/var/lib/scanpesan-promo-sha`).
   Jana semula video hanya bila rupa sistem banyak berubah (fail besar, elak commit setiap kali).
+- **Video promo pelanggan** `docs/JustScan_Promo_Pelanggan.mp4` (`npm run promo:pelanggan`,
+  `scripts/promo-pelanggan.js`): 8 babak aliran penonton sahaja, guna gambar skrin telefon sebenar dalam
+  `docs/promo-src/` (sudah dipotong; nama pelanggan diganti "Aina") + kad combo `kad_*.jpg`. Enjin rakaman dan
+  muzik dikongsi (`renderVideo`, `fontB64` dieksport dari `scripts/promo.js`). Setiap video ada fail sha sendiri
+  (`/var/lib/scanpesan-promo-sha`, `/var/lib/scanpesan-promo-pelanggan-sha`).
 - Setiap kali `pasang.sh` dijalankan (kemas kini), backup penuh dihantar ke bot yang sama **sebelum** kod baru
   disalin (caption "🛠️ Backup sebelum kemas kini (ke versi <rev>)"). Jika gagal, kemas kini tetap diteruskan.
   Backup malam 03:30 (`scanpesan-backup.timer`) tidak disentuh dan kekal berjalan.

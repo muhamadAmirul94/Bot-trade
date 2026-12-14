@@ -10,6 +10,7 @@
     "stress": "node scripts/stress.js",
     "laporan": "node scripts/laporan.js",
     "promo": "node scripts/promo.js",
+    "promo:pelanggan": "node scripts/promo-pelanggan.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

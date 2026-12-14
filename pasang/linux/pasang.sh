@@ -242,16 +242,20 @@ if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-
     fi
   fi
 fi
-# Video promo: hantar hanya bila fail video berubah (bukan setiap kemas kini).
-if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf && [ -f "$APP/docs/JustScan_Promo.mp4" ]; then
-  vstate=/var/lib/scanpesan-promo-sha
-  vsha="$(sha256sum "$APP/docs/JustScan_Promo.mp4" | cut -c1-16)"
-  if [ "$vsha" != "$(cat "$vstate" 2>/dev/null || true)" ]; then
-    vcap="🎬 Video promo JustScan · Scan & Pesan · versi $(git -c safe.directory='*' -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo ?)"
-    if bash "$APP/pasang/linux/backup-luar.sh" video "$APP/docs/JustScan_Promo.mp4" "$vcap"; then
+# Video promo (sistem + pelanggan): hantar setiap video hanya bila fail video itu berubah (bukan setiap kemas kini).
+if [ -f /etc/scanpesan-backup.conf ] && grep -q '^MODE=telegram' /etc/scanpesan-backup.conf; then
+  vrev="$(git -c safe.directory='*' -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo ?)"
+  for v in "JustScan_Promo.mp4|promo|🎬 Video promo JustScan (sistem: penonton, staff, admin)" \
+           "JustScan_Promo_Pelanggan.mp4|promo-pelanggan|🍿 Video promo untuk pelanggan (TikTok / Reels / WhatsApp)"; do
+    vf="$APP/docs/${v%%|*}"; [ -f "$vf" ] || continue
+    rest="${v#*|}"; vstate="/var/lib/scanpesan-${rest%%|*}-sha"; vcap="${rest#*|} · versi $vrev"
+    vsha="$(sha256sum "$vf" | cut -c1-16)"
+    [ "$vsha" = "$(cat "$vstate" 2>/dev/null || true)" ] && continue
+    if bash "$APP/pasang/linux/backup-luar.sh" video "$vf" "$vcap"; then
       mkdir -p /var/lib; echo "$vsha" > "$vstate"
     else
-      echo "(Tak dapat hantar video promo ke Telegram.)"
+      echo "(Tak dapat hantar ${v%%|*} ke Telegram.)"
     fi
-  fi
+  done
 fi
+
