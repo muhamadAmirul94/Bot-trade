@@ -72,8 +72,21 @@ function createApp(config) {
   const user = (req) => (req.session && req.session.user) || null;
   const sec = adminSecurity(db, config.adminPin);
   const secLimit = limiter(5, 15 * 60 * 1000);
-  // PIN staff: had cubaan salah ikut nama (bukan IP, semua staff kongsi rangkaian panggung yang sama).
-  const staffLimit = limiter(8, 15 * 60 * 1000);
+  // PIN staff: had 10 cubaan salah setiap 15 minit bagi setiap alamat IP.
+  const staffLimit = limiter(10, 15 * 60 * 1000);
+  const pinPepper = () => db.prepare("SELECT value FROM settings WHERE key = 'pin_pepper'").get().value;
+  const pinKey = (pin) => crypto.createHmac('sha256', pinPepper()).update(String(pin)).digest('hex');
+  // Cari staff dari PIN sendiri. Staff dari versi sebelum pin_key (hanya pin_hash) diisi pin_key bila padan.
+  const staffByPin = (pin) => {
+    const k = pinKey(pin);
+    const s = db.prepare('SELECT id, name, role, active, deleted, sver FROM staff WHERE pin_key = ?').get(k);
+    if (s) return s;
+    for (const o of db.prepare("SELECT id, name, role, active, deleted, sver, pin_hash FROM staff WHERE pin_hash <> '' AND pin_key = '' AND deleted = 0").all()) {
+      if (checkPass(pin, o.pin_hash)) { db.prepare('UPDATE staff SET pin_key = ? WHERE id = ?').run(k, o.id); return o; }
+    }
+    return null;
+  };
+  const pinTaken = (pin, exceptId) => { const s = staffByPin(pin); return !!s && s.id !== exceptId && !s.deleted; };
   const ipOf = (req) => req.ip || 'x';
   const tooMany = (req, res) => {
     const m = secLimit.blocked(ipOf(req), now().getTime());
@@ -432,29 +445,41 @@ function createApp(config) {
 
   api.post('/auth/login', wrap((req, res) => {
     const { staffId, pin, role } = req.body || {};
-    // Staff dapur/runner: taip nama sendiri + PIN. Staff yang ada PIN sendiri (admin tetapkan) mesti guna PIN itu;
-    // yang belum ada guna PIN staff bersama. Nama baru dicipta sendiri hanya jika tetapan staff_signup = 1.
+    // Staff: taip PIN sahaja. PIN sendiri (admin tetapkan, unik) terus mengenal pasti staff itu.
+    // PIN staff bersama (STAFF_PIN) tidak mengenal pasti sesiapa: pelayan minta nama (need_name), cara lama.
     if (role === 'kitchen' || role === 'runner') {
-      const name = String(req.body.name || '').replace(/\s+/g, ' ').trim();
-      if (name.length < 2 || name.length > 30) return res.status(400).json({ error: 'Masukkan nama anda (2 hingga 30 huruf).' });
-      const key = 'n:' + name.toLowerCase();
-      const m = staffLimit.blocked(key, now().getTime());
+      const ip = 'ip:' + ipOf(req);
+      const m = staffLimit.blocked(ip, now().getTime());
       if (m) return res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
-      let s = db.prepare('SELECT id, name, role, active, pin_hash, sver FROM staff WHERE name = ? COLLATE NOCASE').get(name);
-      const ok = s && s.pin_hash ? checkPass(String(pin || ''), s.pin_hash) : safeEqual(pin || '', config.staffPin);
-      if (!ok) { staffLimit.fail(key, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); }
+      const p = String(pin || '').trim();
+      const fail = () => { staffLimit.fail(ip, now().getTime()); return res.status(401).json({ error: 'PIN salah.' }); };
+      const done = (s) => {
+        if (s.role !== role) db.prepare('UPDATE staff SET role = ? WHERE id = ?').run(role, s.id);
+        staffLimit.ok(ip);
+        req.session.user = { staffId: Number(s.id), name: s.name, role, sv: s.sver || 0 };
+        return res.json(req.session.user);
+      };
+      let s = p ? staffByPin(p) : null;
+      if (s) {
+        if (!s.active || s.deleted) return res.status(403).json({ error: 'Nama ini telah dinyahaktifkan oleh admin.' });
+        if (s.role === 'admin') return res.status(403).json({ error: 'Akaun ini akaun admin. Log masuk sebagai Admin.' });
+        return done(s);
+      }
+      if (!p || !safeEqual(p, config.staffPin)) return fail();
+      // PIN bersama: perlukan nama.
+      const name = String(req.body.name || '').replace(/\s+/g, ' ').trim();
+      if (!name) return res.status(400).json({ error: 'PIN bersama: masukkan nama anda.', code: 'need_name' });
+      if (name.length < 2 || name.length > 30) return res.status(400).json({ error: 'Masukkan nama anda (2 hingga 30 huruf).', code: 'need_name' });
+      s = db.prepare('SELECT id, name, role, active, pin_hash, sver FROM staff WHERE name = ? COLLATE NOCASE AND deleted = 0').get(name);
+      if (s && s.pin_hash) return fail(); // ada PIN sendiri: PIN bersama tidak diterima
       if (s && !s.active) return res.status(403).json({ error: 'Nama ini telah dinyahaktifkan oleh admin.' });
       if (s && s.role === 'admin') return res.status(403).json({ error: 'Akaun ini akaun admin. Log masuk sebagai Admin.' });
       if (!s) {
         if (!getSettings(db).staff_signup) return res.status(403).json({ error: 'Nama ini belum didaftar. Minta admin tambah anda dalam senarai staff.', code: 'no_staff' });
         const id = db.prepare("INSERT INTO staff (name, role, phone, shift, active) VALUES (?, ?, '', '', 1)").run(name, role).lastInsertRowid;
-        s = { id, name, sver: 0 };
-      } else if (s.role !== role) {
-        db.prepare('UPDATE staff SET role = ? WHERE id = ?').run(role, s.id);
+        s = { id, name, role, sver: 0 };
       }
-      staffLimit.ok(key);
-      req.session.user = { staffId: Number(s.id), name: s.name, role, sv: s.sver || 0 };
-      return res.json(req.session.user);
+      return done(s);
     }
     if (staffId === 'admin') {
       if (tooMany(req, res)) return;
@@ -473,7 +498,7 @@ function createApp(config) {
       if (!sec.checkSecret(pin || '')) { failed(req); return res.status(401).json({ error: 'PIN salah.' }); }
       secLimit.ok(ipOf(req));
     } else {
-      const key = 'i:' + s.id;
+      const key = 'ip:' + ipOf(req);
       const m = staffLimit.blocked(key, now().getTime());
       if (m) return res.status(429).json({ error: `Terlalu banyak cubaan salah. Cuba lagi dalam ${m} minit.`, code: 'limit', params: { m } });
       const ok = s.pin_hash ? checkPass(String(pin || ''), s.pin_hash) : safeEqual(pin || '', config.staffPin);
@@ -1022,8 +1047,9 @@ function createApp(config) {
   admin.post('/staff', needUnlock, express.json(), wrap((req, res) => {
     const v = staffInput(req.body || {}, true);
     if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE').get(v.name)) return res.status(409).json({ error: 'Nama ini sudah ada dalam senarai staff.' });
-    const id = db.prepare('INSERT INTO staff (name, role, phone, shift, active, pin_hash) VALUES (?, ?, ?, ?, 1, ?)')
-      .run(v.name, v.role, v.phone, v.shift, hashPass(v.pin)).lastInsertRowid;
+    if (pinTaken(v.pin)) return res.status(409).json({ error: 'PIN ini sudah digunakan oleh staff lain. Pilih PIN lain.', code: 'pin_taken' });
+    const id = db.prepare('INSERT INTO staff (name, role, phone, shift, active, pin_hash, pin_key) VALUES (?, ?, ?, ?, 1, ?, ?)')
+      .run(v.name, v.role, v.phone, v.shift, hashPass(v.pin), pinKey(v.pin)).lastInsertRowid;
     res.json(staffRow(id));
   }));
   // Padam staff. Tiada sejarah pesanan: dipadam terus. Ada sejarah (hantar / kutip / batal): disembunyikan dan
@@ -1042,7 +1068,7 @@ function createApp(config) {
     }
     let name = `${cur.name} (dipadam)`;
     if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE').get(name)) name = `${cur.name} (dipadam ${id})`;
-    db.prepare("UPDATE staff SET deleted = 1, active = 0, sver = sver + 1, pin_hash = '', phone = '', shift = '', name = ? WHERE id = ?").run(name, id);
+    db.prepare("UPDATE staff SET deleted = 1, active = 0, sver = sver + 1, pin_hash = '', pin_key = '', phone = '', shift = '', name = ? WHERE id = ?").run(name, id);
     res.json({ ok: true, mode: 'archived' });
   }));
 
@@ -1054,9 +1080,10 @@ function createApp(config) {
     const b = req.body || {};
     const v = staffInput(b, false);
     if (db.prepare('SELECT 1 FROM staff WHERE name = ? COLLATE NOCASE AND id <> ?').get(v.name, id)) return res.status(409).json({ error: 'Nama ini sudah ada dalam senarai staff.' });
+    if (v.pin && pinTaken(v.pin, id)) return res.status(409).json({ error: 'PIN ini sudah digunakan oleh staff lain. Pilih PIN lain.', code: 'pin_taken' });
     db.prepare('UPDATE staff SET name = ?, role = ?, phone = ?, shift = ? WHERE id = ?').run(v.name, v.role, v.phone, v.shift, id);
-    if (v.pin) db.prepare('UPDATE staff SET pin_hash = ?, sver = sver + 1 WHERE id = ?').run(hashPass(v.pin), id);
-    else if (b.clearPin) db.prepare("UPDATE staff SET pin_hash = '', sver = sver + 1 WHERE id = ?").run(id);
+    if (v.pin) db.prepare('UPDATE staff SET pin_hash = ?, pin_key = ?, sver = sver + 1 WHERE id = ?').run(hashPass(v.pin), pinKey(v.pin), id);
+    else if (b.clearPin) db.prepare("UPDATE staff SET pin_hash = '', pin_key = '', sver = sver + 1 WHERE id = ?").run(id);
     res.json(staffRow(id));
   }));
 

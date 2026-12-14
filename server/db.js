@@ -226,6 +226,10 @@ function openDb(file) {
   db.exec("CREATE INDEX IF NOT EXISTS idx_orders_payref ON orders(pay_ref) WHERE pay_ref <> ''");
   // PIN staff sendiri (scrypt) dan versi sesi (naik bila PIN ditukar / dinyahaktif, sesi lama tamat).
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'pin_hash')) db.exec("ALTER TABLE staff ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
+  // pin_key = HMAC(pin_pepper, PIN): cari staff terus dari PIN (log masuk tanpa nama). PIN mesti unik.
+  if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'pin_key')) db.exec("ALTER TABLE staff ADD COLUMN pin_key TEXT NOT NULL DEFAULT ''");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_pinkey ON staff(pin_key) WHERE pin_key <> ''");
+  db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('pin_pepper', ?)").run(require('crypto').randomBytes(32).toString('hex'));
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'deleted')) db.exec('ALTER TABLE staff ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0');
   if (!db.prepare('PRAGMA table_info(staff)').all().some((c) => c.name === 'sver')) db.exec('ALTER TABLE staff ADD COLUMN sver INTEGER NOT NULL DEFAULT 0');
   // Kerusi rosak / ditutup sementara oleh admin. until = NULL: sehingga dibuka semula.

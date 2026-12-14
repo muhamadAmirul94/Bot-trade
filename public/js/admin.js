@@ -817,7 +817,7 @@
     f.reset();
     $('stedErr').hidden = true;
     $('stedTitle').textContent = st ? SP.t('Sunting staff') : SP.t('Tambah staff');
-    $('stedPinLbl').textContent = st ? SP.t('PIN baru (biarkan kosong jika tidak tukar)') : SP.t('PIN (4 hingga 8 nombor)');
+    $('stedPinLbl').textContent = st ? SP.t('PIN baru (biarkan kosong jika tidak tukar)') : SP.t('PIN (4 hingga 8 nombor, unik untuk setiap staff)');
     f.elements.pin.required = !st;
     $('stedClearRow').hidden = !(st && st.has_pin);
     $('stedDel').hidden = !st;

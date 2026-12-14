@@ -407,8 +407,8 @@
     'PIN bersama': 'Shared PIN',
     'Benarkan nama baru log masuk sendiri': 'Let new names sign themselves in',
     'Hidup: sesiapa yang tahu PIN staff bersama boleh taip nama baru dan akaun dicipta sendiri. Mati: hanya staff yang admin tambah boleh log masuk.': 'On: anyone who knows the shared staff PIN can type a new name and an account is created. Off: only staff added by the admin can log in.',
-    'Nama (seperti yang staff taip semasa log masuk)': 'Name (as the staff member types it when logging in)',
-    'PIN (4 hingga 8 nombor)': 'PIN (4 to 8 digits)',
+    'Nama (dipaparkan kepada penonton dan dalam laporan)': 'Name (shown to customers and in reports)',
+    'PIN (4 hingga 8 nombor, unik untuk setiap staff)': 'PIN (4 to 8 digits, unique for each staff member)',
     'PIN baru (biarkan kosong jika tidak tukar)': 'New PIN (leave empty to keep the current one)',
     'Buang PIN sendiri (guna semula PIN staff bersama)': 'Remove own PIN (use the shared staff PIN again)',
     'Telefon (pilihan)': 'Phone (optional)',
@@ -566,7 +566,7 @@
   // Perenggan bercampur tag (<b>, <code>): dipadan ikut innerHTML (ruang dinormalkan).
   const HTML = {
     'Semak setiap bayaran DuitNow dengan penyata bank (rujukan = nombor pesanan, cth. A012) dan tunai dengan laci. Tanda <b>Sepadan</b> bila sudah disemak. Bayaran yang belum ditanda perlu disiasat.': 'Check each DuitNow payment against the bank statement (reference = order number, e.g. A012) and cash against the drawer. Tick <b>Matched</b> once checked. Unticked payments need looking into.',
-    'Tambah staff dan tetapkan <b>PIN sendiri</b> untuk setiap orang. Staff log masuk dengan nama dan PIN itu. Staff tanpa PIN sendiri masih guna PIN staff bersama. Matikan "Aktif" untuk menyekat sesuatu nama; sesi yang sedang log masuk juga tamat.': 'Add staff and set an <b>own PIN</b> for each person. Staff log in with their name and that PIN. Staff without their own PIN still use the shared staff PIN. Turn off "Active" to block a name; any signed-in session ends too.',
+    'Tambah staff dan tetapkan <b>PIN sendiri</b> untuk setiap orang (unik, cadangan 6 nombor). Staff log masuk dengan <b>PIN sahaja</b>; sistem kenal siapa dari PIN itu. Staff tanpa PIN sendiri masih guna PIN staff bersama dan perlu taip nama. Matikan "Aktif" untuk menyekat seseorang; sesi yang sedang log masuk juga tamat.': 'Add staff and set an <b>own PIN</b> for each person (unique, 6 digits recommended). Staff log in with <b>the PIN only</b>; the system knows who it is from the PIN. Staff without their own PIN still use the shared staff PIN and must type a name. Turn off "Active" to block someone; any signed-in session ends too.',
     'Tutup kerusi yang rosak buat sementara waktu. Penonton nampak kerusi itu kelabu dengan ✕ dan tidak boleh pesan ke situ. Kerusi dibuka sendiri bila tempoh tamat, atau tekan <b>Buka semula</b> bila-bila masa.': 'Close broken seats for a while. Customers see the seat greyed out with ✕ and cannot order to it. The seat reopens by itself when the time is up, or tap <b>Reopen</b> any time.',
     'Sediakan aplikasi authenticator di tab <b>Keselamatan</b> dahulu. Bahagian ini memerlukan kod OTP dari telefon pemilik.': 'Set up the authenticator app in the <b>Security</b> tab first. This section needs an OTP code from the owner\'s phone.',
     'Tekan <b>Sunting pelan</b> untuk ubah baris, kerusi dan lorong dewan secara visual. Versi lama disimpan dan boleh dipulihkan.': 'Tap <b>Edit layout</b> to change the hall rows, seats and aisles visually. Older versions are kept and can be restored.',

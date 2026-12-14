@@ -1,6 +1,8 @@
 // Mesej ralat dalam Bahasa Inggeris untuk klien yang menghantar header X-Lang: en.
 const STATIC = {
   'Staff ini sedang pegang pesanan aktif. Selesaikan atau pindahkan pesanan itu dahulu.': 'This staff member is holding an active order. Finish or reassign it first.',
+  'PIN bersama: masukkan nama anda.': 'Shared PIN: type your name.',
+  'PIN ini sudah digunakan oleh staff lain. Pilih PIN lain.': 'This PIN is already used by another staff member. Choose another PIN.',
   'Nama mesti 2 hingga 30 huruf.': 'Name must be 2 to 30 letters.',
   'Peranan mesti Dapur atau Runner.': 'Role must be Kitchen or Runner.',
   'PIN mesti 4 hingga 8 nombor.': 'PIN must be 4 to 8 digits.',

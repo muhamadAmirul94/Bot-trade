@@ -184,6 +184,8 @@ window.SP_EN = {
   Ditanda: 'Checked',
   'PIN admin': 'Admin PIN',
   'PIN staff': 'Staff PIN',
+  'PIN anda': 'Your PIN',
+  'Anda guna PIN staff bersama, jadi taip nama anda. Minta admin tetapkan PIN sendiri supaya tak perlu nama lagi.': 'You are using the shared staff PIN, so type your name. Ask the admin to set your own PIN so you won\'t need a name.',
 
   // Bunyi
   'Bunyi: mati': 'Sound: off',

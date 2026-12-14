@@ -1574,11 +1574,34 @@ test('admin tambah staff dengan PIN sendiri, tukar PIN tamatkan sesi, tutup daft
   await admin('POST', '/api/admin/lock');
   assert.equal((await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', pin: '8642' })).body.code, 'locked');
   assert.equal((await admin('POST', '/api/admin/unlock', { pin: '9999', code: rec[1] })).status, 200);
-  // Had cubaan PIN salah ikut nama.
+  // Log masuk dengan PIN sahaja (tanpa nama): sistem kenal staff dari PIN.
   await admin('PUT', `/api/admin/staff/${id}`, { name: 'Siti Aminah', role: 'kitchen', pin: '8642' });
+  r = await env.client()('POST', '/api/auth/login', { role: 'kitchen', pin: '8642' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.name, 'Siti Aminah');
+  // PIN mesti unik.
+  r = await admin('POST', '/api/admin/staff', { name: 'Ali', role: 'runner', pin: '8642' });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'pin_taken');
+  const ali = (await admin('POST', '/api/admin/staff', { name: 'Ali', role: 'runner', pin: '97531' })).body;
+  assert.equal((await admin('PUT', `/api/admin/staff/${ali.id}`, { name: 'Ali', role: 'runner', pin: '8642' })).body.code, 'pin_taken');
+  r = await env.client()('POST', '/api/auth/login', { role: 'kitchen', pin: '97531' });
+  assert.equal(r.body.name, 'Ali');
+  // PIN bersama tanpa nama: pelayan minta nama.
+  r = await env.client()('POST', '/api/auth/login', { role: 'kitchen', pin: '1111' });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.code, 'need_name');
+  // Staff lama (pin_hash sahaja, sebelum pin_key) masih boleh log masuk dengan PIN sahaja.
+  env.db.prepare("UPDATE staff SET pin_key = '' WHERE id = ?").run(ali.id);
+  assert.equal((await env.client()('POST', '/api/auth/login', { role: 'runner', pin: '97531' })).body.name, 'Ali');
+  assert.notEqual(env.db.prepare('SELECT pin_key FROM staff WHERE id = ?').get(ali.id).pin_key, '');
+
+  // Had cubaan PIN salah: 10 setiap 15 minit bagi satu alamat.
   const x = env.client();
-  for (let i = 0; i < 8; i++) assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '0000' })).status, 401);
-  assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', name: 'Siti Aminah', pin: '8642' })).status, 429);
+  let tries = 0;
+  while ((await x('POST', '/api/auth/login', { role: 'kitchen', pin: '0000' })).status === 401) tries++;
+  assert.ok(tries <= 10, String(tries));
+  assert.equal((await x('POST', '/api/auth/login', { role: 'kitchen', pin: '8642' })).status, 429);
 });
 
 test('elak pesanan palsu: 10 minit selepas pesanan pertama sahaja boleh pesan lagi, kemudian perlu imbas semula', async (t) => {
@@ -1767,10 +1790,10 @@ test('admin padam staff: tanpa sejarah dipadam terus, ada sejarah disembunyikan,
   const admin = env.client();
   await login(admin, 'admin', '9999');
   await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
-  const add = (name) => admin('POST', '/api/admin/staff', { name, role: 'runner', pin: '4321' });
+  const add = (name, pin = '4321') => admin('POST', '/api/admin/staff', { name, role: 'runner', pin });
   assert.equal((await add('Baru')).body.code, 'locked');
   await adminUnlock(admin);
-  const baru = (await add('Baru')).body;
+  const baru = (await add('Baru', '5678')).body;
   const amir = (await add('Amir')).body;
   // Tiada sejarah: dipadam terus.
   let r = await admin('DELETE', `/api/admin/staff/${baru.id}`);
@@ -1797,7 +1820,7 @@ test('admin padam staff: tanpa sejarah dipadam terus, ada sejarah disembunyikan,
   assert.ok(!ov.staff.some((x) => x.id === amir.id));
   const date = require('../server/logic').localDateString(NOW);
   assert.equal((await admin('GET', `/api/admin/reconcile?date=${date}`)).body.rows[0].collector, 'Amir (dipadam)');
-  assert.equal((await add('Amir')).status, 200);
+  assert.equal((await add('Amir', '4321')).status, 200); // nama dan PIN lama boleh diguna semula
   assert.equal((await admin('DELETE', `/api/admin/staff/${amir.id}`)).status, 404);
   // Admin tidak boleh dipadam di sini.
   const adm = env.db.prepare("INSERT INTO staff (name, role) VALUES ('Boss', 'admin')").run().lastInsertRowid;

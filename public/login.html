@@ -19,7 +19,7 @@
     </div>
     <label class="field" id="nameBox" hidden><span class="small muted" data-i18n>Nama anda</span>
       <input class="input" id="name" maxlength="30" autocomplete="name" placeholder="cth. Aiman" data-i18n-ph>
-      <span class="small muted" style="margin-top:4px" data-i18n>Nama ini dipaparkan kepada penonton dan dalam laporan tunai. Guna nama yang sama setiap kali.</span></label>
+      <span class="small muted" style="margin-top:4px" data-i18n>Anda guna PIN staff bersama, jadi taip nama anda. Minta admin tetapkan PIN sendiri supaya tak perlu nama lagi.</span></label>
     <label class="field" id="pinBox" hidden><span class="small muted" id="pinLabel">PIN</span>
       <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <div class="stack" id="fgBox" hidden>
@@ -48,6 +48,7 @@
   const saved = store.get('sp_staff') || {};
   let role = null;
   let forgot = false;
+  let needName = false; // pelayan minta nama (PIN staff bersama)
 
   function setForgot(on) {
     forgot = on;
@@ -67,14 +68,14 @@
       b.classList.toggle('on', b.dataset.role === r);
       b.setAttribute('aria-pressed', b.dataset.role === r);
     });
-    $('nameBox').hidden = r === 'admin';
+    $('nameBox').hidden = r === 'admin' || !needName; // staff: PIN sahaja; nama hanya untuk PIN bersama
     if (forgot && r !== 'admin') setForgot(false);
     $('pinBox').hidden = forgot;
     $('forgot').hidden = r !== 'admin';
-    $('pinLabel').textContent = t(r === 'admin' ? 'Kata laluan / PIN admin' : 'PIN staff');
+    $('pinLabel').textContent = t(r === 'admin' ? 'Kata laluan / PIN admin' : 'PIN anda');
     if (r === 'admin') $('pin').removeAttribute('inputmode'); else $('pin').setAttribute('inputmode', 'numeric');
     $('go').disabled = false;
-    (r !== 'admin' && !$('name').value ? $('name') : $('pin')).focus();
+    (r !== 'admin' && needName && !$('name').value ? $('name') : $('pin')).focus();
   }
   $('roles').addEventListener('click', (e) => { const b = e.target.closest('[data-role]'); if (b) setRole(b.dataset.role); });
 
@@ -97,15 +98,24 @@
       }
       return;
     }
-    const body = role === 'admin' ? { staffId: 'admin', pin: $('pin').value } : { role, name: $('name').value, pin: $('pin').value };
+    const body = role === 'admin' ? { staffId: 'admin', pin: $('pin').value } : { role, pin: $('pin').value, ...(needName ? { name: $('name').value } : {}) };
     try {
       const u = await api('/api/auth/login', { method: 'POST', body, redirectOnAuth: false });
       store.set('sp_staff', { role, name: role === 'admin' ? saved.name : u.name });
       const safe = next && /^\/(dapur|runner|admin|poster)$/.test(next) ? next : HOME[u.role];
       location.href = safe;
     } catch (err) {
+      // PIN staff bersama: tunjuk ruangan nama dan hantar semula (PIN dikekalkan).
+      if (err.data && err.data.code === 'need_name' && !needName) {
+        needName = true;
+        $('nameBox').hidden = false;
+        $('name').focus();
+        if ($('name').value.trim().length >= 2) { $('f').requestSubmit(); return; }
+        return;
+      }
       $('err').textContent = err.message;
       $('err').hidden = false;
+      if (err.data && err.data.code === 'need_name') { $('name').focus(); return; }
       $('pin').value = '';
       $('pin').focus();
     }

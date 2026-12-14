@@ -19,7 +19,7 @@ Buka `http://localhost:3000`.
 |---|---|---|
 | `/` | Penonton pesan (link dalam QR) | Tidak perlu |
 | `/pesanan?id=..&t=..` | Jejak pesanan | Token dalam link |
-| `/dapur` | Staff (tablet atau telefon): sedia, hantar, terima bayaran | Pilih Staff, taip nama sendiri + PIN sendiri (atau PIN staff bersama jika admin belum tetapkan). `/runner` lama dialihkan ke sini |
+| `/dapur` | Staff (tablet atau telefon): sedia, hantar, terima bayaran | Pilih Staff, taip **PIN sendiri sahaja** (sistem kenal siapa dari PIN). PIN staff bersama: perlu taip nama juga. `/runner` lama dialihkan ke sini |
 | `/admin` | Pengurus: laporan, sejarah pesanan, import, menu, tetapan | "Admin sistem" + PIN admin |
 | `/poster` | Poster QR: A4, kad kerusi, poster menu, skrin iklan 16:9, story IG | Admin |
 
@@ -182,9 +182,10 @@ Tab **Admin → Keselamatan**. Buat sekali sahaja, sebaik sahaja kemas kini:
 - Tekan **+ Tambah staff**: nama (seperti staff taip semasa log masuk), peranan Dapur/Runner, **PIN 4 hingga 8 nombor**, telefon dan syif (pilihan). PIN disimpan dalam bentuk hash (scrypt), admin pun tidak boleh baca semula, hanya tukar.
 - **Sunting**: ubah nama/peranan/syif, tetapkan PIN baru, atau buang PIN sendiri (kembali ke PIN bersama).
 - **🗑 Padam staff** (dalam Sunting): staff tanpa sejarah pesanan dipadam terus. Staff yang pernah hantar/kutip/batal pesanan disembunyikan dan dinyahaktif; laporan lama tunjuk "Nama (dipadam)" dan nama asal boleh ditambah semula. Staff yang sedang pegang pesanan aktif tidak boleh dipadam. Tukar PIN atau matikan **Aktif** terus menamatkan sesi staff itu yang sedang log masuk.
-- Staff yang ada PIN sendiri **tidak boleh** guna PIN bersama. Staff lama tanpa PIN sendiri masih guna `STAFF_PIN`.
+- **Log masuk PIN sahaja**: staff pilih Staff dan taip PIN; tiada nama. Sebab itu PIN mesti **unik** (sistem tolak PIN yang sudah digunakan staff lain). Cadangan 6 nombor.
+- Staff yang ada PIN sendiri **tidak boleh** guna PIN bersama. Staff lama tanpa PIN sendiri masih guna `STAFF_PIN`: selepas taip PIN bersama, ruangan nama muncul (nama diingat di telefon itu).
 - Suis **Benarkan nama baru log masuk sendiri**: hidup (asal) = nama baru dengan PIN bersama dicipta sendiri seperti dahulu; mati = hanya staff dalam senarai boleh log masuk. Cadangan: tambah semua staff dengan PIN sendiri, kemudian matikan suis ini.
-- 8 kali PIN salah untuk nama yang sama = disekat 15 minit (ikut nama, bukan IP, supaya staff lain di rangkaian panggung tidak terjejas).
+- 10 kali PIN salah dari satu alamat IP dalam 15 minit = disekat 15 minit. Staff di WiFi panggung yang sama berkongsi had ini, jadi elakkan main-main teka PIN.
 
 ### Kerusi rosak / ditutup sementara (Admin → Dewan & jadual)
 
