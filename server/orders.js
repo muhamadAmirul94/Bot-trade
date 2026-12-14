@@ -863,10 +863,11 @@ function ratingSummary(delivered) {
   };
 }
 
-function dailyReport(db, dateStr) {
+// range (pilihan) { from, to } dalam ms: ganti hari kalendar, cth. hari operasi untuk laporan penutupan.
+function dailyReport(db, dateStr, range) {
   const [y, m, d] = dateStr.split('-').map(Number);
-  const from = new Date(y, m - 1, d).getTime();
-  const to = new Date(y, m - 1, d + 1).getTime();
+  const from = range ? range.from : new Date(y, m - 1, d).getTime();
+  const to = range ? range.to : new Date(y, m - 1, d + 1).getTime();
   const rows = db
     .prepare(
       `SELECT o.*, r.name AS runner_name, c.name AS collector_name FROM orders o

@@ -1860,4 +1860,16 @@ test('kesihatan: /api/health awam ringkas, butiran hanya tempatan dengan kunci, 
   assert.deepEqual(keys, ['login', 'nostaff', 'stuck']);
   assert.match(r.body.issues.find((i) => i.key === 'stuck').text, /D3 A2/);
   assert.match(r.body.summary, /Pesanan: 1/);
+
+  // Laporan penutupan: hari operasi terakhir yang sudah tutup (tutup 01:00 → 13 Dis sudah tutup pada 20:50 14 Dis).
+  assert.deepEqual(r.body.closing, { date: '2026-12-13', ready: true, active: 0 });
+  const get = (u) => fetch(env.base + u, { headers: { 'x-health-key': key } });
+  assert.equal((await fetch(env.base + '/api/health/closing.pdf')).status, 404); // tanpa kunci
+  const txt = await (await get('/api/health/closing?date=2026-12-14')).json();
+  assert.match(txt.text, /Laporan penutupan/);
+  assert.match(txt.text, /Isnin, 14 Disember 2026 \(10:00 – 01:00\)/);
+  assert.match(txt.text, /0 sampai · 0 batal · 1 belum selesai/);
+  const pdf = Buffer.from(await (await get('/api/health/closing.pdf?date=2026-12-14')).arrayBuffer());
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  assert.match((await (await get('/api/health/closing?date=2026-12-13')).json()).text, /Tiada pesanan/);
 });

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pemantau JustScan: hantar amaran ke bot Telegram (bot yang sama dengan backup) bila ada masalah,
-# peringatan jika masih berlaku, dan mesej "selesai" bila pulih. Juga ringkasan harian 02:30 pagi.
+# peringatan jika masih berlaku, dan mesej "selesai" bila pulih. Juga laporan penutupan harian (teks + PDF)
+# selepas operasi tutup.
 #
 #   sudo bash pasang/linux/pantau.sh pasang      hidupkan pemantauan setiap minit (pasang.sh buat automatik)
 #   sudo bash pasang/linux/pantau.sh uji         hantar mesej ujian + keadaan semasa ke Telegram
@@ -31,6 +32,13 @@ PORT="$(cfg PORT)"; PORT="${PORT:-3000}"
 URL="$(cfg PUBLIC_URL)"
 NOW="$(date +%s)"
 
+send_doc() { # fail, nama fail, kapsyen
+  if [ -n "${PANTAU_DRY:-}" ]; then printf '[DOKUMEN] %s (%s bait) — %s\n-----\n' "$2" "$(stat -c %s "$1")" "$3"; return 0; fi
+  [ "$MODE" = telegram ] && [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT" ] || return 1
+  curl -fsS --max-time 120 "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" -F "chat_id=${TG_CHAT}" \
+    -F "document=@$1;filename=$2;type=application/pdf" --form-string "caption=$3" > /dev/null
+}
+
 send() {
   # PANTAU_DRY=1: cetak sahaja (untuk ujian), tiada mesej sebenar.
   if [ -n "${PANTAU_DRY:-}" ]; then printf '%s\n-----\n' "$1"; return 0; fi
@@ -40,7 +48,7 @@ send() {
 }
 
 # ---------- Kumpul masalah semasa: baris "tahap|kunci|teks" ----------
-ISSUES="$(mktemp)"; EVENTS="$(mktemp)"; SUMMARY=""; CINEMA=""
+ISSUES="$(mktemp)"; EVENTS="$(mktemp)"; SUMMARY=""; CINEMA=""; CLOSE_DATE=""; CLOSE_READY=""
 trap 'rm -f "$ISSUES" "$EVENTS"' EXIT
 issue() { printf '%s|%s|%s\n' "$1" "$2" "$(printf '%s' "$3" | tr '\n|' '  ')" >> "$ISSUES"; }
 event() { printf '%s\n' "$1" >> "$EVENTS"; }   # sekali sahaja, tidak dijejak
@@ -56,12 +64,15 @@ collect() {
       let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
         const j = JSON.parse(s);
         console.log("@cinema|" + (j.cinema || ""));
+        if (j.closing) console.log("@closing|" + j.closing.date + "|" + j.closing.ready);
         for (const l of String(j.summary || "").split("\n")) console.log("@sum|" + l);
         for (const i of j.issues || []) console.log([i.level, i.key, String(i.text).replace(/[\n|]/g, " ")].join("|"));
       });' > "$ISSUES.app" 2>/dev/null || true
     CINEMA="$(sed -n 's/^@cinema|//p' "$ISSUES.app")"
     [ -n "$CINEMA" ] && echo "$CINEMA" > "$ST/cinema"
     SUMMARY="$(sed -n 's/^@sum|//p' "$ISSUES.app")"
+    CLOSE_DATE="$(sed -n 's/^@closing|\([^|]*\)|.*/\1/p' "$ISSUES.app")"
+    CLOSE_READY="$(sed -n 's/^@closing|[^|]*|//p' "$ISSUES.app")"
     grep -v '^@' "$ISSUES.app" >> "$ISSUES" || true
     rm -f "$ISSUES.app"
   else
@@ -171,14 +182,6 @@ run() {
   done
   while IFS= read -r e; do msg+="${e}"$'\n\n'; done < "$EVENTS"
 
-  # Ringkasan harian 02:30 pagi (24 jam lepas).
-  local today; today="$(date +%F)"
-  if [ "$(date +%H%M)" -ge 0230 ] && [ "$(date +%H)" -lt 12 ] && [ "$(cat "$ST/summary" 2>/dev/null)" != "$today" ] && [ -n "$SUMMARY" ]; then
-    local n; n="$(grep -c . "$ISSUES" || true)"
-    msg+="📊 Ringkasan 24 jam lepas"$'\n'"${SUMMARY}"$'\n'"Status sekarang: $([ "$n" -eq 0 ] && echo 'semua OK ✅' || echo "$n masalah aktif")"$'\n\n'
-    echo "summary|$today" >> "$pending"
-  fi
-
   if [ -n "$msg" ]; then
     local quiet=0
     [ "$(cat "$ST/senyap" 2>/dev/null || echo 0)" -gt "$NOW" ] && quiet=1
@@ -191,10 +194,30 @@ run() {
     case "$op" in
       set) printf '%s|%s|%s|%s\n' "$a" "$b" "$c" "$d" > "$ST/k_$key" ;;
       rm) rm -f "$ST/k_$key" ;;
-      summary) echo "$key" > "$ST/summary" ;;
     esac
   done < "$pending"
   rm -f "$pending"
+  closing_report
+}
+
+# Laporan penutupan harian: selepas operasi tutup (app tentukan bila "sedia"), hantar teks + PDF sekali sehari.
+closing_report() {
+  [ -n "$CLOSE_DATE" ] && [ "$CLOSE_READY" = true ] || return 0
+  [ "$(cat "$ST/closing" 2>/dev/null)" = "$CLOSE_DATE" ] && return 0
+  local key text pdf n status
+  key="$(cat "$APP/data/health.key" 2>/dev/null || true)"
+  text="$(curl -fsS --max-time 20 -H "x-health-key: $key" "http://127.0.0.1:$PORT/api/health/closing?date=$CLOSE_DATE" \
+    | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>process.stdout.write(JSON.parse(s).text))' 2>/dev/null)" || return 1
+  [ -n "$text" ] || return 1
+  n="$(grep -c . "$ISSUES" || true)"
+  status="Status sistem sekarang: $([ "$n" -eq 0 ] && echo 'semua OK ✅' || echo "$n masalah aktif ⚠️")"
+  pdf="$(mktemp --suffix=.pdf)"
+  if curl -fsS --max-time 60 -H "x-health-key: $key" -o "$pdf" "http://127.0.0.1:$PORT/api/health/closing.pdf?date=$CLOSE_DATE" \
+    && send "${text}"$'\n'"${status}" \
+    && send_doc "$pdf" "Laporan_Penutupan_${CLOSE_DATE}.pdf" "📄 Laporan penutupan ${CINEMA:+$CINEMA · }$CLOSE_DATE"; then
+    echo "$CLOSE_DATE" > "$ST/closing"
+  fi
+  rm -f "$pdf"
 }
 
 install_timer() {
@@ -231,7 +254,7 @@ case "${1:-}" in
     install_timer
     echo "Pemantauan Telegram aktif (setiap minit)."
     if [ "$first" -eq 1 ] || [ "${2:-}" != "--senyap" ]; then
-      send "✅ Pemantauan JustScan dihidupkan. Bot ini akan beritahu bila sistem bermasalah, bila pulih, dan ringkasan harian 02:30 pagi." || true
+      send "✅ Pemantauan JustScan dihidupkan. Bot ini akan beritahu bila sistem bermasalah, bila pulih, dan hantar laporan penutupan (teks + PDF) selepas operasi tutup setiap hari." || true
     fi ;;
   uji)
     collect

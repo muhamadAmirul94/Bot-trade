@@ -15,6 +15,7 @@ const L = require('./logic');
 const { translateError } = require('./i18n');
 const { importWorkbook } = require('./importExcel');
 const Health = require('./health');
+const Closing = require('./closing');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const TEMPLATE = path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx');
@@ -1241,13 +1242,27 @@ function createApp(config) {
   // mesti dari loopback, bukan melalui Caddy (tiada X-Forwarded-For), dan bawa kunci data/health.key.
   const hKey = Health.healthKey(dataDir);
   api.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true }));
-  api.get('/health/detail', wrap(async (req, res) => {
+  const healthOnly = (req, res, next) => {
     const a = req.socket.remoteAddress || '';
     const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
     const k = String(req.get('x-health-key') || '');
     const okKey = k.length === hKey.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(hKey));
     if (!local || req.get('x-forwarded-for') || !okKey) return res.status(404).json({ error: 'Tidak dijumpai.' });
-    res.set('Cache-Control', 'no-store').json(Health.report(db, io, mon, now()));
+    res.set('Cache-Control', 'no-store');
+    next();
+  };
+  api.get('/health/detail', healthOnly, wrap(async (req, res) => {
+    res.json({ ...Health.report(db, io, mon, now()), closing: Closing.latestClosing(db, now()) });
+  }));
+  // Laporan penutupan harian (teks + PDF) untuk Telegram; ?date=YYYY-MM-DD (hari operasi).
+  const closingDate = (q) => (/^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : (Closing.latestClosing(db, now()) || {}).date || L.localDateString(now()));
+  api.get('/health/closing', healthOnly, wrap(async (req, res) => {
+    const r = Closing.closingReport(db, closingDate(req.query.date));
+    res.json({ date: r.date, text: Closing.closingText(r) });
+  }));
+  api.get('/health/closing.pdf', healthOnly, wrap(async (req, res) => {
+    const r = Closing.closingReport(db, closingDate(req.query.date));
+    res.type('application/pdf').send(await Closing.closingPdf(r));
   }));
 
   api.use('/admin', admin);

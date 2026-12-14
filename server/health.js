@@ -62,7 +62,9 @@ function report(db, io, mon, now = new Date()) {
   const add = (level, key, text) => issues.push({ level, key, text });
 
   // 1. Pesanan baru tidak disentuh.
-  const stuck = db.prepare("SELECT id, hall_code, seat, created_at FROM orders WHERE status = 'new' AND created_at < ? ORDER BY created_at").all(t - T.newStuckMin * 60000);
+  // Hanya pesanan 3 jam terakhir: pesanan lama yang terlupa ditutup tidak bising selama-lamanya.
+  const recent = t - 3 * 3600000;
+  const stuck = db.prepare("SELECT id, hall_code, seat, created_at FROM orders WHERE status = 'new' AND created_at < ? AND created_at > ? ORDER BY created_at").all(t - T.newStuckMin * 60000, recent);
   if (stuck.length) {
     const oldest = Math.round((t - stuck[0].created_at) / 60000);
     add('kritikal', 'stuck', `${stuck.length} pesanan baru belum disentuh candy bar (paling lama ${oldest} minit): ${stuck.slice(0, 5).map((o) => `#${orderNumber(o.id)} ${where(o)}`).join(', ')}${stuck.length > 5 ? ', …' : ''}. Semak skrin staff berbunyi / terbuka.`);
@@ -70,11 +72,11 @@ function report(db, io, mon, now = new Date()) {
 
   // 2. Ada pesanan aktif tapi tiada skrin staff terbuka.
   const staffScreens = (io.sockets.adapter.rooms.get('staff') || new Set()).size;
-  const waiting = db.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('new','preparing','ready') AND created_at < ?").get(t - 60000).n;
+  const waiting = db.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('new','preparing','ready') AND created_at < ? AND created_at > ?").get(t - 60000, recent).n;
   if (waiting && !staffScreens) add('kritikal', 'nostaff', `${waiting} pesanan sedang menunggu tetapi TIADA skrin staff yang terbuka. Buka /dapur di tablet candy bar.`);
 
   // 3. Pesanan lewat (melebihi sasaran masa hantar + masa tambahan).
-  const late = db.prepare("SELECT id, hall_code, seat, created_at, extra_minutes FROM orders WHERE status IN ('new','preparing','ready','on_the_way')").all()
+  const late = db.prepare("SELECT id, hall_code, seat, created_at, extra_minutes FROM orders WHERE status IN ('new','preparing','ready','on_the_way') AND created_at > ?").all(recent)
     .filter((o) => t - o.created_at > (s.target_minutes + (o.extra_minutes || 0)) * 60000);
   if (late.length >= T.lateCount) add('amaran', 'late', `${late.length} pesanan melebihi sasaran ${s.target_minutes} minit: ${late.slice(0, 5).map((o) => `#${orderNumber(o.id)} ${where(o)}`).join(', ')}${late.length > 5 ? ', …' : ''}.`);
 

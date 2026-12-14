@@ -137,7 +137,7 @@ Bot Telegram yang sama juga jadi **pemantau sistem**. `pasang/linux/pantau.sh` j
 | 🟠 Amaran | ≥ 3 pesanan lewat, ≥ 10 PIN/kata laluan salah dalam 15 minit, ≥ 25 cubaan pesan tanpa imbas QR dalam 10 minit, ≥ 5 pesanan ditolak (dapur penuh), sijil HTTPS < 14 hari, RAM < 8%, disk ≥ 80%, backup malam > 26 jam |
 | ⚠️ Sekali | Sistem crash dan hidup semula sendiri (dengan ralat terakhir) |
 | ⏰ / ✅ | Peringatan setiap 15 minit (kritikal) / 60 minit (amaran) jika masih berlaku; "Selesai" bila pulih |
-| 📊 | Ringkasan 24 jam setiap 02:30 pagi (pesanan, jualan, purata masa hantar, lewat) |
+| 🌙 📄 | **Laporan penutupan harian** selepas operasi tutup: mesej bertaip (jualan, pesanan, DuitNow/tunai, purata hantar, lewat, rating, jam paling sibuk, terlaris, tunai ikut staff, bayaran belum dipadan) **dan fail PDF** (kad KPI, bayaran, tunai ikut staff, carta pesanan ikut jam, semua item, ikut dewan, crew, pesanan batal, komen rating rendah) |
 
 ```bash
 sudo bash /opt/scanpesan/pasang/linux/pantau.sh uji         # hantar mesej ujian + keadaan semasa
@@ -145,6 +145,8 @@ sudo bash /opt/scanpesan/pasang/linux/pantau.sh status      # lihat masalah sema
 sudo bash /opt/scanpesan/pasang/linux/pantau.sh senyap 60   # senyap 60 minit (penyelenggaraan)
 sudo bash /opt/scanpesan/pasang/linux/pantau.sh buang       # hentikan
 ```
+
+Laporan penutupan dikira ikut **hari operasi** (dari waktu tutup semalam hingga waktu tutup hari itu, jadi pesanan selepas tengah malam masuk hari yang betul) dan dihantar 15 minit selepas tutup bila tiada pesanan aktif, atau 60 minit selepas tutup walau apa pun. Sekali sehari; jika Telegram gagal, dicuba lagi minit seterusnya.
 
 App tidak pegang token Telegram: ia hanya kira masalah operasi di `GET /api/health/detail` (hanya dari server sendiri, bukan melalui Caddy, dengan kunci `data/health.key`). `GET /api/health` awam pulang `{ ok: true }` sahaja.
 

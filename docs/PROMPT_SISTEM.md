@@ -405,8 +405,14 @@ dibuktikan dengan token pesanan (`safeEqual`).
   `PUBLIC_URL/api/health` setiap 5 min; sijil < 14 hari; disk; RAM; baris `OK` terakhir dalam
   `/var/log/scanpesan-backup.log` > 26 jam). Keadaan dalam `/var/lib/scanpesan-pantau/k_<kunci>`
   (`sejak|terakhir|tahap|teks`): baru → 🔴/🟠, peringatan 15 min (kritikal) / 60 min (amaran), hilang → ✅
-  Selesai. Semua dalam satu mesej setiap pusingan; keadaan disimpan hanya selepas Telegram berjaya. Ringkasan
-  24 jam sekali sehari selepas 02:30. `pasang.sh` sentuh `/run/scanpesan-updating` semasa restart (tiada amaran
+  Selesai. Semua dalam satu mesej setiap pusingan; keadaan disimpan hanya selepas Telegram berjaya. Amaran
+  operasi hanya kira pesanan 3 jam terakhir (pesanan lama terlupa tidak bising selamanya).
+- **Laporan penutupan** (`server/closing.js`, pdfkit, fon Helvetica terbina): hari operasi D = [tutup D-1, tutup D)
+  (`windowOf`; `dailyReport(db, date, range)` terima julat). `latestClosing` → `{date, ready}` (sedia 15 min selepas
+  tutup tanpa pesanan aktif, atau 60 min). `/api/health/detail` sertakan `closing`; `GET /api/health/closing?date=`
+  → `{text}` (mesej bertaip), `GET /api/health/closing.pdf?date=` → PDF; kedua-duanya dilindungi `healthOnly`
+  (loopback + tiada XFF + kunci). `pantau.sh closing_report` hantar teks + `sendDocument` sekali sehari
+  (`/var/lib/scanpesan-pantau/closing`), tidak terjejas oleh mod senyap. `pasang.sh` sentuh `/run/scanpesan-updating` semasa restart (tiada amaran
   palsu) dan pasang timer jika MODE=telegram. Arahan: `pantau.sh uji | status | senyap <min> | buang`.
   Ujian tempatan: `PANTAU_DRY=1 PANTAU_STATE=<dir> PANTAU_CONF=/dev/null APP=<dir> bash pantau.sh`.
 

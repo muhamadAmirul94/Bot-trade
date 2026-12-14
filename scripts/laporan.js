@@ -344,7 +344,7 @@ function html(img, s, lang) {
       '<b>Staff</b>: unique personal PIN (stored hashed), limited wrong attempts, session ends when the PIN is changed or the account deactivated.',
       '<b>Admin</b>: password + authenticator app (OTP) and recovery codes. Sensitive areas (hall layout, seat closing, staff &amp; PINs) require PIN + OTP; one unlock, auto-locks after 10 minutes.',
       '<b>Backup</b>: daily on the server, every night at 03:30 to the owner\'s Telegram, and before every update.',
-      '<b>Telegram monitoring</b>: checks every minute and alerts the owner when the system is down (auto-restart), orders are not picked up by the candy bar, no staff screen is open, orders run late, repeated wrong PINs, the website or HTTPS fails, or the disk is full. Sends "resolved" when fixed and a daily summary at 02:30.',
+      '<b>Telegram monitoring</b>: checks every minute and alerts the owner when the system is down (auto-restart), orders are not picked up by the candy bar, no staff screen is open, orders run late, repeated wrong PINs, the website or HTTPS fails, or the disk is full. Sends "resolved" when fixed, and a closing report (message + PDF) after closing time every day.',
     ] : [
       '<b>QR berkod rahsia</b>: membuka alamat laman dari rumah tidak boleh pesan. Kod boleh ditukar (cetak semula poster) jika gambar QR tersebar.',
       '<b>Pas imbas</b>: boleh pesan untuk tempoh tertentu selepas imbas (lalai 180 minit).',
@@ -355,7 +355,7 @@ function html(img, s, lang) {
       '<b>Staff</b>: PIN sendiri yang unik (disimpan sebagai hash), had cubaan salah, sesi tamat bila PIN ditukar atau dinyahaktif.',
       '<b>Admin</b>: kata laluan + aplikasi authenticator (OTP) dan kod pemulihan. Bahagian sensitif (pelan dewan, tutup kerusi, staff &amp; PIN) memerlukan PIN + OTP; satu kali buka kunci, tamat sendiri selepas 10 minit.',
       '<b>Backup</b>: harian di server, setiap malam 03:30 ke Telegram pemilik, dan sebelum setiap kemas kini.',
-      '<b>Pemantauan Telegram</b>: semak setiap minit dan beri amaran bila sistem mati (restart automatik), pesanan tidak disentuh candy bar, tiada skrin staff terbuka, pesanan lewat, PIN salah berulang, laman / HTTPS gagal, atau disk penuh. Hantar "selesai" bila pulih dan ringkasan harian 02:30 pagi.',
+      '<b>Pemantauan Telegram</b>: semak setiap minit dan beri amaran bila sistem mati (restart automatik), pesanan tidak disentuh candy bar, tiada skrin staff terbuka, pesanan lewat, PIN salah berulang, laman / HTTPS gagal, atau disk penuh. Hantar "selesai" bila pulih, dan laporan penutupan (mesej + PDF) selepas operasi tutup setiap hari.',
     ])}</ul>
     <div class="two">${fig('login', L('Log masuk: staff guna PIN sahaja', 'Login: staff use a PIN only'))}<div></div></div>
   </section>
