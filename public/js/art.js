@@ -245,74 +245,134 @@
   }
   const cleanDesc = (d) => String(d || '').replace(/[.,]?\s*\b(best ?seller|paling laris|new|baru)\b\.?/gi, '').trim();
 
-  // Watak crew (gambar crew sebenar: baju seragam biru gelap, tag "Crew"). Kaki di y=0, tinggi ~36 unit.
-  // true: bawa popcorn + air di depan tangan; false: berdiri (candy bar); 'walk': berjalan (badan melantun,
-  // bergoyang kiri-kanan, garis laju, bijirin popcorn melompat); 'cheer': melompat gembira + bintang & hati.
+  // Watak crew (vektor, pandangan sisi menghadap kanan): baju seragam navy dengan paip biru muda, lanyard + kad
+  // ID, tag nama, seluar navy, kasut hitam. Kaki di y=0, tinggi ~36 unit. Peta balikkan (scale -1) ikut arah.
+  // true: berdiri pegang dulang popcorn + air; false: berdiri melambai (candy bar); 'walk': kitaran jalan
+  // penuh (pinggul + lutut, tangan berhayun, badan melantun & condong, dulang terbuai, habuk di kaki);
+  // 'stroll': jalan perlahan di tempat; 'cheer': melompat gembira, dua tangan ke atas + bintang & hati.
   // Animasi guna SVG SMIL supaya berjalan di Safari iPhone juga (animasi CSS pada SVG tidak selalu).
-  // Gambar dipotong 3 (sama saiz kanvas): badan atas, kaki kiri, kaki kanan. Kaki berpusing di pinggul
-  // (di bawah tangan) supaya boleh melangkah bergilir; bahagian atas kaki tersorok di bawah badan.
-  const CH = 36, CW = +(CH * 378 / 1205).toFixed(2);
-  const HIP_Y = +(-CH + CH * 680 / 1205).toFixed(2);
-  const HIP_L = +(-CW / 2 + CW * 128 / 378).toFixed(2), HIP_R = +(-CW / 2 + CW * 244.5 / 378).toFixed(2);
-  const crewPart = (n) => `<image href="/img/crew/${n}.webp" x="${-CW / 2}" y="${-CH}" width="${CW}" height="${CH}"/>`;
-  // lift: tinggi angkat kaki (unit), dur: tempoh satu kitaran (saat, 0 = berdiri). Crew menghadap depan, jadi
-  // melangkah = kaki kiri & kanan diangkat bergilir (separuh kitaran berbeza) dengan sedikit hayun ke luar.
-  const crewImg = (lift = 0, dur = 0) => {
-    const leg = (n, cx, out, phase) => {
-      if (!lift) return crewPart(n);
-      const kt = 'keyTimes="0;.25;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;0 0 1 1"';
-      const bg = `begin="${phase ? -dur / 2 : 0}s"`;
-      return `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 ${-lift};0 0;0 0" dur="${dur}s" ${bg} repeatCount="indefinite" ${kt}/>`
-        + `<g><animateTransform attributeName="transform" type="rotate" values="0 ${cx} ${HIP_Y};${out} ${cx} ${HIP_Y};0 ${cx} ${HIP_Y};0 ${cx} ${HIP_Y}" dur="${dur}s" ${bg} repeatCount="indefinite" ${kt}/>${crewPart(n)}</g></g>`;
-    };
-    return leg('leg-l', HIP_L, 4, 0) + leg('leg-r', HIP_R, -4, 1) + crewPart('top');
-  };
+  const C = { skin: '#f2c29b', skinD: '#dba27c', hair: '#1c1820', shirt: '#24336f', shirtD: '#1a2554', pipe: '#9cc3ff',
+    pants: '#1b2452', pantsD: '#121937', shoe: '#101014', tray: '#d9dde5' };
   const SPL = 'calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"';
-  // Popcorn + air dipegang di depan tangan (tangan pada ~y=-17).
-  const snack = (walk) => {
-    const kern = (x, y, d, bg) => `<circle cx="${x}" cy="${y}" r="1" fill="#ffe9a8" opacity="0"><animate attributeName="cy" values="${y};${y - 6};${y - 2}" dur="${d}" begin="${bg}" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${d}" begin="${bg}" repeatCount="indefinite"/></circle>`;
-    return `<g transform="translate(0 -15.4) scale(.6) translate(0 17.6)">
-      <rect x="-6.4" y="-17.6" width="12.8" height="1.8" rx=".9" fill="#dfe3ea"/>
-      <path d="M-5.6 -17.4 L-5 -23.4 L.2 -23.4 L.8 -17.4 Z" fill="#fff"/>
-      <path d="M-3.6 -17.4 L-3.4 -23.4 M-1.4 -17.4 L-1.3 -23.4" stroke="#d42129" stroke-width="1.1"/>
-      <circle cx="-4.4" cy="-24.1" r="1.5" fill="#ffd86b"/><circle cx="-2.4" cy="-25.1" r="1.7" fill="#ffe9a8"/><circle cx="-.4" cy="-24.1" r="1.5" fill="#ffd86b"/>
-      <path d="M1.8 -17.4 L1.4 -22.6 H5.6 L5.2 -17.4 Z" fill="#d42129"/><path d="M1.6 -20.6 H5.4" stroke="#fff" stroke-width=".8"/>
-      <path d="M3.8 -22.6 L4.8 -25.6 H5.8" stroke="#ffcc33" stroke-width=".7" fill="none" stroke-linecap="round"/>
-      ${walk ? kern(-4, -25, '.96s', '0s') + kern(-1, -25, '.96s', '.48s') : ''}</g>`;
+  const spl = (n) => Array(n).fill('.45 0 .55 1').join(';');
+  // Putaran berulang di sekitar titik (cx, cy). vals = darjah dipisah ';'.
+  const rot = (vals, cx, cy, dur, o = {}) => {
+    const v = vals.split(';');
+    const kt = o.kt || v.map((_, i) => +(i / (v.length - 1)).toFixed(3)).join(';');
+    return `<animateTransform attributeName="transform" type="rotate" values="${v.map((a) => `${a} ${cx} ${cy}`).join(';')}" dur="${dur}s" begin="${o.begin || 0}s" repeatCount="indefinite" keyTimes="${kt}" calcMode="spline" keySplines="${spl(v.length - 1)}"/>`;
   };
+  const move = (vals, dur, o = {}) => {
+    const v = vals.split(';');
+    return `<animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}s" begin="${o.begin || 0}s" repeatCount="indefinite" keyTimes="${o.kt || v.map((_, i) => +(i / (v.length - 1)).toFixed(3)).join(';')}" calcMode="spline" keySplines="${spl(v.length - 1)}"/>`;
+  };
+  const HIP = [0.4, -12];
+  // Kaki: peha berpusing di pinggul, betis berpusing di lutut (y=-6). a = animasi pinggul, k = animasi lutut.
+  const leg = (fill, a = '', k = '', rest = 0) => `<g${rest ? ` transform="rotate(${rest} ${HIP[0]} ${HIP[1]})"` : ''}><g>${a}
+      <rect x="-1.5" y="-12.6" width="3.8" height="7.2" rx="1.8" fill="${fill}"/>
+      <g>${k}<rect x="-1.3" y="-6.6" width="3.4" height="5.6" rx="1.6" fill="${fill}"/>
+        <path d="M-1.5 -1.7 Q-1.6 -.9 -1.6 0 H4.2 Q4.2 -1.7 1.6 -1.7 Z" fill="${C.shoe}"/><path d="M-1.6 -.35 H4.2" stroke="#3a3a44" stroke-width=".5"/></g></g></g>`;
+  // Tangan lurus ke bawah dari bahu (sx, sy).
+  const arm = (fill, a = '', rest = 0) => `<g${rest ? ` transform="rotate(${rest} .9 -20.6)"` : ''}><g>${a}
+      <rect x="-.5" y="-21.6" width="2.9" height="4.6" rx="1.4" fill="${fill}"/><path d="M-.4 -17.3 H2.3" stroke="${C.pipe}" stroke-width=".45"/>
+      <rect x="-.1" y="-17.4" width="2.1" height="4.6" rx="1" fill="${C.skin}"/><circle cx=".95" cy="-12.7" r="1.2" fill="${C.skin}"/></g></g>`;
+  // Tangan bersendi: lengan atas berpusing di bahu (up), lengan bawah di siku (fo). ua/fa = animasi.
+  const jarm = (fill, up, fo, ua = '', fa = '') => `<g transform="rotate(${up} .9 -20.6)"><g>${ua}
+      <rect x="-.5" y="-21.6" width="2.9" height="4.8" rx="1.4" fill="${fill}"/><path d="M-.4 -17.1 H2.3" stroke="${C.pipe}" stroke-width=".45"/>
+      <g transform="rotate(${fo} .95 -17)"><g>${fa}<rect x="-.1" y="-17.4" width="2.1" height="4.6" rx="1" fill="${C.skin}"/><circle cx=".95" cy="-12.7" r="1.25" fill="${C.skin}"/></g></g></g></g>`;
+  // Kepala + badan (tanpa tangan/kaki). blink = kelip mata.
+  const body = (blink, happy) => `
+      <rect x="-3.6" y="-13.2" width="8.2" height="2.8" rx="1.2" fill="${C.pants}"/>
+      <path d="M-3.7 -12.4 L-4.3 -19.4 Q-4.2 -22.5 -1 -22.7 H2.8 Q5.6 -22.5 5.4 -19.4 L4.7 -12.4 Z" fill="${C.shirt}"/>
+      <path d="M-3.7 -12.4 L-4.3 -19.4 Q-4.2 -21.4 -2.6 -22.2 L-2.4 -12.4 Z" fill="${C.shirtD}" opacity=".7"/>
+      <rect x="-3.8" y="-13.3" width="8.6" height="1.3" rx=".4" fill="#0d0d12"/><rect x="2.7" y="-13.45" width="1.5" height="1.6" rx=".3" fill="#c9ced8"/>
+      <path d="M.2 -22.6 L1.6 -20.6 L3 -22.6" fill="none" stroke="${C.pipe}" stroke-width=".55" stroke-linejoin="round"/>
+      <path d="M.7 -22.2 L1.5 -17.6 M2.6 -22.2 L1.9 -17.6" stroke="#e9eef8" stroke-width=".4"/>
+      <rect x=".6" y="-17.9" width="2.3" height="2.9" rx=".35" fill="#fff"/><rect x=".6" y="-17.9" width="2.3" height=".8" rx=".3" fill="#ffcc33"/>
+      <rect x="3.3" y="-20.6" width="1.7" height=".8" rx=".2" fill="#fff"/>
+      <rect x=".4" y="-24.6" width="2.2" height="2.4" fill="${C.skinD}"/>
+      <g>
+        <ellipse cx="1.9" cy="-29.4" rx="5.6" ry="6" fill="${C.skin}"/>
+        <circle cx="-1.6" cy="-28.6" r="1.4" fill="${C.skin}"/><path d="M-1.9 -29.3 q.7 .7 0 1.4" stroke="${C.skinD}" stroke-width=".4" fill="none"/>
+        <path d="M-3.9 -28.2 Q-4.8 -35.8 2.1 -36 Q8.4 -35.9 7.9 -30.6 Q7.1 -33 4.4 -32.6 Q2.4 -32.4 1.2 -31 Q.2 -29.8 -.6 -30.6 L-1.2 -27.4 Q-3 -26.6 -3.9 -28.2 Z" fill="${C.hair}"/>
+        <path d="M2.2 -35.6 Q5.6 -37.4 8.2 -33.6 Q6.4 -34.6 4.4 -34.4 Z" fill="${C.hair}"/>
+        <path d="M4.3 -31.1 Q5.2 -31.7 6.2 -31.2" stroke="${C.hair}" stroke-width=".55" fill="none" stroke-linecap="round"/>
+        ${happy ? `<path d="M4.4 -29.6 Q5.2 -30.6 6 -29.6" stroke="${C.hair}" stroke-width=".7" fill="none" stroke-linecap="round"/>`
+          : `<ellipse cx="5.2" cy="-29.4" rx=".65" ry=".95" fill="${C.hair}">${blink ? '<animate attributeName="ry" values=".95;.95;.1;.95" keyTimes="0;.93;.96;1" dur="3.8s" repeatCount="indefinite"/>' : ''}</ellipse><circle cx="5.45" cy="-29.75" r=".22" fill="#fff"/>`}
+        <ellipse cx="3.4" cy="-27" rx="1.1" ry=".6" fill="#ff8f86" opacity=".45"/>
+        ${happy ? `<path d="M4.2 -26.9 Q5.7 -24.4 7.2 -26.9 Z" fill="#8a2e2a"/>` : `<path d="M4.4 -26.5 Q5.7 -25.3 7 -26.7" stroke="#8a3b2e" stroke-width=".55" fill="none" stroke-linecap="round"/>`}
+      </g>`;
+  // Dulang di tangan hadapan (tangan bengkok ke depan) dengan popcorn + air. Lengan atas dari bahu, lengan bawah mendatar.
+  const trayArm = (walk) => {
+    const kern = (x, y, d, bg) => `<circle cx="${x}" cy="${y}" r=".8" fill="#ffe9a8" opacity="0"><animate attributeName="cy" values="${y};${y - 5};${y - 1.5}" dur="${d}" begin="${bg}" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${d}" begin="${bg}" repeatCount="indefinite"/></circle>`;
+    return `<g>${walk ? rot('-3;2;-3;2;-3', .9, -20.6, .6) : ''}
+      <g transform="rotate(-25 .9 -20.6)"><rect x="-.4" y="-21.6" width="2.9" height="5.2" rx="1.4" fill="${C.shirt}"/><path d="M-.3 -16.9 H2.4" stroke="${C.pipe}" stroke-width=".45"/></g>
+      <rect x="2" y="-17.4" width="6.8" height="2" rx="1" fill="${C.skin}"/>
+      <g transform="translate(1.8 1.2)"><g>${walk ? move('0 0;0 .5;0 0;0 .5;0 0', .6) : ''}
+        <rect x="3.2" y="-18.6" width="9.4" height="1" rx=".5" fill="${C.tray}"/><rect x="3.2" y="-18.1" width="9.4" height=".5" rx=".25" fill="#aab0bc"/>
+        <path d="M4 -18.6 L3.5 -23.6 H8.3 L7.8 -18.6 Z" fill="#fff"/>
+        <path d="M5.1 -18.6 L4.8 -23.6 M6.6 -18.6 L6.8 -23.6" stroke="#d42129" stroke-width=".9"/>
+        <circle cx="4.4" cy="-24.2" r="1.2" fill="#ffd86b"/><circle cx="6" cy="-25" r="1.4" fill="#ffe9a8"/><circle cx="7.5" cy="-24.2" r="1.2" fill="#ffd86b"/><circle cx="5.2" cy="-25.4" r=".9" fill="#fff4cf"/>
+        <path d="M9 -18.6 L8.6 -22.8 H12 L11.6 -18.6 Z" fill="#d42129"/><path d="M8.8 -20.8 H11.8" stroke="#fff" stroke-width=".7"/>
+        <rect x="8.4" y="-23.4" width="3.8" height=".7" rx=".35" fill="#f4f1f2"/><path d="M10.6 -23.2 L11.4 -26 H12.4" stroke="#ffcc33" stroke-width=".6" fill="none" stroke-linecap="round"/>
+        ${walk ? kern(5, -25.5, '.9s', '0s') + kern(6.8, -25.5, '.9s', '.45s') : ''}</g></g>
+      <circle cx="8.8" cy="-16.4" r="1.3" fill="${C.skin}"/></g>`;
+  };
+  const shadow = (anim = '') => `<ellipse cx=".8" cy="0" rx="6.2" ry="1.5" fill="#000" opacity=".32">${anim}</ellipse>`;
+
+  // Kitaran jalan: D = tempoh satu kitaran (dua langkah), amp = darjah hayun pinggul.
+  const walker = (D, amp, extra) => {
+    const a = amp, k = Math.round(amp * 1.9);
+    const kt = '0;.5;.75;1';
+    const hipF = rot(`${-a};${a};${-a}`, HIP[0], HIP[1], D);
+    const hipB = rot(`${-a};${a};${-a}`, HIP[0], HIP[1], D, { begin: -D / 2 });
+    const kneeF = rot(`3;3;${k};3`, .4, -6, D, { kt });
+    const kneeB = rot(`3;3;${k};3`, .4, -6, D, { kt, begin: -D / 2 });
+    const armB = rot(`${a + 4};${-a - 4};${a + 4}`, .9, -20.6, D);
+    const dust = (bg) => `<circle cx="-2" cy="-.6" r=".6" fill="#c9b9a6" opacity="0"><animate attributeName="r" values=".6;2.2" dur="${D / 2}s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="cx" values="-1.5;-4.5" dur="${D / 2}s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".55;0" dur="${D / 2}s" begin="${bg}s" repeatCount="indefinite"/></circle>`;
+    return `${shadow(`<animate attributeName="rx" values="6.2;5.2;6.2;5.2;6.2" dur="${D}s" repeatCount="indefinite"/>`)}
+      ${extra ? dust(0) + dust(-D / 2) : ''}
+      <g>${move('0 0;0 -.9;0 0;0 -.9;0 0', D)}<g transform="rotate(3 ${HIP[0]} ${HIP[1]})">
+        ${arm(C.shirtD, armB)}${leg(C.pantsD, hipB, kneeB)}${leg(C.pants, hipF, kneeF)}
+        <g>${rot('-1;1.5;-1;1.5;-1', HIP[0], -24, D)}${body(true)}</g>
+        ${trayArm(true)}</g></g>`;
+  };
+
   function crew(tray = true) {
     if (tray === 'cheer') return crewCheer();
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const walk = tray === 'walk' && !calm;
-    // 'stroll': melangkah perlahan di tempat (skrin staff), bawa popcorn.
-    const stroll = tray === 'stroll' && !calm;
-    const st = '.48s';
-    return `<ellipse cx="0" cy="0" rx="6" ry="1.6" fill="#000" opacity=".35">${walk ? `<animate attributeName="rx" values="6;5;6" dur=".24s" repeatCount="indefinite"/>` : ''}</ellipse>
-      ${walk ? `<g stroke="#ffcc33" stroke-width="1.1" stroke-linecap="round" opacity=".7"><path d="M-9 -20 h-5"><animate attributeName="opacity" values="0;.9;0" dur=".5s" repeatCount="indefinite"/></path><path d="M-8 -14 h-7"><animate attributeName="opacity" values="0;.9;0" dur=".5s" begin=".25s" repeatCount="indefinite"/></path></g>` : ''}
-      <g class="bob"><g>${walk
-        ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur=".24s" repeatCount="indefinite" ${SPL}/>`
-        : stroll ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -.8;0 0" dur=".55s" repeatCount="indefinite" ${SPL}/>`
-        : calm ? '' : `<animateTransform attributeName="transform" type="translate" values="0 0;0 -.5;0 0" dur="2.8s" repeatCount="indefinite" ${SPL}/>`}
-        <g>${walk ? `<animateTransform attributeName="transform" type="rotate" values="-2 0 0;2 0 0;-2 0 0" dur="${st}" repeatCount="indefinite" ${SPL}/>` : ''}
-        ${crewImg(walk ? 2.6 : stroll ? 2 : 0, walk ? .48 : 1.1)}${tray ? snack(walk) : ''}</g>
-      </g></g>`;
+    if (tray === 'walk' && !calm) {
+      return `<g stroke="#ffcc33" stroke-width="1" stroke-linecap="round"><path d="M-7 -22 h-5" opacity="0"><animate attributeName="opacity" values="0;.8;0" dur=".5s" repeatCount="indefinite"/></path><path d="M-6 -15 h-6" opacity="0"><animate attributeName="opacity" values="0;.8;0" dur=".5s" begin=".25s" repeatCount="indefinite"/></path></g>${walker(.6, 24, true)}`;
+    }
+    if (tray === 'stroll' && !calm) return walker(1.1, 14, false);
+    const idle = calm ? '' : move('0 0;0 -.45;0 0', 2.8);
+    if (tray === false || tray === 'stroll') {
+      // Berdiri di candy bar dan melambai.
+      const wave = calm ? '' : rot('10;-22;10;-22;10;10', .95, -17, 2.4, { kt: '0;.12;.24;.36;.48;1' });
+      return `${shadow()}<g>${idle}${arm(C.shirtD, '', 6)}${leg(C.pantsD, '', '', 4)}${leg(C.pants, '', '', -3)}${body(!calm)}
+        ${jarm(C.shirt, -60, -75, '', wave)}</g>`;
+    }
+    return `${shadow()}<g>${idle}${arm(C.shirtD, '', 4)}${leg(C.pantsD, '', '', 4)}${leg(C.pants, '', '', -3)}${body(!calm)}${trayArm(false)}</g>`;
   }
 
-  // Selepas berjaya hantar: tiada dulang, melompat gembira dengan bintang berkelip dan hati terapung.
+  // Selepas berjaya hantar: tiada dulang, melompat gembira dua tangan ke atas, bintang berkelip dan hati terapung.
   function crewCheer() {
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hop = calm ? 4 : 12;
-    const dur = calm ? '1.4s' : '0.8s';
-    return `<ellipse cx="0" cy="0" rx="6" ry="1.6" fill="#000" opacity=".35">
-        <animate attributeName="rx" values="6;3.6;6" dur="${dur}" repeatCount="indefinite" ${SPL}/>
-        <animate attributeName="opacity" values=".35;.15;.35" dur="${dur}" repeatCount="indefinite" ${SPL}/></ellipse>
+    const hop = calm ? 3 : 10;
+    const D = calm ? 1.4 : .8;
+    const tuck = calm ? '' : rot('0;-18;0', HIP[0], HIP[1], D);
+    const tuckB = calm ? '' : rot('0;14;0', HIP[0], HIP[1], D);
+    const knee = calm ? '' : rot('0;40;0', .4, -6, D);
+    const armUp = (up, fo, sw) => jarm(up > 0 ? C.shirtD : C.shirt, up, fo, calm ? '' : rot(`0;${sw};0`, .9, -20.6, D), calm ? '' : rot(`0;${sw};0`, .95, -17, D));
+    return `<ellipse cx=".8" cy="0" rx="6.2" ry="1.5" fill="#000" opacity=".32">
+        <animate attributeName="rx" values="6.2;3.6;6.2" dur="${D}s" repeatCount="indefinite" ${SPL}/>
+        <animate attributeName="opacity" values=".32;.12;.32" dur="${D}s" repeatCount="indefinite" ${SPL}/></ellipse>
       <g class="jump">
-      <animateTransform attributeName="transform" type="translate" values="0 0;0 -${hop};0 0" dur="${dur}" repeatCount="indefinite" ${SPL}/>
-      ${crewImg()}
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -${hop};0 0" dur="${D}s" repeatCount="indefinite" ${SPL}/>
+      ${armUp(100, 25, 12)}${leg(C.pantsD, tuckB, knee)}${leg(C.pants, tuck, knee)}${body(false, true)}${armUp(-95, -20, -12)}
       <g fill="#ffcc33"><animate attributeName="opacity" values=".2;1;.2" dur="0.8s" repeatCount="indefinite"/>
-        <path d="M-12 -36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/><path d="M12 -38 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 z"/></g>
+        <path d="M-11 -36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 z"/><path d="M13 -38 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 z"/></g>
       </g>
-      ${calm ? '' : [[-9, '0s', '#ff6b8a'], [8, '.8s', '#ffcc33'], [1, '1.6s', '#ff8a9a']].map(([x, b, c]) => `<path d="M${x} -42 c-1.6 -2.4 -4.6 -.6 -2.6 1.8 l2.6 2.6 2.6 -2.6 c2 -2.4 -1 -4.2 -2.6 -1.8 z" fill="${c}" opacity="0">
+      ${calm ? '' : [[-8, '0s', '#ff6b8a'], [9, '.8s', '#ffcc33'], [2, '1.6s', '#ff8a9a']].map(([x, b, c]) => `<path d="M${x} -42 c-1.6 -2.4 -4.6 -.6 -2.6 1.8 l2.6 2.6 2.6 -2.6 c2 -2.4 -1 -4.2 -2.6 -1.8 z" fill="${c}" opacity="0">
         <animateTransform attributeName="transform" type="translate" values="0 0;${x > 0 ? 3 : -3} -14" dur="2.4s" begin="${b}" repeatCount="indefinite"/>
         <animate attributeName="opacity" values="0;1;0" dur="2.4s" begin="${b}" repeatCount="indefinite"/></path>`).join('')}`;
   }

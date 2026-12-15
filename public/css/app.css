@@ -380,10 +380,6 @@ textarea.input { resize: vertical; font-size: 14px; }
 /* Crew kartun di peta (ganti titik) */
 .crew-map { filter: drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 .crew-map .bob { animation: breathe 2.4s ease-in-out infinite; }
-.crew-map .leg { transform-box: fill-box; transform-origin: 50% 0; }
-.crew-map.walking .leg.l { animation: legSwing .34s ease-in-out infinite alternate; }
-.crew-map.walking .leg.r { animation: legSwing .34s ease-in-out infinite alternate-reverse; }
-.crew-map.walking .bob { animation: stepBob .17s ease-in-out infinite alternate; }
 @keyframes legSwing { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
 @keyframes stepBob { to { transform: translateY(-1.4px); } }
 @keyframes breathe { 50% { transform: translateY(-.6px); } }
@@ -2505,7 +2501,7 @@ body.adm-page .ad-head .lang-seg span.on { background: var(--a-gold); color: #24
 .hall-tbl td, .hall-tbl th { white-space: nowrap; }
 
 /* Crew sebenar (SVG dari SP.art.crew) dalam kolum kosong staff: Baru berdiri, Hantar melangkah bawa popcorn. */
-svg.e-crew-img { width: auto; aspect-ratio: 16 / 40; overflow: visible; }
+svg.e-crew-img { width: auto; aspect-ratio: 28 / 42; overflow: visible; }
 body.staff-page .e-crew-img { height: 240px !important; }
 @media (max-width: 1023px) { body.staff-page .e-crew-img { height: 190px !important; } }
 @media (max-width: 760px) { body.staff-page .e-crew-img { height: 160px !important; } }

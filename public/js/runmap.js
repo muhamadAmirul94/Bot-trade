@@ -236,7 +236,13 @@
       crew.dataset.facing = facing;
       crew.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + 6).toFixed(1)})`);
       crew.querySelector('.rm-flip').setAttribute('transform', `scale(${0.95 * facing} 0.95)`);
-      crew.classList.toggle('walking', !still && f < 0.879);
+      // Tukar watak: berjalan (kitaran kaki penuh) semasa menuju kerusi, berdiri pegang dulang bila sampai.
+      const walking = !still && f < 0.879;
+      if (crew.classList.contains('walking') !== walking || !crew.dataset.drawn) {
+        crew.classList.toggle('walking', walking);
+        crew.dataset.drawn = '1';
+        crew.querySelector('.rm-flip').innerHTML = SP.art.crew(walking ? 'walk' : true);
+      }
     });
   }
   if (still) setInterval(tick, 1000);
