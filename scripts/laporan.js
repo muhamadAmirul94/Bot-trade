@@ -288,6 +288,7 @@ function html(img, s, lang) {
         'One screen: prepare, pick up, deliver, collect payment',
         'Bell, late / large order alerts, voice (optional)',
         'Delivery map: blinking seats, one frame per group, jump between halls',
+        '<b>Popup notifications</b> on phones / tablets even when the staff screen is closed',
         'Show DuitNow QR with the order number as reference',
         'Add time with a note; "nobody at seat" blocks the seat and phone',
       ] : [
@@ -295,6 +296,7 @@ function html(img, s, lang) {
         'Satu skrin: sedia, ambil, hantar, kutip bayaran',
         'Loceng, amaran pesanan lambat / besar, suara (pilihan)',
         'Peta hantaran: kerusi berkelip, satu bingkai untuk satu kumpulan, lompat antara dewan',
+        '<b>Notifikasi popup</b> di telefon / tablet walaupun skrin staff ditutup',
         'Tunjuk DuitNow QR dengan rujukan nombor pesanan',
         'Tambah masa dengan nota, "tiada orang di kerusi" sekat kerusi dan telefon',
       ])}</ul>

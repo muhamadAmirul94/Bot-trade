@@ -1873,3 +1873,53 @@ test('kesihatan: /api/health awam ringkas, butiran hanya tempatan dengan kunci, 
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   assert.match((await (await get('/api/health/closing?date=2026-12-13')).json()).text, /Tiada pesanan/);
 });
+
+test('notifikasi popup staff: langgan, pesanan baru / panggil / peringatan dihantar, endpoint palsu ditolak, staff nyahaktif dibuang', async (t) => {
+  const sent = [];
+  let clock = NOW.getTime();
+  const env = await setup({ now: () => new Date(clock), pushSender: async (sub, payload) => { sent.push({ ep: sub.endpoint, msg: JSON.parse(payload) }); } });
+  t.after(env.close);
+  const admin = env.client();
+  await login(admin, 'admin', '9999');
+  await admin('POST', '/api/admin/import', fs.readFileSync(path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx')), true);
+  const s = env.client();
+  assert.equal((await s('GET', '/api/staff/push')).status, 401);
+  const st = await s('POST', '/api/auth/login', { role: 'kitchen', name: 'Ali', pin: '1111' });
+  assert.equal(st.status, 200);
+  const k = (await s('GET', '/api/staff/push')).body;
+  assert.ok(k.key.length > 40);
+  const keys = { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) };
+  // Endpoint bukan perkhidmatan push sebenar ditolak (elak server dipaksa hantar ke mana-mana).
+  assert.equal((await s('POST', '/api/staff/push', { subscription: { endpoint: 'https://evil.example.com/x', keys } })).status, 400);
+  assert.equal((await s('POST', '/api/staff/push', { subscription: { endpoint: 'http://fcm.googleapis.com/fcm/send/x', keys } })).status, 400);
+  const ep = 'https://fcm.googleapis.com/fcm/send/abc123';
+  let r = await s('POST', '/api/staff/push', { subscription: { endpoint: ep, keys }, test: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.devices, 1);
+  assert.equal(sent.pop().msg.tag, 'test');
+
+  // Pesanan baru → popup.
+  const c = env.client();
+  const s3 = (await c('GET', '/api/public/showings')).body.find((x) => x.hall_code === 'D3');
+  const o = (await c('POST', '/api/public/orders', { showingId: s3.id, seat: 'A2', items: [{ code: 'P01', qty: 2 }], payment: 'cash', name: 'Amin' })).body;
+  await new Promise((res) => setTimeout(res, 50));
+  const m = sent.pop().msg;
+  assert.match(m.title, /Pesanan baru #A\d+/);
+  assert.match(m.body, /A2 · 2 item · RM\d+\.\d\d · Tunai · Amin/);
+  assert.equal(m.url, '/dapur');
+
+  // Penonton panggil candy bar → popup.
+  clock += 4 * 60000;
+  await c('POST', `/api/public/orders/${o.id}/nudge`, { t: o.token });
+  await new Promise((res) => setTimeout(res, 50));
+  assert.match(sent.pop().msg.title, /panggil candy bar/);
+
+  // Berhenti langgan.
+  r = await s('POST', '/api/staff/push/off', { endpoint: ep });
+  assert.equal(r.body.devices, 0);
+  // Langgan semula, kemudian admin nyahaktifkan staff itu → langganan peranti dibuang.
+  await s('POST', '/api/staff/push', { subscription: { endpoint: ep, keys } });
+  const ali = env.db.prepare("SELECT id FROM staff WHERE name = 'Ali'").get();
+  r = await admin('POST', `/api/admin/staff/${ali.id}/active`, { active: false });
+  assert.equal(env.db.prepare('SELECT COUNT(*) n FROM push_subs').get().n, 0);
+});

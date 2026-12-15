@@ -390,6 +390,25 @@ dibuktikan dengan token pesanan (`safeEqual`).
   disalin (caption "🛠️ Backup sebelum kemas kini (ke versi <rev>)"). Jika gagal, kemas kini tetap diteruskan.
   Backup malam 03:30 (`scanpesan-backup.timer`) tidak disentuh dan kekal berjalan.
 
+### Notifikasi popup staff (Web Push)
+
+- `server/push.js` `createPush(db, {subject, sender})`: kunci VAPID `vapid_public`/`vapid_private` dalam `settings`
+  (dicipta sekali), jadual `push_subs` (endpoint PK, p256dh, auth, staff_id, ua, last_ok, fails). `subscribe` hanya
+  terima endpoint https perkhidmatan push sebenar (fcm/android.googleapis.com, *.push.apple.com, mozilla,
+  *.notify.windows.com) dan kunci base64url. `notifyAll(msg)` TTL 900 s, urgency high; 404/410 → buang, ≥ 20 gagal →
+  buang. `config.pushSender` ganti penghantar dalam ujian.
+- `app.js` `pushOrder(id, 'new'|'nudge'|'remind')`: dipanggil selepas `notify()` untuk pesanan baru (termasuk pesan
+  lagi) dan panggil candy bar; ticker 60 s hantar 'remind' sekali bagi pesanan `new` lebih `unstarted_alert_minutes`
+  (lalai 5) dalam 3 jam terakhir (`pushReminded`). Nyahaktif / padam staff → `forgetStaff`.
+- API (staff/admin): `GET /api/staff/push` → `{key, devices}`, `POST /api/staff/push {subscription, test?}`,
+  `POST /api/staff/push/off {endpoint}`.
+- Pelayar: `public/sw.js` (push → showNotification; senyap jika /dapur kelihatan; klik → fokus/buka /dapur; tiada
+  fetch handler), `public/manifest.webmanifest` (start_url /dapur, standalone; dipaut dari dapur.html & login.html
+  bersama apple-touch-icon), ikon `public/img/icon-192/512.png`, `badge-96.png`, `apple-touch-icon.png`.
+  `public/js/staff-push.js` butang `#pushBtn` (data-state on/off; iOS bukan standalone → dialog `#pushHelp` langkah
+  Tambah ke Skrin Utama); bila dibuka semula dengan kebenaran sedia ada, langganan dihantar semula ke server.
+- Amaran Telegram `nostaff` sertakan bilangan peranti popup.
+
 ### Pemantauan & amaran Telegram
 
 - `server/health.js`: `createMonitor()` kira peristiwa dalam ingatan (ralat 500 dari `wrap`/middleware ralat,

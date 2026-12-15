@@ -73,7 +73,9 @@ function report(db, io, mon, now = new Date()) {
   // 2. Ada pesanan aktif tapi tiada skrin staff terbuka.
   const staffScreens = (io.sockets.adapter.rooms.get('staff') || new Set()).size;
   const waiting = db.prepare("SELECT COUNT(*) n FROM orders WHERE status IN ('new','preparing','ready') AND created_at < ? AND created_at > ?").get(t - 60000, recent).n;
-  if (waiting && !staffScreens) add('kritikal', 'nostaff', `${waiting} pesanan sedang menunggu tetapi TIADA skrin staff yang terbuka. Buka /dapur di tablet candy bar.`);
+  let pushDevices = 0;
+  try { pushDevices = db.prepare('SELECT COUNT(*) n FROM push_subs').get().n; } catch { /* jadual belum wujud */ }
+  if (waiting && !staffScreens) add('kritikal', 'nostaff', `${waiting} pesanan sedang menunggu tetapi TIADA skrin staff yang terbuka. Buka /dapur di tablet candy bar. ${pushDevices ? `(Popup dihantar ke ${pushDevices} peranti staff.)` : '(Tiada peranti staff yang hidupkan popup.)'}`);
 
   // 3. Pesanan lewat (melebihi sasaran masa hantar + masa tambahan).
   const late = db.prepare("SELECT id, hall_code, seat, created_at, extra_minutes FROM orders WHERE status IN ('new','preparing','ready','on_the_way') AND created_at > ?").all(recent)

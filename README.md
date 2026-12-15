@@ -127,6 +127,21 @@ Video promo menegak (1080×1920, ~39 saat, ada muzik latar) dijana dengan `npm r
 
 Video promo **untuk pelanggan** (`npm run promo:pelanggan` → `docs/JustScan_Promo_Pelanggan.mp4`, 1080×1920, ~37 saat) hanya tunjuk aliran penonton guna gambar skrin telefon sebenar dari justscan.my dan gambar combo sebenar: lapar tengah wayang → imbas QR di kerusi → menu penuh → combo dari RM20 → tambah item → bayar bila sampai (DuitNow / tunai) → crew hantar terus ke kerusi → justscan.my. Gambar sumber dalam `docs/promo-src/` (status bar, notifikasi dan nama sebenar sudah dibuang); ganti fail dengan nama sama untuk kemas kini gambar. Dihantar ke Telegram dengan cara yang sama (hanya bila video berubah).
 
+### Notifikasi popup staff (Web Push)
+
+Supaya pesanan tidak terlepas bila skrin `/dapur` tertutup, staff terlupa log masuk atau sesi tamat: tekan butang **Popup** di skrin staff sekali pada setiap telefon / tablet. Selepas itu peranti dapat popup (macam WhatsApp) walaupun pelayar ditutup atau skrin terkunci:
+
+- 🍿 **Pesanan baru**: nombor, dewan · kerusi, bilangan item, jumlah, cara bayar, nama penonton
+- 📣 **Penonton panggil candy bar**
+- ⏰ **Belum disentuh N minit** (sekali, ikut tetapan "amaran belum dimula", lalai 5 minit)
+
+Ketik popup → terus buka skrin staff. Jika skrin staff sedang dibuka dan kelihatan, popup senyap (tidak berbunyi dua kali). Langganan ikut **peranti**, bukan sesi log masuk. Staff yang dinyahaktif / dipadam: langganan perantinya dibuang. Butang berkelip emas selagi popup belum dihidupkan.
+
+- **Android**: Chrome, terus tekan **Popup** → Benarkan.
+- **iPhone / iPad** (iOS 16.4+): Safari → Kongsi → **Tambah ke Skrin Utama**, buka JustScan dari ikon itu, log masuk, tekan **Popup** → Benarkan. (Butang tunjuk langkah ini jika dibuka terus dalam Safari.)
+
+Teknikal: `server/push.js` (pustaka `web-push`, kunci VAPID dicipta sekali dalam jadual `settings`, langganan dalam `push_subs`, hanya endpoint perkhidmatan push sebenar diterima), `public/sw.js` (service worker notifikasi sahaja, tiada cache), `public/manifest.webmanifest`, `public/js/staff-push.js`. API: `GET/POST /api/staff/push`, `POST /api/staff/push/off`.
+
 ### Amaran Telegram (pemantauan)
 
 Bot Telegram yang sama juga jadi **pemantau sistem**. `pasang/linux/pantau.sh` jalan setiap minit (systemd timer `scanpesan-pantau.timer`, dihidupkan automatik oleh `pasang.sh` / `backup-luar.sh telegram`) dan hantar mesej:

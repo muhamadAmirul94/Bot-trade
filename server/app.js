@@ -16,6 +16,7 @@ const { translateError } = require('./i18n');
 const { importWorkbook } = require('./importExcel');
 const Health = require('./health');
 const Closing = require('./closing');
+const { createPush } = require('./push');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const TEMPLATE = path.join(__dirname, '..', 'Template_Setup_Wayang.xlsx');
@@ -78,6 +79,23 @@ function createApp(config) {
   const user = (req) => (req.session && req.session.user) || null;
   // Kaunter untuk amaran Telegram (lihat server/health.js dan pasang/linux/pantau.sh).
   const mon = Health.createMonitor();
+  // Notifikasi popup (Web Push) ke peranti staff, walaupun skrin /dapur tertutup.
+  const push = createPush(db, { subject: config.publicUrl, sender: config.pushSender });
+  const pushReminded = new Set();
+  const pushOrder = (id, kind) => {
+    const o = O.getOrderRow(db, id);
+    if (!o) return;
+    const v = O.publicView(db, o, now());
+    const qty = v.items.reduce((a, i) => a + (i.qty || 0), 0);
+    const where = `${v.hall_name || v.hall_code} · ${v.seat_label}`;
+    const waited = Math.max(1, Math.round((now().getTime() - o.created_at) / 60000));
+    const msg = kind === 'nudge'
+      ? { title: `📣 Penonton panggil candy bar · #${v.number}`, body: `${where} · sudah tunggu ${waited} minit`, tag: `n${o.id}` }
+      : kind === 'remind'
+        ? { title: `⏰ Belum disentuh ${waited} minit · #${v.number}`, body: `${where} · ${qty} item. Buka skrin staff.`, tag: `o${o.id}` }
+        : { title: `🍿 Pesanan baru #${v.number}`, body: `${where} · ${qty} item · RM${(v.total_cents / 100).toFixed(2)} · ${v.payment_method === 'qr' ? 'DuitNow' : 'Tunai'}${v.customer_name ? ` · ${v.customer_name}` : ''}`, tag: `o${o.id}` };
+    push.notifyAll({ ...msg, url: '/dapur', sticky: true }).catch((e) => console.error('push:', e.message));
+  };
   const sec = adminSecurity(db, config.adminPin);
   const secLimit = limiter(5, 15 * 60 * 1000);
   // PIN staff: had 10 cubaan salah setiap 15 minit bagi setiap alamat IP.
@@ -342,6 +360,7 @@ function createApp(config) {
       const out = O.reorder(db, parent, { items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
       startWindow(req);
       notify(out.id);
+      pushOrder(out.id, 'new');
       return res.status(201).json(out);
     }
     if (!passInfo(req).ok) return scanRequired(res);
@@ -349,6 +368,7 @@ function createApp(config) {
     const out = O.createOrder(db, { showingId: b.showingId, seat: b.seat, seats: Array.isArray(b.seats) ? b.seats.slice(0, 20) : [], items: b.items, payment: b.payment, note: b.note, name: b.name, device: req.session.dev }, now());
     startWindow(req);
     notify(out.id);
+    pushOrder(out.id, 'new');
     res.status(201).json(out);
   }));
 
@@ -369,6 +389,7 @@ function createApp(config) {
     if (!row || !safeEqual(row.token, tok)) return res.status(404).json({ error: 'Pesanan tidak dijumpai.' });
     const r = O.nudgeOrder(db, row.id, now());
     notify(r.id);
+    pushOrder(r.id, 'nudge');
     res.json(O.publicView(db, r, now()));
   }));
 
@@ -541,6 +562,19 @@ function createApp(config) {
   }));
 
   // ---------- staff (dapur + runner, satu peranan) ----------
+  // Notifikasi popup: kunci awam VAPID, langgan / berhenti untuk peranti ini, dan hantar ujian.
+  api.get('/staff/push', requireRole('kitchen', 'runner'), (req, res) => res.json({ key: push.publicKey, devices: push.count() }));
+  api.post('/staff/push', requireRole('kitchen', 'runner'), wrap(async (req, res) => {
+    const b = req.body || {};
+    if (!push.subscribe(b.subscription, (user(req) || {}).staffId, req.get('user-agent'))) return res.status(400).json({ error: 'Langganan notifikasi tidak sah.' });
+    if (b.test) await push.notifyAll({ title: '✅ Notifikasi popup aktif', body: 'Peranti ini akan dapat popup setiap kali ada pesanan baru, walaupun skrin staff tertutup.', tag: 'test', url: '/dapur' }, b.subscription.endpoint);
+    res.json({ ok: true, devices: push.count() });
+  }));
+  api.post('/staff/push/off', requireRole('kitchen', 'runner'), wrap((req, res) => {
+    push.unsubscribe((req.body || {}).endpoint);
+    res.json({ ok: true, devices: push.count() });
+  }));
+
   api.get('/staff/orders', requireRole('kitchen', 'runner'), wrap((req, res) => {
     const t = Date.now();
     if (!staffCache || t - staffCache.at > 1000) staffCache = { at: t, json: JSON.stringify(O.staffOrders(db, now())) };
@@ -1037,6 +1071,7 @@ function createApp(config) {
   admin.post('/staff/:id/active', express.json(), wrap((req, res) => {
     const on = req.body && req.body.active ? 1 : 0;
     db.prepare(`UPDATE staff SET active = ?, sver = sver + ${on ? 0 : 1} WHERE id = ?`).run(on, Number(req.params.id));
+    if (!on) push.forgetStaff(Number(req.params.id));
     res.json({ ok: true });
   }));
 
@@ -1070,6 +1105,7 @@ function createApp(config) {
     const busy = db.prepare(`SELECT COUNT(*) n FROM orders WHERE runner_id = ? AND status IN (${L.ACTIVE_STATUSES.map(() => '?').join(',')})`).get(id, ...L.ACTIVE_STATUSES).n;
     if (busy) return res.status(409).json({ error: 'Staff ini sedang pegang pesanan aktif. Selesaikan atau pindahkan pesanan itu dahulu.', code: 'busy' });
     const used = db.prepare('SELECT 1 FROM orders WHERE runner_id = ? OR collected_by = ? OR cancelled_by = ? LIMIT 1').get(id, id, id);
+    push.forgetStaff(id);
     if (!used) {
       db.prepare('DELETE FROM staff WHERE id = ?').run(id);
       return res.json({ ok: true, mode: 'deleted' });
@@ -1416,6 +1452,12 @@ function createApp(config) {
     // Sekatan kerusi tamat tempoh dan tayangan lain: segarkan semua pelan kerusi yang sedang dibuka.
     for (const room of io.sockets.adapter.rooms.keys()) if (room.startsWith('seats:')) pushSeats(room.slice(6));
     if (picking.size) pushPicking();
+    // Popup peringatan sekali bagi pesanan yang belum disentuh (ikut tetapan amaran belum dimula, lalai 5 minit).
+    const mins = getSettings(db).unstarted_alert_minutes || 5;
+    const stale = db.prepare("SELECT id FROM orders WHERE status = 'new' AND created_at < ? AND created_at > ?").all(now().getTime() - mins * 60000, now().getTime() - 3 * 3600000);
+    const ids = new Set(stale.map((o) => o.id));
+    for (const id of pushReminded) if (!ids.has(id)) pushReminded.delete(id);
+    for (const id of ids) if (!pushReminded.has(id)) { pushReminded.add(id); pushOrder(id, 'remind'); }
   }, 60000);
   ticker.unref();
   server.on('close', () => { clearInterval(ticker); clearTimeout(staffTimer); clearTimeout(pickTimer); for (const t of seatTimers.values()) clearTimeout(t); });

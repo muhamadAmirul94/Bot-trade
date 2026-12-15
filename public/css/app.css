@@ -2751,3 +2751,16 @@ body.staff-page.focus #mine { padding-top: 4px; margin-bottom: 14px; }
 .rc-chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .rc-chk input { width: 20px; height: 20px; accent-color: #2fb562; }
 .pay-ref { margin-top: 6px; font-size: 14px; color: #ffe08a; }
+
+/* Butang notifikasi popup staff (Web Push) */
+body.staff-page .sd-push { border: 1px solid rgba(255, 204, 51, .5); background: rgba(255, 204, 51, .08); color: #ffd966; }
+body.staff-page .sd-push[data-state="on"] { background: rgba(46, 204, 113, .16); border-color: rgba(46, 204, 113, .6); color: #8ff0b4; }
+body.staff-page .sd-push[data-state="off"] { animation: push-nag 2.4s ease-in-out infinite; }
+@keyframes push-nag { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 204, 51, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 204, 51, .22); } }
+.push-help { max-width: 420px; width: calc(100% - 32px); border: 1px solid rgba(255, 204, 51, .35); border-radius: 18px; background: #1a1014; color: #fff; padding: 20px 22px; }
+.push-help::backdrop { background: rgba(0, 0, 0, .6); }
+.push-help h3 { margin: 0 0 10px; color: #ffcc33; }
+.push-help ol { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }
+.push-help li { margin: 4px 0; }
+.push-help .btn { width: 100%; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { body.staff-page .sd-push[data-state="off"] { animation: none; } }
