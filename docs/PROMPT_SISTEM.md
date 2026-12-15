@@ -198,7 +198,7 @@ new ──Mula sedia──▶ preparing ──Siap──▶ ready ──Ambil & 
     dikesan sendiri daripada pilihan penonton semasa pesan (`payment_method` → `paid_method`) dan dipapar dalam
     pengesahan serta animasi Terima kasih, **Tiada orang di kerusi** (batal + sekat kerusi/telefon `seat_block_minutes`).
 - Amaran:
-  - Susunan skrin (tab aktif): `#mine` (peta + kad Hantar sekarang) diletak selepas `#stageTabs`, sebelum `.cols`. `.col-out.quiet` sorok kolum Hantar kosong bila runner ada hantaran. Dalam runmap.js, kerusi menyala bersebelahan dalam baris (pesanan kumpulan) = satu `rect.grp-frame` berdenyut; pin kerusi utama dalam kumpulan tiada bulatan gelombang. ≥861px: `#mine` setinggi `100dvh - --sd-head` (tinggi header, diset JS), `.mine-cards` dan `.rm-body` skrol sendiri; `.rm-jump` (butang dewan, `data-jump` = hall_code) melekat di atas peta bila >1 dewan.
+  - Susunan skrin (tab aktif): `#mine` (peta + kad Hantar sekarang) diletak selepas `#stageTabs`, sebelum `.cols`. `.col-out.quiet` sorok kolum Hantar kosong bila runner ada hantaran. Dalam runmap.js, kerusi menyala bersebelahan dalam baris (pesanan kumpulan) = satu `rect.grp-frame` berdenyut; pin kerusi utama dalam kumpulan tiada bulatan gelombang. Label kuning pin = dua baris: nombor pesanan + `t('Kerusi {seat}')` (text.pin-seat); jika `cy - r - 2 - 47 < 1` (barisan depan) label dialih ke bawah kerusi (translate y = 2r+16). ≥861px: `#mine` setinggi `100dvh - --sd-head` (tinggi header, diset JS), `.mine-cards` dan `.rm-body` skrol sendiri; `.rm-jump` (butang dewan, `data-jump` = hall_code) melekat di atas peta bila >1 dewan.
   - loceng pesanan baru, suara (pilihan);
   - jalur merah + bunyi bila pesanan belum dimula > `unstarted_alert_minutes`;
   - **SOS siren** bila penonton tekan panggil;

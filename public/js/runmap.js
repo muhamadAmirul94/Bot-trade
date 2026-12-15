@@ -160,18 +160,22 @@
     const bySeat = [];
     known.forEach(({ o, p }, k) => {
       const hit = bySeat.find((x) => x.p === p);
-      if (hit) hit.nums.push(o.number); else bySeat.push({ p, n: stopOf.get(o.id), nums: [o.number], grouped: inRun.has(String(o.seat).toUpperCase()) });
+      if (hit) hit.nums.push(o.number); else bySeat.push({ p, n: stopOf.get(o.id), nums: [o.number], seat: String(o.seat || '').toUpperCase(), grouped: inRun.has(String(o.seat).toUpperCase()) });
     });
-    const pins = bySeat.map(({ p, n, nums, grouped }) => {
+    const pins = bySeat.map(({ p, n, nums, seat, grouped }) => {
       const lbl = nums.map((x) => `#${x}`).join(' + ');
-      const lw = 8 + lbl.length * 4.9;
+      // Baris kedua: nombor kerusi, supaya crew tak perlu kira baris/lajur di peta.
+      // Barisan depan: label diletak di bawah kerusi supaya tidak terpotong di atas.
+      const sLbl = seat ? t('Kerusi {seat}', { seat }) : '';
+      const lw = 8 + Math.max(lbl.length * 4.9, sLbl.length * 4.1);
       return `${grouped ? '' : `
       <g class="seat-ping" aria-hidden="true" transform="translate(${p.x.toFixed(1)} ${p.cy.toFixed(1)})">
         <circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2"/><circle r="${(p.r + 2).toFixed(1)}" fill="none" stroke="#ffcc33" stroke-width="2" style="animation-delay:.8s"/></g>`}
       <g class="seat-pin" transform="translate(${p.x.toFixed(1)} ${(p.cy - p.r - 2).toFixed(1)})"><g class="pin-in">
         <path d="M0 0 C-2.6 -5 -8 -8 -8 -13 A8 8 0 0 1 8 -13 C8 -8 2.6 -5 0 0 Z" fill="#e2405c" stroke="#fff" stroke-width="1.3"/>
         <text y="-13" dy=".36em" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${n}</text>
-        <g transform="translate(0 -31)"><rect x="${(-lw / 2).toFixed(1)}" y="-6.5" width="${lw.toFixed(1)}" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">${esc(lbl)}</text></g></g></g>`;
+        ${sLbl ? `<g transform="translate(0 ${(p.cy - p.r - 2 - 47 < 1 ? 2 * p.r + 16 : -36).toFixed(1)})"><rect x="${(-lw / 2).toFixed(1)}" y="-10.5" width="${lw.toFixed(1)}" height="21" rx="6" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text y="-4" dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">${esc(lbl)}</text><text class="pin-seat" y="4.5" dy=".35em" text-anchor="middle" font-size="6.8" font-weight="800" fill="#5a3f00">${esc(sLbl)}</text></g>`
+          : `<g transform="translate(0 -31)"><rect x="${(-lw / 2).toFixed(1)}" y="-6.5" width="${lw.toFixed(1)}" height="13" rx="6.5" fill="#ffcc33" stroke="#3b2a00" stroke-width=".8"/><text dy=".35em" text-anchor="middle" font-size="8" font-weight="900" fill="#3b2a00">${esc(lbl)}</text></g>`}</g></g>`;
     }).join('');
 
     const kText = 'CANDY BAR';
